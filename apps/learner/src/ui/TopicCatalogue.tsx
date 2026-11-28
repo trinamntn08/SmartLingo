@@ -1,20 +1,19 @@
 import { useEffect, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import { groupLessonTopics, lessonProgress, matchesLesson, matchesVocabulary, normalizeSearch,
-  type CatalogueLevel, type Lesson } from '@smartlingo/domain';
+  type CatalogueLevel, type Lesson, type LessonTopic } from '@smartlingo/domain';
 import { Badge, Button } from './controls';
 import { colors, styles as s } from './theme';
 import type { LearningModel } from './useLearning';
 import { VocabularyCard } from './VocabularyCard';
 
-export function TopicCatalogue({ lessons, model, onOpen, practice, selectedTopic, onSelectTopic }: {
-  lessons: Lesson[]; model: LearningModel; onOpen: (lesson: Lesson) => void; practice: boolean;
+export function TopicCatalogue({ topics, model, onOpen, practice, selectedTopic, onSelectTopic }: {
+  topics: LessonTopic[]; model: LearningModel; onOpen: (lesson: Lesson) => void; practice: boolean;
   selectedTopic: string | null; onSelectTopic: (name: string | null) => void;
 }) {
   const [query, setQuery] = useState('');
   const [level, setLevel] = useState<CatalogueLevel>('All');
   useEffect(() => { setQuery(''); setLevel('All'); }, [selectedTopic]);
-  const topics = groupLessonTopics(lessons);
   const selected = topics.find(topic => topic.name === selectedTopic);
   const visibleTopics = topics.filter(topic => topic.lessons.some(lesson => matchesLesson(lesson, query, level)));
   const topicLessons = selected?.lessons.filter(lesson => matchesLesson(lesson, query, level)) ?? [];
@@ -27,7 +26,7 @@ export function TopicCatalogue({ lessons, model, onOpen, practice, selectedTopic
     <View style={{ gap: 6 }}>
       <Text accessibilityRole="header" style={s.title}>{selected?.name ?? (practice ? 'Choose your practice.' : 'Explore topics')}</Text>
       <Text style={s.muted}>{selected ? `${selected.vocabulary.length} words · ${selected.lessons.length} short lessons`
-        : `${topics.length} everyday topics · ${lessons.some(lesson => lesson.level === 'foundation') ? 'Foundations, A1–A2' : 'A1–A2'}`}</Text>
+        : `${topics.length} everyday topics · ${topics.some(topic => topic.lessons.some(lesson => lesson.level === 'foundation')) ? 'Foundations, A1–A2' : 'A1–A2'}`}</Text>
     </View>
     <TextInput accessibilityLabel="Search lessons" placeholder="Search topics or words in French or English"
       value={query} onChangeText={setQuery} style={s.input} clearButtonMode="while-editing" />

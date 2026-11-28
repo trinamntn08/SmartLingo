@@ -10,6 +10,7 @@ export const styles = StyleSheet.create({
   app: { flex: 1, backgroundColor: colors.paper },
   header: { backgroundColor: colors.card, borderBottomWidth: 1, borderColor: colors.line, paddingHorizontal: 24, paddingVertical: 18 },
   headerInner: { width: '100%', maxWidth: 1160, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 20, flexWrap: 'wrap' },
+  headerBrand: { maxWidth: '100%', flexShrink: 1 },
   brand: { fontSize: 25, fontWeight: '800', letterSpacing: -1, color: colors.ink },
   nav: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, maxWidth: '100%', flexShrink: 1 },
   main: { width: '100%', maxWidth: 1160, alignSelf: 'center', padding: 24, paddingTop: 36, paddingBottom: 64, gap: 24 },

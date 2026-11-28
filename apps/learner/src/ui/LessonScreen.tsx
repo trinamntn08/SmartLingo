@@ -1,25 +1,25 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { checkAnswer, lessonProgress, type LearningEvent, type Lesson } from '@smartlingo/domain';
-import { Badge, Button, Speak } from './controls';
+import { Badge, Button } from './controls';
+import { Speak } from '../audio/Speak';
 import { Illustration } from './Illustration';
 import { VocabularyCard } from './VocabularyCard';
 import { colors, styles as s } from './theme';
-import type { LearningModel } from './useLearning';
+import type { LessonLearning } from './learningCapabilities';
 
 type Stage = 'vocabulary' | 'dialogue' | 'picture' | 'sentence' | 'finish';
 
-function resumeStage(lesson: Lesson, model: LearningModel): Stage {
-  const progress = lessonProgress(lesson, model.events);
+function resumeStage(lesson: Lesson, progress: ReturnType<typeof lessonProgress>): Stage {
   if (progress.completed) return 'finish';
   if (lesson.vocabulary.some(entry => !progress.viewedIds.has(entry.id))) return 'vocabulary';
   if (!progress.pictureDone) return 'dialogue';
   return progress.sentenceDone ? 'finish' : 'sentence';
 }
 
-export function LessonScreen({ lesson, model, onExit }: { lesson: Lesson; model: LearningModel; onExit: () => void }) {
+export function LessonScreen({ lesson, model, onExit }: { lesson: Lesson; model: LessonLearning; onExit: () => void }) {
   const progress = lessonProgress(lesson, model.events);
-  const [stage, setStage] = useState<Stage>(() => resumeStage(lesson, model));
+  const [stage, setStage] = useState<Stage>(() => resumeStage(lesson, progress));
   const readyToFinish = lesson.vocabulary.every(entry => progress.viewedIds.has(entry.id)) && progress.pictureDone && progress.sentenceDone;
   const count = lesson.vocabulary.filter(entry => progress.viewedIds.has(entry.id)).length + Number(progress.pictureDone) + Number(progress.sentenceDone);
   function record(activity: LearningEvent['activity'], itemId: string, result: LearningEvent['result'], hints = 0, after?: () => void) {

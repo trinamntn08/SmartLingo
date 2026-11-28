@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { Text, View, useWindowDimensions } from 'react-native';
 import type { Vocabulary } from '@smartlingo/domain';
-import { Button, Speak } from './controls';
+import { Button } from './controls';
+import { Speak } from '../audio/Speak';
 import { colors, styles as s } from './theme';
-import type { LearningModel } from './useLearning';
+import type { VocabularyLearning } from './learningCapabilities';
 import { WordIllustration } from './WordIllustration';
 import { genderLabels, vocabularyPresentation } from '../content/vocabularyPresentation';
 
-export function VocabularyCard({ entry, model }: { entry: Vocabulary; model: LearningModel }) {
+export function VocabularyCard({ entry, model }: { entry: Vocabulary; model: VocabularyLearning }) {
   const [message, setMessage] = useState('');
   const [voiceError, setVoiceError] = useState('');
   const compact = useWindowDimensions().width < 600;

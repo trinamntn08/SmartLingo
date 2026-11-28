@@ -1,16 +1,24 @@
 # Project status
 
-Updated: 2026-11-23 (Europe/Paris).
+Updated: 2026-11-28 (Europe/Paris).
 
 SmartLingo is a runnable local web preview with first editor fields and explicit local draft preview/publication. Physical-phone and voice checks still prevent claiming the full M1 gate complete.
 
 ## Current Git state
 
 - Cloud write access was verified on 2026-11-23 by pushing and reading back curriculum checkpoint `47eebaf` on its feature branch. The owner reaffirmed that Cloud tasks with repository changes finish with handoff docs, a checkpoint commit and a verified GitHub push. [Feature branch](https://github.com/trinamntn08/SmartLingo/tree/feat/french-topics-japanese-course) · [Workflow](SESSION_WORKFLOW.md#automatic-checkpoint-commits)
-- Current branch: `chore/cloud-workflow`, based on the completed greetings checkpoint `d5a56ed`. Earlier feature branches/checkpoints remain preserved. Origin remains `https://github.com/trinamntn08/SmartLingo.git`.
+- The modular refactor is on `chore/modular-refactor`, based on live application commit `d7ad551` from `chore/cloud-workflow`. The French and Japanese course branch remains a separate feature branch. [Task branch](https://github.com/trinamntn08/SmartLingo/tree/chore/modular-refactor)
 - Owner-requested all-branch upload on 2026-11-16: all 25 local branch heads verified on GitHub after pushing 23 previously missing branches. Separate curriculum-review and concurrent-session branches remain separate; no merge, force push or deployment. See the session checkpoint for bounded outgoing-history checks and verification.
 - Owner authorised the proposed GitHub upload and Codex Cloud setup on 2026-11-16. Live fetch confirms `main` at `1c6e943` is an ancestor of the current source (27 application/tooling commits ahead before cloud preparation). Upload and draft-PR results are tracked in the session checkpoint. No merge, deployment, curriculum publication or history rewrite is authorised by this setup.
 - Setup review verifies all 25 branch heads still match GitHub at review base `4d6a4a1`. [PR #1](https://github.com/trinamntn08/SmartLingo/pull/1) remains open, draft and mergeable. `main` is still the old scaffold; use latest `origin/chore/cloud-workflow` for app work. Research checkpoint `8ba59ae` and local-session tooling checkpoint `8e36885` are uploaded on separate, unmerged branches; their drafts/tools are not part of this app branch. See the [branch map](CLOUD_WORKFLOW.md#source-baseline).
+
+## Modular refactor (2026-11-28)
+
+The learner now shares a derived catalogue and uses separate Today, Profile, and speaker components. Saved study and editor preview supply small lesson interfaces. The editor keeps unsaved fields on exit, discards late preview responses, and requires revision reload after a conflict. Today selects the last available lesson by instant, including imported timestamps with UTC offsets. The header wraps within the viewport at 320 px.
+
+Publication refresh and learner backup restore share revision rules. The API streams its publication scan in primary-key order and uses a shared SQLite v1 definition and revision decoder for migration, repository reads, and read-only snapshot inspection. Existing data, formats, and public API contracts remain compatible.
+
+The refactor passes repository and TypeScript checks, 18 tooling tests, 193 application tests, 85 Chromium cases with one intentional skip, and eight exported offline cases. The large synthetic publication fixture used 20% less peak process memory. Browser timings overlapped their baseline ranges. [Architecture](ARCHITECTURE.md#module-ownership) · [Verification](TESTING.md#modular-refactor-2026-11-28) · [Execution plan](plans/0026-modular-refactor.md)
 
 ## Architecture explanation and automatic remote checkpoints (2026-11-16)
 
@@ -140,7 +148,7 @@ Explicitly downloaded app assets cold-load with network/API unavailable in Chrom
 
 ## Next task
 
-Recommended follow-up after the saved-speech step:
+The refactor is complete on its task branch. Physical-device and accessibility verification, curriculum review, and feature work remain product follow-up.
 
 1. Review the new draft vocabulary/photos in the 8083 candidate and audition Profile's actual French voices. Keep the 308 photo gaps visible; prioritize clear photographs for still-uncovered concrete objects over generic filler. Validate one owner journey: restaurant lesson → save/edit → review → backup/reload → offline return → optional AI role-play. Phone/Safari access still requires a separately designed supported route; serving is loopback-only. Preserve owner 8082 until deliberate promotion.
 2. Configure Azure locally using the README, deliberately restart the API, and audition Denise/Henri at gentle/normal pace in the8084 candidate. Compare actual sound before choosing a default or adding another provider. The implementation is verified with fakes; provider compatibility, audible quality and physical devices remain unverified. No paid calls were made by the agent.

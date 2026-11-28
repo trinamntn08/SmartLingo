@@ -8,22 +8,44 @@ Status: local web learning, first editor/publication, optional conversation/tran
 | --- | --- |
 | apps/learner | Expo/React Native learner app; web first, native later |
 | apps/api | Local Node/Fastify API, private credentials, media generation/cache, SQLite content |
-| packages/domain | Language-independent types, answer checking, review scheduling |
-| packages/content | Reproducible draft/reviewed curriculum and schema |
+| packages/domain | Platform-independent schemas, answer checking, and review scheduling. French answer normalization and speech configuration live with their respective rules. |
+| packages/content | Authored curriculum, assembly, ordering, and media metadata validated against domain schemas |
 | packages/ui | Shared theme/components when actual reuse warrants extraction |
-| scripts | Development tooling and hooks |
+| scripts | Development tooling, hooks, web export, and reproducible performance measurements |
 
 `packages/ui` is deferred until actual cross-feature reuse warrants a separate package. The learner's theme/components currently live with its UI. See [ADR 0004](decisions/0004-local-preview-foundation.md) for the first storage/content boundaries and limitations.
+
+## Module ownership
+
+```mermaid
+flowchart LR
+  Shell["Learner shell"] --> Screens["Today, Profile, study and catalogue"]
+  Shell --> Editor["Editor form and draft workflow"]
+  Screens --> Actions["Lesson and vocabulary interfaces"]
+  Study["Persistent learner model"] -. implements .-> Actions
+  Preview["Temporary preview model"] -. implements .-> Actions
+  Editor --> Preview
+  Study --> IndexedDB["Learner IndexedDB"]
+  Screens --> Speaker["Audio feature and speaker"]
+  Speaker --> Controls["Shared learner controls and theme"]
+  Repository["Curriculum repository"] --> Contract["SQLite v1 definition and revision decoder"]
+  Snapshot["Read-only snapshot inspector"] --> Contract
+  Migration["Curriculum migration"] --> Contract
+```
+
+The shell owns route selection, responsive navigation, and opening the editor. `useCatalogue` merges cached publications with bundled lessons and groups the result once for the sidebar, Today, and Explore. Today selects the latest available lesson by event instant, including offsets in imported history. Study views receive only learning actions and state they use. The persistent learner model owns its write, retry, and recovery state. The preview model stores attempts and captured words in memory.
+
+The audio feature owns the speaker and its options. It consumes shared controls without introducing an import from shared controls back into audio. Editor draft coordination owns unsaved inputs, conflicts, the saved revision receipt, and review confirmation. Leaving the editor invalidates a pending preview response and retains unsaved form fields.
 
 ## Boundaries
 
 - Client -> local API -> provider. Permanent credentials stay on the API.
 - Optional practice -> validated shared contracts -> expiring in-memory session service -> injected conversation/transcription providers. Explicit actions share bounded attempts/single flight and idempotent request tombstones; terminal failures permit a new deliberate attempt. Browser recording is temporary and separate from editable message text and notebook persistence. Only explicitly saved phrases reach learner storage. See [ADR 0016](decisions/0016-optional-ai-practice.md).
 - Local published content/media -> downloaded lessons -> offline activities.
-- Browser IndexedDB/native SQLite adapters -> stable learning events, notebook, and reviews.
+- Browser IndexedDB stores stable learning events, notebook entries, review events, and cached publications. A native learner storage adapter remains planned.
 - Explicit exported-web download -> size/hash-validated staged CacheStorage -> complete offline app copy. A separate typed browser asset manager/worker never opens learner IndexedDB. Web Locks serialize updates/removal across worker generations; removing owned asset caches preserves learner data and unrelated caches. See [ADR 0012](decisions/0012-offline-web-assets.md).
 - Learner backup files -> bounded UTF-8/schema validation -> explicit atomic merge of notebook/events/cached publications. Server curriculum database is a separate backup concern.
-- Server curriculum snapshots -> read-only SQLite online backup -> full integrity/schema/history validation -> exclusive fresh-file publication. CLI recovery never replaces the active database; explicit existing-file configuration controls later API startup. Snapshot adapter remains separate from repository migrations/seeding and browser backup. See [ADR 0013](decisions/0013-curriculum-snapshots.md).
+- Server curriculum snapshots -> read-only SQLite online backup -> full integrity/schema/history validation -> exclusive recovery to a fresh file. The snapshot inspector shares the immutable v1 table definition and revision decoder with the live repository and migration. It retains its own read-only checks and never runs a migration. Publication listing reads each historical row in primary-key order and retains only the latest publication per lesson. See [ADR 0013](decisions/0013-curriculum-snapshots.md).
 - Manual recognition events -> framework-independent versioned calendar schedule; store assisted ratings separately, never infer proficiency from activity. Backup v2 includes review events and migrates v1 files; IndexedDB v3 preserves prior stores.
 - Draft editing -> validation/preview -> explicit publication -> versioned content.
 - Published API content -> validated IndexedDB cache -> learner catalogue. Cache refresh and backup restore share the revision decision for a lesson ID. Each owns its transaction and recovery message. Newer drafts remain editor-only. Preview practice uses an isolated in-memory model.

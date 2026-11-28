@@ -3,8 +3,11 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { draftSaveSchema, lessonSchema, revisionRequestSchema, type Lesson } from '@smartlingo/domain';
+import { decodeLessonRevision } from './curriculum-sqlite';
 import { migrateContentDatabase } from './migrations';
 import { EditorError } from './editor-error';
+
+export { InvalidStoredLessonError } from './curriculum-sqlite';
 
 type SeedBaseline = { revision: number; sha256: string; nextRevision?: number };
 
@@ -15,25 +18,6 @@ export interface LessonRepository {
   saveDraft(id: string, input: unknown): Lesson;
   publishDraft(id: string, expectedRevision: number): Lesson;
   close(): void;
-}
-
-export class InvalidStoredLessonError extends Error {
-  constructor() {
-    // Do not include stored payloads in logs or HTTP errors.
-    super('Stored lesson failed validation');
-    this.name = 'InvalidStoredLessonError';
-  }
-}
-
-function readLesson(row: Record<string, unknown>): Lesson {
-  try {
-    if (typeof row.payload !== 'string') throw new Error('Missing payload');
-    const lesson = lessonSchema.parse(JSON.parse(row.payload));
-    if (lesson.id !== row.id || lesson.revision !== row.revision) throw new Error('Revision mismatch');
-    return lesson;
-  } catch {
-    throw new InvalidStoredLessonError();
-  }
 }
 
 export class SqliteLessonRepository implements LessonRepository {
@@ -56,24 +40,24 @@ export class SqliteLessonRepository implements LessonRepository {
       SELECT id, revision, payload FROM lesson_revisions AS current
       WHERE revision = (SELECT MAX(revision) FROM lesson_revisions WHERE id = current.id)
       ORDER BY id
-    `).all().map(readLesson);
+    `).all().map(decodeLessonRevision);
   }
 
   getLesson(id: string): Lesson | undefined {
     const row = this.database.prepare(`
       SELECT id, revision, payload FROM lesson_revisions WHERE id = ? ORDER BY revision DESC LIMIT 1
     `).get(id);
-    return row ? readLesson(row) : undefined;
+    return row ? decodeLessonRevision(row) : undefined;
   }
 
   listPublishedLessons(): Lesson[] {
-    // Status is already part of the v1 payload; keep that schema and all revisions intact.
-    // Validate before selecting so corruption cannot silently disappear from the catalogue.
-    const revisions = this.database.prepare('SELECT id, revision, payload FROM lesson_revisions ORDER BY id, revision DESC')
-      .all().map(readLesson);
+    // Walk the primary-key order and validate every row. Replacing a value keeps its ID's position.
+    const revisions = this.database.prepare('SELECT id, revision, payload FROM lesson_revisions ORDER BY id, revision')
+      .iterate();
     const published = new Map<string, Lesson>();
-    for (const lesson of revisions) {
-      if (lesson.status === 'published' && !published.has(lesson.id)) published.set(lesson.id, lesson);
+    for (const row of revisions) {
+      const lesson = decodeLessonRevision(row);
+      if (lesson.status === 'published') published.set(lesson.id, lesson);
     }
     return [...published.values()];
   }

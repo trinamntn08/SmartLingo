@@ -1,4 +1,8 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { lessons, restaurantLesson } from '@smartlingo/content';
 import { createApp } from '../src/app';
@@ -46,6 +50,39 @@ test('damaged content returns a controlled error and closes the injected reposit
     }
   } finally { await app.close(); }
   assert.equal(closed, true);
+});
+
+test('published catalogue rejects corrupt history below a readable draft and publication', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'smartlingo-catalogue-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const path = join(directory, 'curriculum.sqlite');
+  const repository = new SqliteLessonRepository(path);
+  const app = createApp(repository);
+  try {
+    const published = { ...restaurantLesson, revision: restaurantLesson.revision + 1, status: 'published' as const };
+    const draft = { ...restaurantLesson, revision: published.revision + 1 };
+    repository.seed([restaurantLesson]);
+    repository.saveLesson(published);
+    repository.saveLesson(draft);
+
+    const writer = new DatabaseSync(path);
+    try {
+      const update = writer.prepare('UPDATE lesson_revisions SET payload = ? WHERE id = ? AND revision = ?');
+      update.run('{private-curriculum-marker', restaurantLesson.id, restaurantLesson.revision);
+
+      const catalogue = await app.inject('/published-lessons');
+      assert.equal(catalogue.statusCode, 500);
+      assert.deepEqual(catalogue.json(), { error: 'Content is unavailable. Check the local content database.' });
+      const detail = await app.inject(`/lessons/${restaurantLesson.id}`);
+      assert.equal(detail.statusCode, 200);
+      assert.deepEqual(detail.json(), { lesson: draft });
+
+      update.run(JSON.stringify(restaurantLesson), restaurantLesson.id, restaurantLesson.revision);
+      const recovered = await app.inject('/published-lessons');
+      assert.equal(recovered.statusCode, 200);
+      assert.deepEqual(recovered.json(), { lessons: [published] });
+    } finally { writer.close(); }
+  } finally { await app.close(); }
 });
 
 test('server configuration defaults to loopback and refuses unsafe or malformed input', () => {

@@ -25,7 +25,65 @@ Install dependencies with `npm ci`. Before the first browser run, use `npx playw
 
 The staged check inspects actual index bytes for protected paths and high-confidence credential patterns without printing values. It cannot detect every secret and does not run the full application suite. GitHub Actions now runs verification; it does not deploy the preview.
 
+## Reproduce the performance comparisons
+
+Build the baseline and candidate from separate checkouts with the same Node/npm and lockfile. Run `npm ci` and `npm run build:web` in each checkout. Use an idle machine and install the Playwright Chromium build with `npx playwright install chromium`. From the candidate, set `baseline_root` to the absolute baseline checkout path and pass both export directories to the comparison script.
+
+```sh
+node scripts/measure-web-preview.mjs "$baseline_root/apps/learner/dist" apps/learner/dist 7
+```
+
+Each iteration starts a fresh browser context on a private loopback port. It measures first usable study action, same-context reload, Explore search, opening a topic and lesson, then a fresh tab after an explicit offline download with the network disabled. The script alternates baseline and candidate order and reports raw JavaScript and full-pack bytes plus the median and range for each timing. Treat differences within the run-to-run spread as inconclusive. The timings include browser automation and local rendering on desktop and 320 px Chromium.
+
+For the publication scan, create fresh synthetic SQLite files using the baseline schema. The reader uses the actual repository method and checks the expected publication and ordering for every lesson. Run each read in a fresh Node process and alternate which revision runs first. The commands below are for a POSIX shell with `baseline_root` set to the absolute path of the baseline checkout.
+
+```sh
+refactor_fixture_dir=$(mktemp -d)
+for revisions in 8 64; do
+  refactor_fixture="$refactor_fixture_dir/revisions-$revisions.sqlite"
+  node --import tsx scripts/measure-curriculum-publications.mjs create "$baseline_root" "$refactor_fixture" "$revisions"
+  for sample in 1 2 3 4 5; do
+    if [ $((sample % 2)) -eq 1 ]; then
+      set -- "$baseline_root" "$PWD"
+    else
+      set -- "$PWD" "$baseline_root"
+    fi
+    for refactor_repo in "$@"; do
+      node --expose-gc --import tsx scripts/measure-curriculum-publications.mjs read "$refactor_repo" "$refactor_fixture" "$revisions"
+    done
+  done
+done
+```
+
+The fixture clones every bundled lesson at the selected history length. It publishes two revisions and leaves a newer draft. The measurement brackets `listPublishedLessons()` and reports the whole process's peak RSS in KiB, including startup. Use the raw series to compute medians. The fixture and the building of both web exports use local data and require no provider calls.
+
 ## Latest observation and limits
+
+### Modular refactor, 2026-11-28
+
+Compared the refactor with live app baseline `d7ad551` on Linux using Node `24.22.1`, npm `11.9.0`, and Playwright Chromium `159.0.8154.6`. Both passed repository and TypeScript checks. The baseline passed 18 tooling, 190 application, and all eight exported offline tests. Its Chromium run passed 77, failed four 320 px overflow assertions, and skipped the duplicate publication case. The failing assertions and DOM geometry pointed to the learner brand row. Constraining that row resolved all four failures. The refactor passed **18 tooling, 193 application, 85 Chromium, and eight exported offline tests**, with the same intentional duplicate-publication skip. Both new editor tests failed on the baseline and passed after the fixes. A static scan of 109 TypeScript modules found zero value-import cycles.
+
+Seven samples per viewport and build produced these median timings in milliseconds, with minimum and maximum in parentheses. Every timing range overlapped its baseline. The run did not establish a browser speedup or a repeatable slowdown. The catalogue shares the grouped results across screens, reducing redundant grouping when the cached lessons stay the same.
+
+| Web journey | Desktop baseline → refactor | 320 px baseline → refactor |
+| --- | --- | --- |
+| Cold start | 247 (238–432) → 279 (250–370) | 270 (237–345) → 257 (243–500) |
+| Warm reload | 162 (157–194) → 151 (144–180) | 161 (152–183) → 165 (141–274) |
+| Explore search | 33 (30–46) → 36 (31–38) | 32 (27–37) → 31 (26–60) |
+| Open topic | 147 (138–161) → 170 (129–219) | 160 (120–175) → 158 (135–214) |
+| Open lesson | 57 (51–63) → 58 (45–84) | 58 (41–76) → 72 (63–77) |
+| Cold offline start | 382 (356–418) → 378 (352–408) | 389 (366–439) → 375 (363–423) |
+
+The export kept 126 downloadable files. Production JavaScript grew from 1,540,920 to 1,543,566 bytes and the offline pack from 9,692,048 to 9,694,694 bytes. Both increased by 2,646 bytes. Build IDs start with `b1c6af23a4f4` and `916ea3de9567` respectively.
+
+The SQLite comparison used the same 123 lesson IDs and five fresh processes per implementation and fixture. Peak RSS fell consistently. Read time medians rose in this run, and the timing ranges overlapped. The streaming change was retained for its memory reduction and preserved history validation.
+
+| Synthetic history | Median peak process RSS | Median scan time and range |
+| --- | --- | --- |
+| 984 revisions, 3,807,248 payload bytes | 102.8 → 89.4 MiB | 115 (80–162) → 125 (69–151) ms |
+| 7,872 revisions, 30,457,861 payload bytes | 288.6 → 230.3 MiB | 613 (564–1,199) → 684 (492–880) ms |
+
+An independent compatibility check opened a snapshot created with the pre-refactor v1 schema. Clean browser profiles and synthetic data were used throughout. Physical phone, Safari, screen-reader, native, and live provider or voice quality checks remain open.
 
 Cloud setup review, 2026-11-16: [Linux run 43951957211](https://github.com/trinamntn08/SmartLingo/actions/runs/43951957211) on `4d6a4a1` passes repository/TypeScript, 18 tooling and 190 application tests, 81 desktop/narrow Chromium cases with one intentional duplicate-publication skip, and all eight exported offline cases. It includes the geometry-neutral focus fix and regression that first failed on old source. This is GitHub runner evidence. The owner separately confirms Cloud environment republishing and phone visibility; a fresh Cloud task's exact source/runtime/check report is still to record using [phone acceptance](CLOUD_WORKFLOW.md#phone-acceptance-task). It does not establish learner-app testing on a physical phone, real provider quality or screen-reader/native support. Earlier dated results below remain historical evidence.
 

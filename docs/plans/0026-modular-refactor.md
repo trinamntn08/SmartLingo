@@ -1,6 +1,6 @@
 # SmartLingo modular refactor
 
-Status: in progress. Application baseline `d7ad551` on `chore/cloud-workflow`.
+Status: completed on `chore/modular-refactor`. Application baseline `d7ad551` on `chore/cloud-workflow`.
 
 ## Outcome
 
@@ -25,3 +25,7 @@ Keep the existing workspace structure and public contracts while making lesson, 
 ## Validation
 
 Use `npm run check`, `npm test`, `git diff --check`, and the staged repository checks. Run the full Playwright desktop/narrow and offline suites on the integrated branch. The offline command builds the production export. Use isolated profiles, synthetic SQLite data, and fake providers. See [Testing](../TESTING.md) for commands, results, and remaining physical-device and provider limits.
+
+## Handoff
+
+All six implementation steps are complete. Independent review caught a timestamp precision case, which now has a regression test. The current browser suite also caught an existing 320 px header overflow on the baseline and verified the fix. The editor tests cover delayed preview and conflict recovery. The SQLite scan reduced peak process memory on both synthetic histories. Browser timings were inconclusive. [Measured results](../TESTING.md#modular-refactor-2026-11-28) · [Checkpoint](../SESSION_CHECKPOINT.md)

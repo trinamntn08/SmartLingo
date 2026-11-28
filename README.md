@@ -121,6 +121,7 @@ The API bounds session turns, reserves a daily attempt for each conversation or 
 - [GitHub and phone-driven cloud work](docs/CLOUD_WORKFLOW.md)
 - [Architecture and deployment explained with diagrams](docs/ARCHITECTURE_EXPLAINED.md)
 - [Architecture](docs/ARCHITECTURE.md)
+- [Modular refactor and verification](docs/plans/0026-modular-refactor.md)
 - [Development workflow](CONTRIBUTING.md)
 - [Content authoring](docs/CONTENT_GUIDE.md)
 - [Documentation index](docs/README.md)

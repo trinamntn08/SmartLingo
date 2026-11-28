@@ -1,6 +1,6 @@
 # SmartLingo architecture and deployment explained
 
-Updated 16 November 2026. Start here for the big picture; use [Architecture](ARCHITECTURE.md) for implementation rules and [Cloud workflow](CLOUD_WORKFLOW.md) for the current setup checklist.
+Updated 28 November 2026. Start here for the big picture. See [Architecture](ARCHITECTURE.md) for implementation rules and [Cloud workflow](CLOUD_WORKFLOW.md) for the current setup checklist.
 
 SmartLingo has a working web learner and a local server for editing and optional AI features. GitHub stores its source, and Codex Cloud lets us develop that source from your phone. A publicly hosted learner website is a separate delivery step.
 
@@ -69,7 +69,7 @@ SmartLingo/
 
 | Part | Its job | Example |
 | --- | --- | --- |
-| `apps/learner` | Display the learning experience and respond to actions | Show a word card; save a personal note |
+| `apps/learner` | Compose screens around learner, editor, and audio features | Show a word card, save a personal note, or practise a draft temporarily |
 | `apps/api` | Handle validated server requests and persistence | Save an immutable draft revision; call a speech provider |
 | `packages/domain` | Keep learning rules consistent across interfaces | Check a sentence; calculate a review date; validate a request |
 | `packages/content` | Supply original lesson data with stable IDs and revisions | Keep a saved word linked to the same vocabulary sense |
@@ -101,13 +101,13 @@ The learner backup restores personal learning data and cached published lessons.
 
 ### Saving and reviewing a word
 
-You tap **Save** on a vocabulary card. The learner validates and writes a personal notebook entry into IndexedDB, then confirms the save. Review uses that saved entry and the shared scheduling rules. A reload on the same origin can read it again. No provider call is required, and GitHub does not receive the personal entry.
+You tap **Save** on a vocabulary card. The learner validates and writes a personal notebook entry into IndexedDB, then confirms the save. Review uses that saved entry and the shared scheduling rules. A reload on the same origin can read it again. The same lesson view also works inside the editor with temporary study data. GitHub and external providers are outside the notebook save flow.
 
 ### Editing a shared lesson
 
 The owner edits a draft through the local editor. The API checks the expected revision and saves a new immutable revision. The owner previews that saved version, reviews it and explicitly publishes it. A newer draft does not silently replace an already published version. Learner browsers can explicitly load published content and retain a validated local cache.
 
-This protects the distinction between a proposed edit and content chosen for learners. Existing learning history remains tied to the content IDs/revisions it used.
+Learner history stays tied to the content IDs and revisions used in study. When the learner loads publications or restores a backup, the browser keeps the newest saved publication for each lesson and rejects conflicting copies of the same revision. The two operations apply the same rule and save changes atomically.
 
 ### Using optional AI
 

@@ -1,6 +1,6 @@
 # Project status
 
-Reviewed on 2026-11-27, UTC, against this checkout's source. See [PROJECT_PLAN](../PROJECT_PLAN.md) for target requirements, [local operations](LOCAL_OPERATIONS.md) for setup, and [the session checkpoint](SESSION_CHECKPOINT.md) for recent changes, validation and preview availability.
+Reviewed for the Android refactor build requested on 2026-11-28. See [PROJECT_PLAN](../PROJECT_PLAN.md) for target requirements, [local operations](LOCAL_OPERATIONS.md) for setup, and [the session checkpoint](SESSION_CHECKPOINT.md) for recent changes, validation and preview availability.
 
 Before every status/progress answer, complete the [local/remote repository check and safe synchronization](SESSION_WORKFLOW.md#repository-check-and-synchronization-first), then record the observation and work in [WORK_LOG](WORK_LOG.md). This dated summary alone does not prove the checkout is current.
 
@@ -12,7 +12,7 @@ French and Japanese use one course catalogue, launch card, Learn entry, course p
 
 ## Combined web and Android preview
 
-Android 0.2.7-preview (version code 9) includes the shared course interface, bilingual curriculum, material-first lessons and native device speech. Tap a character, its reading, or a vocabulary word to hear it. The five vowels use recordings made by a native Japanese speaker in both study and recognition. Japanese starts at the recorded pace and honors previously saved speed preferences. Other Japanese study items can use a voice selected in Profile. The local web app retains its optional API-backed editor and conversation tools.
+Android `0.2.9-preview` (version code 11) includes the shared course interface, bilingual curriculum, material-first lessons, and native device speech. It also includes the modular learner and persistence refactor, grouped guided lessons, and direct Hiragana and Katakana links. Tap a character, its reading, or a vocabulary word to hear it. The five vowels use recordings made by a native Japanese speaker in both study and recognition. Japanese starts at the recorded pace and honors previously saved speed preferences. Other Japanese study items can use a voice selected in Profile. The local web app retains its optional API-backed editor and conversation tools. [Build source and Drive verification](WORK_LOG.md#2026-11-28-android-modular-refactor-and-apk-delivery)
 
 ## Material-first lessons
 

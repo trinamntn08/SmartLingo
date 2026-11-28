@@ -87,7 +87,7 @@ test('v1 browser data migrates to v2 without removing attempts or notes', async 
   reopened.close();
 });
 
-test('published cache rejects drafts and conflicting immutable revisions atomically', async () => {
+test('published cache advances revisions and rejects drafts and immutable conflicts atomically', async () => {
   const store = await openLearningRepository({ factory: new IDBFactory() });
   const published = { ...restaurantLesson, revision: 3, status: 'published' as const };
   await store.cachePublishedLessons([published]);
@@ -97,6 +97,10 @@ test('published cache rejects drafts and conflicting immutable revisions atomica
   ]), /immutable/);
   assert.deepEqual(await store.listPublishedLessons(), [published]);
   assert.deepEqual(await store.cachePublishedLessons([{ ...published, revision: 2 }]), [published]);
+  assert.deepEqual(await store.cachePublishedLessons([published]), [published]);
+  const updated = { ...published, revision: 4, title: 'Updated published title' };
+  assert.deepEqual(await store.cachePublishedLessons([updated]), [updated]);
+  assert.deepEqual(await store.cachePublishedLessons([published]), [updated]);
   store.close();
 });
 

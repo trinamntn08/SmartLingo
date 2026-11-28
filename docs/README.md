@@ -31,6 +31,7 @@
 | [Backup execution plan](plans/0003-backup.md) | Learner export, bounded import and merge validation |
 | [Review execution plan](plans/0004-manual-review.md) | Recognition queue, local dates and backup compatibility |
 | [Study-detail simplification](plans/0005-visible-study-details.md) | Remove study dropdowns and verify responsive presentation |
+| [Modular refactor](plans/0026-modular-refactor.md) | Learner, editor, and persistence boundaries, regression gates, and performance verification |
 | [Everyday examples plan](plans/0009-everyday-examples.md) | Complete example sentences, compact gender and speaker icons |
 | [Offline web plan](plans/0010-offline-web-downloads.md) | Download/retry/update/removal and cold offline browser verification |
 | [Curriculum snapshot plan](plans/0012-curriculum-database-backup.md) | Read-only backups, no-overwrite recovery and configured API startup |

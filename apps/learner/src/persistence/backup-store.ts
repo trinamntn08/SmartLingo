@@ -3,6 +3,7 @@ import {
   type LearningBackup, type RestoreReport, type LearningEvent, type NotebookEntry, type Lesson, type ReviewEvent,
 } from '@smartlingo/domain';
 import { requestResult, transactionDone } from './transactions';
+import { publishedRevisionDecision } from './published-revision';
 
 const stores = ['events', 'notebook', 'publishedLessons', 'reviewEvents'];
 
@@ -50,11 +51,16 @@ function mergeLesson(store: IDBObjectStore, lesson: Lesson, report: RestoreRepor
   return mergeStored(store, lesson.id, existing => {
     const current = existing === undefined ? undefined : lessonSchema.parse(existing);
     if (current && current.status !== 'published') throw new Error('Existing cached content is invalid. Nothing was restored.');
-    if (current?.revision === lesson.revision && JSON.stringify(current) !== JSON.stringify(lesson)) {
+    const decision = publishedRevisionDecision(current, lesson);
+    if (decision === 'conflict') {
       throw new Error('A backup lesson conflicts with an immutable cached revision. Nothing was restored.');
     }
-    if (!current || lesson.revision > current.revision) { store.put(lesson); report.lessonsUpdated++; }
-    else report.lessonsKept++;
+    if (decision === 'write') {
+      store.put(lesson);
+      report.lessonsUpdated++;
+    } else {
+      report.lessonsKept++;
+    }
   });
 }
 

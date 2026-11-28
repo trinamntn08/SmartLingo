@@ -4,6 +4,7 @@ import {
 } from '@smartlingo/domain';
 import { requestResult, transactionDone, appendImmutable } from './transactions';
 import { exportLearningBackup, restoreLearningBackup } from './backup-store';
+import { publishedRevisionDecision } from './published-revision';
 
 const databaseName = 'smartlingo-learning';
 const schemaVersion = 3;
@@ -113,10 +114,11 @@ class IndexedDbLearningRepository implements LearningRepository {
       request.onsuccess = () => {
         try {
           const existing = request.result === undefined ? undefined : parsePublishedLesson(request.result);
-          if (existing?.revision === lesson.revision && JSON.stringify(existing) !== JSON.stringify(lesson)) {
+          const decision = publishedRevisionDecision(existing, lesson);
+          if (decision === 'conflict') {
             throw new Error('The server changed an immutable published revision. Existing local content was kept.');
           }
-          if (!existing || lesson.revision > existing.revision) store.put(lesson);
+          if (decision === 'write') store.put(lesson);
           resolve();
         } catch (error) { reject(error); transaction.abort(); }
       };

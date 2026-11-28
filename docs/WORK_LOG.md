@@ -2,6 +2,12 @@
 
 Track every work request here, including status checks, reviews and documentation tasks. Follow [the session workflow](SESSION_WORKFLOW.md#repository-check-and-synchronization-first) before reporting status or editing. Keep one dated entry per task, update it as work progresses, and preserve previous entries. Full implementation evidence belongs in linked plans, decisions and Git history; [the checkpoint](SESSION_CHECKPOINT.md) owns the latest recovery action.
 
+## 2026-11-28 Write the on-request Android APK runbook
+
+- Matched all 81 live GitHub heads with fetched refs. The documentation branch matched origin at `8b7f826`. Reviewed the verified Android source at `8bbfa9c` and separate Cloud setup branch at `d7ad551`.
+- Linked the [APK runbook](CLOUD_WORKFLOW.md#build-and-upload-the-smartlingo-apk-on-request) from the README and Codex instructions. It covers source selection, one-time tools and Drive setup, signing, immutable upload, read-back verification, and recovery.
+- Verified runbook links and Bash snippet syntax. The runbook records the already verified upload workflow. No rebuild or new Drive write was requested for this documentation change.
+
 ## 2026-11-28 Build and upload Android 0.2.7
 
 - Matched all 81 live GitHub heads to fetched refs. Built Android `0.2.7-preview` (version code 9) from live `build/android-0.2.7` at `8bbfa9c307abf5d7130b51e26daf9a4f2539bbfb`. The newer learner-sidebar web work remains on its own branch.

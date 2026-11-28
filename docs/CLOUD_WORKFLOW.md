@@ -85,9 +85,69 @@ Review the setup report and configuration, then save and select **Publish**. Env
 
    Exit code `0` means the listing request succeeded. An empty listing can mean no entries are visible. Verify the folder ID against the Drive link and the account's folder access separately before relying on an empty result. A listing alone cannot confirm upload permission.
 
-If rclone cannot find the remote, check the exact `TYPE` key and remote name, then verify the token variable is present without displaying it. A token decoding error means the saved value needs to be checked for complete JSON. If Google returns HTTP `401`, reauthorize on Windows and replace the token value, then repeat the test in a fresh Cloud chat.
+If rclone cannot find the remote, check the exact `TYPE` key, the literal value `drive`, and the underscore in the remote name. If the token cannot be decoded, check that the pasted value is the complete JSON object with a refresh token. Include both braces and omit wrapping quotes or extra text. If Google returns HTTP `401` or `invalid_grant`, reauthorize on Windows, replace the token value, and retry in a fresh Cloud chat. If the Cloud proxy denies HTTPS, check both allowed hosts and publish pending changes. A Google Drive `403` after successful authentication requires checking the account's access to the specific folder. Keep raw errors private if they contain credentials.
 
 [rclone browser authorization](https://rclone.org/remote_setup/) · [Codex Cloud environment variables](https://learn.chatgpt.com/docs/environments/cloud-environments#configure-environment-variables-and-network-secrets)
+
+## Build and upload the SmartLingo APK on request
+
+Ask **Build the latest SmartLingo APK and upload it to Drive**. Use the published SmartLingo Cloud environment for Drive delivery. The destination is the [SmartLingo APK folder](https://drive.google.com/drive/folders/1ixuZ1ZR-NnYeoA15sCN9d4AQCuoLi42_). A request for a local build or a build-only check leaves the APK local.
+
+### One-time build setup
+
+- Use Node and npm versions specified by the selected Android branch. The verified Android 0.2.7 branch uses Node 24.19.0 and npm 11.17.0.
+- Install a complete JDK 21 and set `JAVA_HOME`. Install Android SDK Platform 36, Build-Tools 35.0.0, and Platform-Tools, and set `ANDROID_HOME` to that SDK. Use the checked-in Gradle wrapper. Follow the Android branch's `docs/ANDROID_TESTING.md` for platform-specific setup and SDK licences.
+- Keep the signer and its passwords outside Git and out of build output. A Windows debug key and a Cloud debug key can differ. Keep access to the original key for builds intended to update an existing phone installation.
+- Complete the Drive setup [above](#connect-the-smartlingo-apk-folder-in-google-drive) once. After any settings change, save the dialog, select **Save draft** if enabled, and publish if there are unpublished changes. Start a fresh Cloud chat to verify the effective configuration. Reuse the configured token for later builds while it works.
+- If a dependency download is blocked, identify the exact host and whether the Cloud proxy or the upstream service denied it. Keep internet access restricted and use the existing downloaded tools or an isolated Windows build when possible. The uploaded file must come from the verified Android source in this run.
+
+### Run each build
+
+1. Fetch and compare all live GitHub heads using the [repository session workflow](SESSION_WORKFLOW.md#repository-check-and-synchronization-first). Identify the latest published Android build branch that includes `apps/android` and `build:apk`. Verify the full SHA against the live branch. At the last verified build this was `build/android-0.2.7` at `8bbfa9c307abf5d7130b51e26daf9a4f2539bbfb`. Recheck on each request. Keep an Android-ready build separate from newer web-only work unless the owner requests integration.
+2. Build from a clean, isolated checkout of that SHA. The environment's initial working copy may point to the older Cloud setup branch. Leave existing worktrees, installed phone data, and configuration files alone.
+3. Run the commands below in the Android checkout. On Windows, use `npm.cmd` in place of `npm`.
+
+   ```bash
+   npm ci
+   npm run android:doctor
+   npm run build:apk
+   ```
+
+4. Check `dist/android/SmartLingo-preview.apk` against `dist/android/SmartLingo-preview.provenance.json`. Verify the APK's source SHA, byte size and SHA-256, and verify its certificate with `apksigner verify --verbose --print-certs`. Check the package name and version with `aapt dump badging`. The verified package is `com.smartlingo.preview`. Keep the APK and provenance out of Git. [APK signature verification](https://developer.android.com/tools/apksigner)
+5. For an in-place upgrade, compare the signer and package ID with the APK actually installed on the phone and check that the candidate has a higher version code. Use the branch's `android:check-update` command if both APKs are available. If the original key is unavailable, say so in the handoff. A newly signed APK is suitable for a compatible fresh installation. Keep the previous installation intact if Android reports a signing conflict. [Android signing and app updates](https://developer.android.com/studio/publish/app-signing)
+
+### Upload and verify
+
+Run the [read-only listing](#connect-the-smartlingo-apk-folder-in-google-drive) first if the environment is new or its credentials changed. Zero visible entries can still be a successful listing. Only an authorized write establishes upload access.
+
+On the build runner, use a unique filename that includes the version, source SHA prefix, and APK hash prefix. The following sample assumes the version was just checked. Set it to the actual value for the current build.
+
+```bash
+set -euo pipefail
+apk='dist/android/SmartLingo-preview.apk'
+version='0.2.7-preview'
+commit=$(git rev-parse --short=12 HEAD)
+sha=$(sha256sum "$apk" | cut -d ' ' -f 1)
+filename="SmartLingo-${version}-${commit}-${sha:0:12}.apk"
+rclone copyto "$apk" "smartlingo_drive:$filename" \
+  --drive-root-folder-id '1ixuZ1ZR-NnYeoA15sCN9d4AQCuoLi42_' --checksum --immutable
+```
+
+For read-back verification on Linux, set `apk` to the APK built in this run and `filename` to the exact name in Drive. Keep the same filename when retrying a partially completed handoff.
+
+```bash
+set -euo pipefail
+folder_id='1ixuZ1ZR-NnYeoA15sCN9d4AQCuoLi42_'
+remote_file="smartlingo_drive:${filename}"
+local_sha=$(sha256sum "$apk" | cut -d ' ' -f 1)
+remote_sha=$(rclone cat "$remote_file" --drive-root-folder-id "$folder_id" | sha256sum | cut -d ' ' -f 1)
+test "$local_sha" = "$remote_sha"
+rclone lsjson --stat "$remote_file" --drive-root-folder-id "$folder_id"
+```
+
+Compare the reported `Size` with `wc -c < "$apk"`, and use the returned Drive `ID` in `https://drive.google.com/file/d/FILE_ID/view`. This link uses the file's existing access settings. Keep those settings intact. If the exact file already exists with the matching hash, reuse its link. If the name exists with different content, stop before overwriting it. [rclone file metadata](https://rclone.org/commands/rclone_lsjson/)
+
+Hand back the direct file link, APK version and source SHA. Report whether signature verification and Drive read-back passed, and disclose any signing change. If the upload fails, retain the verified APK for retry or local download. Keep the token, raw environment output, rclone configuration and signing secrets out of chat and logs.
 
 ## Phone acceptance task
 

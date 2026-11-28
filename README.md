@@ -95,6 +95,10 @@ Detailed commands, fixtures and verification limits belong in [Testing](docs/TES
 - [Content guide](docs/CONTENT_GUIDE.md), [course catalogue](docs/COURSE_CATALOGUE.md) and [unpublished curriculum review pack](docs/curriculum/README.md).
 - [Free website design/status](docs/plans/0025-free-web-testing.md) and [Cloud continuation prompt](docs/CLOUD_DEPLOY_PROMPT.md): hosted code exists on a separate branch; actual publication remains blocked, with no live URL recorded.
 
+## Build the Android APK
+
+For Android source selection, one-time setup, signing, and verified Drive delivery, use the [SmartLingo APK runbook](docs/CLOUD_WORKFLOW.md#build-and-upload-the-smartlingo-apk-on-request).
+
 ## Working with Codex
 
 Read [AGENTS.md](AGENTS.md) and the linked session workflow. Prepared configuration under `tooling/` and installed `.codex/` / `.agents/` copies intentionally coexist for reproducible installation. File presence does not prove client loading or hook trust. Keep independent task branches and owner edits separate; an uploaded branch is not a merge into `main`.

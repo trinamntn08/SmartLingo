@@ -2,6 +2,11 @@
 
 Track every work request here, including status checks, reviews and documentation tasks. Follow [the session workflow](SESSION_WORKFLOW.md#repository-check-and-synchronization-first) before reporting status or editing. Keep one dated entry per task, update it as work progresses, and preserve previous entries. Full implementation evidence belongs in linked plans, decisions and Git history; [the checkpoint](SESSION_CHECKPOINT.md) owns the latest recovery action.
 
+## 2026-11-28 Build and upload Android 0.2.7
+
+- Matched all 81 live GitHub heads to fetched refs. Built Android `0.2.7-preview` (version code 9) from live `build/android-0.2.7` at `8bbfa9c307abf5d7130b51e26daf9a4f2539bbfb`. The newer learner-sidebar web work remains on its own branch.
+- Cloud verified the APK signature and matched the uploaded Drive file's size and SHA-256 against the build. SHA-256 `d6e1427ccce4c3323ceeedfe707e6b1466bad0745ff598467b1216b02ffbccf6`. The previous signing key was unavailable in Cloud, and the build used a new debug key. In-place upgrade compatibility remains unverified. [APK in Google Drive](https://drive.google.com/file/d/1w711xN3hoFWHxDCx3sIn6fs4Z4T2qR94/view)
+
 ## 2026-11-28 Document Cloud Drive setup
 
 - Matched 80 live GitHub branch heads to fetched refs. The preview checkout matched origin at `072f5e6`. The separate Cloud environment was prepared from `chore/cloud-workflow` at `8e6866f`. Kept the documentation on a separate topic branch from the preview and left the local untracked credentials file out of Git.

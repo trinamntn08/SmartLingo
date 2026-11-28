@@ -26,10 +26,16 @@ The [maintenance review](CODEBASE_REVIEW.md) records the 2026-11-22 cleanup and 
 | `apps/learner/src/profile/ProfileScreen.tsx` | Named expandable groups compose existing language-specific settings panels. Shared `ui/Disclosure` owns expansion, lazy mounting and optional retained child state only. |
 | `apps/learner/src/ui/designTokens.ts`, `theme.ts`, `controls.tsx` | Shared visual values/styles and Button/Badge primitives, independent of provider/audio/storage modules. See [design system](DESIGN_SYSTEM.md). |
 | `apps/learner/src/audio/Speak.tsx` | Speaker/stop/options UI over existing audio adapters; composes base controls. |
+| `apps/learner/src/ui/learningCapabilities.ts` | Study and vocabulary interfaces used by durable learner state and temporary saved-revision preview. |
+| `apps/learner/src/editor/useCurriculumDraft.ts` | Web editor draft state, request coordination, revision conflicts, and visit-scoped preview receipts. |
+| `apps/learner/src/persistence/published-revision.ts` | Shared revision decision for cache refresh and atomic learner backup restore. |
+| `apps/api/src/curriculum-sqlite.ts` | Immutable SQLite v1 definition and stored revision decoder shared by migration, live reads, and read-only snapshot inspection. |
 | `packages/content/src/topics/preview-lessons.ts` | Unchanged original restaurant/bakery seed lesson payloads; the content index assembles/exports the catalogue. |
 | `apps/api/src/request-cancellation.ts` | Disconnect signal and response-listener cleanup shared by feature routes; services retain timeouts/admission/error rules. |
 
 Dependency direction remains application composition → feature components/services → small domain/adapter contracts. The domain has no React/Fastify/database dependency. Base UI does not import audio features; audio UI may compose base controls. Refactoring changes neither learning/backup schemas nor content identity/revisions.
+
+The scoped catalogue reuses its merged lesson snapshot between publication changes. The grouped guided lesson index opens the same saved reader steps as the course picker. Kana links open existing script study routes. Resume comparisons retain offsets and fractional precision from imported study events. The SQLite publication scan streams every stored row in primary-key order and retains the latest publication per lesson.
 
 ## Boundaries
 

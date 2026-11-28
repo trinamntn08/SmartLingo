@@ -8,9 +8,9 @@ import { GrammarNote } from './GrammarNote';
 import { Button } from './controls';
 import { styles as s } from './theme';
 import { VocabularyList } from './VocabularyList';
-import type { LearningModel } from './useLearning';
+import type { VocabularyLearning } from './learningCapabilities';
 
-export function LessonWords({ lesson, model, guided, children }: { lesson: Lesson; model: LearningModel; guided?: boolean; children: ReactNode }) {
+export function LessonWords({ lesson, model, guided, children }: { lesson: Lesson; model: VocabularyLearning; guided?: boolean; children: ReactNode }) {
   const language = lesson.language === 'ja-JP' ? 'ja-JP' : 'fr-FR';
   const [showRomanization, setShowRomanization] = useState(false);
   const optionalRomanization = language === 'ja-JP' && lesson.level === 'A1';

@@ -591,3 +591,11 @@ The previous Windows build used a machine-local debug signing key. This Cloud bu
 - Outcome: focused Today recommendation, topics in Learn, metrics in Report, clearer study steps, grouped settings and responsive navigation for French/Japanese.
 - Recorded validation at that checkpoint: 274 tooling/application tests, 143 browser tests with one intentional skip, 24 offline tests, repository/TypeScript checks and exported build passed. Those application suites are historical evidence for that revision, not reruns for subsequent documentation work.
 - Evidence: [plan 0039](plans/0039-calm-learner-redesign.md), [ADR 0032](decisions/0032-calm-learner-interface.md) and Git history. Owner/device/screen-reader/voice-quality acceptance remains open.
+
+## 2026-11-28: Android modular refactor and APK delivery
+
+- Request: build a new APK with the completed modular refactor and put it in the documented SmartLingo Drive folder.
+- Source: compared all 82 fetched heads with live origin. Started the isolated branch `build/android-refactor-0.2.9` at Android build checkpoint `8bbfa9c`. The modular refactor is at `32e867d`. The Drive file for `0.2.8-preview` identifies `9c6decc0949e`, which could not be located in the checked-out worktrees or published refs.
+- Ported the learner, editor, and storage/API refactor to the bilingual Android build. Adapted guided lesson discovery and direct Japanese writing links from the published navigation branch while preserving the Android routes and existing course progress.
+- Validation before assembly: repository and TypeScript checks, 34 tooling tests, 317 application tests, 18 focused Chromium cases, and 10 Android browser contracts passed. The independent reviews identified and verified fixes for imported long timestamp precision and return focus from the course picker.
+- Next: commit the reviewed source, verify its GitHub ref, and build, sign, and upload the APK with read-back verification.

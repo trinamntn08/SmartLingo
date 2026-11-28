@@ -115,6 +115,37 @@ for (const [locale, name, courses] of [
   });
 }
 
+test('Japanese Today opens grouped guided lessons and directly links both writing scripts', async ({ page }) => {
+  await page.route('**/127.0.0.1:3001/**', route => route.abort());
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Learn Japanese', exact: true }).click();
+  const writing = page.getByRole('navigation', { name: 'Japanese writing' });
+  await writing.getByRole('button', { name: 'Katakana', exact: true }).click();
+  await expect(page).toHaveURL(/\/learn\/ja\/letters\/ja\.alphabet\.katakana\.a\/study$/u);
+  await expect(page.getByTestId('japanese-alphabet')).toBeVisible();
+  await page.goBack();
+
+  const browseCourses = page.getByRole('button', { name: 'Browse guided courses', exact: true });
+  await browseCourses.click();
+  await page.getByRole('button', { name: 'Close courses', exact: true }).click();
+  await expect(page).toHaveURL(/\/today\/ja$/u);
+  await expect(browseCourses).toBeFocused();
+  await browseCourses.click();
+  const catalogue = page.getByTestId('guided-course-catalogue');
+  const course = languageCurricula['ja-JP'].courses[0];
+  const day = course.days[1];
+  await expect(catalogue.getByRole('heading', { name: course.title, exact: true })).toBeVisible();
+  await expect(catalogue.getByRole('heading', { name: /^Unit 1:/u })).toBeVisible();
+  await catalogue.getByRole('button', { name: `Lesson ${day.dayNumber}: ${day.title}`, exact: true }).click();
+  await expect(page.getByRole('heading', { name: `Lesson ${day.dayNumber}: ${day.title}`, exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/lesson-dialogue$/u);
+  await page.goBack();
+
+  await writing.getByRole('button', { name: 'Hiragana', exact: true }).click();
+  await expect(page).toHaveURL(/\/learn\/ja\/letters\/ja\.alphabet\.hiragana\.a\/study$/u);
+  await expect(page.getByTestId('japanese-alphabet')).toBeVisible();
+});
+
 for (const withDeviceVoice of [false, true]) {
   test(`tapping a Japanese word plays its human recording ${withDeviceVoice ? 'with' : 'without'} a Japanese device voice`, async ({ page, hasTouch }) => {
     await page.addInitScript(available => {

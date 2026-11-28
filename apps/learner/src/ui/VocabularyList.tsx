@@ -4,14 +4,14 @@ import type { Vocabulary, TargetLanguage } from '@smartlingo/domain';
 import { Button } from './controls';
 import { Speak } from '../audio/Speak';
 import { colors, styles as s } from './theme';
-import type { LearningModel } from './useLearning';
+import type { VocabularyLearning } from './learningCapabilities';
 import { WordIllustration } from './WordIllustration';
 import { JapaneseWordReading } from './JapaneseWordReading';
 import { genderLabels, vocabularyPresentation } from '../content/vocabularyPresentation';
 
 type ListProps = {
   entries: readonly Vocabulary[];
-  model: LearningModel;
+  model: VocabularyLearning;
   language: TargetLanguage;
   romanization?: boolean;
   courseClip?: boolean;

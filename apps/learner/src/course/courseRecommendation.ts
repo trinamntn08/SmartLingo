@@ -1,4 +1,4 @@
-import { courseDayProgress, courseDayProgressRevision, courseLessonEventStage, courseLessonStageForBlock, courseLessonStageId, nextCourseDay, resumeCourseDay,
+import { compareStudyInstants, courseDayProgress, courseDayProgressRevision, courseLessonEventStage, courseLessonStageForBlock, courseLessonStageId, nextCourseDay, resumeCourseDay, studyInstantMilliseconds,
   type CourseDay, type CourseEvent, type OpenCourse } from '@smartlingo/domain';
 
 export interface CourseRecommendation {
@@ -26,8 +26,8 @@ export function latestCourseStudy(courses: readonly OpenCourse[], events: readon
     const day = course?.days.find(item => item.id === event.dayId);
     if (!course || !day || courseDayProgressRevision(course, day) !== event.courseRevision) continue;
     if (!(courseLessonEventStage(event) || day.blocks.some(block => block.id === event.blockId))) continue;
-    if (!latest || Date.parse(event.occurredAt) > Date.parse(latest.occurredAt)
-      || (Date.parse(event.occurredAt) === Date.parse(latest.occurredAt) && event.id > latest.id)) latest = event;
+    const order = latest ? compareStudyInstants(event.occurredAt, latest.occurredAt) : 1;
+    if (!latest || order > 0 || (order === 0 && event.id > latest.id)) latest = event;
   }
   return latest;
 }
@@ -36,7 +36,7 @@ export function latestCourseStudy(courses: readonly OpenCourse[], events: readon
 export function courseNavigationEvent(course: OpenCourse, day: CourseDay, events: readonly CourseEvent[]): CourseEvent {
   const progress = courseDayProgress(course, day, events);
   const step = courseLessonStageForBlock(day, progress.lastBlockId) ?? (progress.completed ? 'sentence' : 'dialogue');
-  const timestamp = events.reduce((latest, saved) => Math.max(latest, Date.parse(saved.occurredAt) + 1), Date.now());
+  const timestamp = events.reduce((latest, saved) => Math.max(latest, studyInstantMilliseconds(saved.occurredAt) + 1), Date.now());
   return { id: crypto.randomUUID(), kind: 'navigation', courseId: course.id,
     courseRevision: courseDayProgressRevision(course, day), dayId: day.id,
     blockId: courseLessonStageId(step), occurredAt: new Date(timestamp).toISOString() };

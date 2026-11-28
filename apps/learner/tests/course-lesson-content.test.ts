@@ -121,3 +121,17 @@ test('supplementary task history does not activate a course or replace the last 
   assert.equal(courseRecommendation(japaneseCourse, [practice], false).status, 'start');
   assert.equal(courseRecommendation(japaneseCourse, [navigation, practice], false).day.id, first.id);
 });
+
+test('the latest guided course respects exact timestamps within the active catalogue and stable ties', () => {
+  const [first, second] = frenchCourses;
+  const visit = (course: typeof first, id: string, occurredAt: string): CourseEvent => ({
+    id, courseId: course.id, courseRevision: courseDayProgressRevision(course, course.days[0]),
+    dayId: course.days[0].id, blockId: 'lesson-dialogue', occurredAt, kind: 'navigation',
+  });
+  const earlier = visit(first, '33333333-3333-4333-8333-333333333333', '2026-11-26T11:00:00.0001+02:00');
+  const later = visit(second, '11111111-1111-4111-8111-111111111111', '2026-11-26T09:00:00.0002Z');
+  const tie = visit(first, '22222222-2222-4222-8222-222222222222', '2026-11-26T09:00:00.00020Z');
+  const otherLanguage = visit(japaneseCourse, '44444444-4444-4444-8444-444444444444', '2026-11-26T10:00:00Z');
+  assert.equal(latestCourseStudy(frenchCourses, [earlier, later, otherLanguage]), later);
+  assert.equal(latestCourseStudy(frenchCourses, [tie, later, earlier]), tie);
+});

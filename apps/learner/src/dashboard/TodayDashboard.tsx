@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import type { LessonTopic, TargetLanguage } from '@smartlingo/domain';
-import { alphabetLessonTitle, alphabetProgress, isAlphabetLessonId } from '../alphabet/progress';
+import type { LearningEvent, LessonTopic, TargetLanguage } from '@smartlingo/domain';
+import { alphabetLessonTitle, alphabetProgress } from '../alphabet/progress';
+import { KanaStudyLinks } from '../alphabet/KanaStudyLinks';
 import { routeHref, topicRouteKey } from '../app/routes';
 import { CourseLaunchCard, type CourseLaunchProps } from '../course/CourseLaunchCard';
 import { ContextImage } from '../ui/ContextImage';
@@ -11,7 +12,7 @@ import { Button } from '../ui/controls';
 import { routePress } from '../ui/routePress';
 import { StudyLaunchCard } from '../ui/StudyLaunchCard';
 import { colors, designTokens, styles as s } from '../ui/theme';
-import type { LearningModel } from '../ui/useLearning';
+import { preferJapaneseLetters } from './preferJapaneseLetters';
 
 const bakeryPhoto = require('./assets/lyon-bakery.jpg');
 
@@ -25,10 +26,11 @@ interface TodayDashboardProps {
   language: TargetLanguage;
   courseLaunch: CourseLaunchProps;
   courseStudiedAt?: string;
-  alphabetEvents: LearningModel['events'];
+  alphabetEvents: readonly LearningEvent[];
   topics: readonly LessonTopic[];
   onTopic: (name: string) => void;
   onExplore: () => void;
+  onCourses: () => void;
   onListen: () => void;
   onSpeak: () => void;
   onAlphabet: () => void;
@@ -43,16 +45,13 @@ interface Shortcut {
   href: string;
 }
 
-export function TodayDashboard({ language, courseLaunch, courseStudiedAt, alphabetEvents, topics, onTopic, onExplore, onListen, onSpeak, onAlphabet }: TodayDashboardProps) {
+export function TodayDashboard({ language, courseLaunch, courseStudiedAt, alphabetEvents, topics, onTopic, onExplore, onCourses, onListen, onSpeak, onAlphabet }: TodayDashboardProps) {
   const { width } = useWindowDimensions();
   const compact = width < designTokens.layout.compactBreakpoint;
   const stackedHero = width < 720;
-  const recent = [...alphabetEvents].sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));
   const japanese = language === 'ja-JP';
-  const recentStudy = recent[0];
   const alphabet = alphabetProgress(alphabetEvents);
-  const recommendLetters = japanese && !!alphabet.next && (!recentStudy || isAlphabetLessonId(recentStudy.lessonId))
-    && (!courseStudiedAt || (!!recentStudy && Date.parse(recentStudy.occurredAt) > Date.parse(courseStudiedAt)));
+  const recommendLetters = japanese && !!alphabet.next && preferJapaneseLetters(alphabetEvents, courseStudiedAt);
   const lettersStarted = alphabet.completed > 0 || alphabet.taskIds.size > 0;
   const alphabetAction = !lettersStarted ? 'Start Hiragana' : alphabet.next ? 'Continue Japanese letters' : 'Review Japanese letters';
   const disabled = courseLaunch.disabled;
@@ -108,6 +107,12 @@ export function TodayDashboard({ language, courseLaunch, courseStudiedAt, alphab
         </View>
       </View>
     </>}
+    <View style={s.row}>
+      <Button nativeID="today-courses-trigger" compact icon="layers" href={routeHref({ kind: 'courses', language })} disabled={disabled} onPress={onCourses}>
+        Browse guided courses
+      </Button>
+    </View>
+    {japanese && <KanaStudyLinks disabled={disabled} />}
   </View>;
 }
 

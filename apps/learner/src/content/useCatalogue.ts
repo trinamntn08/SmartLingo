@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { languageCurricula } from '@smartlingo/content';
 import { mergeLessonCatalogue, type LearningRepository, type Lesson } from '@smartlingo/domain';
 import { openLearningRepository } from '../persistence';
@@ -15,6 +15,7 @@ export function useCatalogue() {
   const inFlight = useRef(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const lessons = useMemo(() => mergeLessonCatalogue(bundledLessons, published), [published]);
   useEffect(() => {
     let active = true;
     void (async () => {
@@ -43,5 +44,5 @@ export function useCatalogue() {
     } catch (failure) { setError(failure instanceof Error ? failure.message : 'Published content could not be loaded. Your current catalogue was kept.'); }
     finally { inFlight.current = false; setBusy(false); }
   }
-  return { lessons: mergeLessonCatalogue(bundledLessons, published), loading, busy, error, message, refreshPublished };
+  return { lessons, loading, busy, error, message, refreshPublished };
 }

@@ -3,7 +3,7 @@ import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from
 import { completedJapanesePracticeIds, lessonProgress, type JapanesePracticeResult, type JapanesePracticeTask, type LearningEvent, type Lesson } from '@smartlingo/domain';
 import { Button } from './controls';
 import { colors, designTokens as tokens, styles as s } from './theme';
-import type { LearningModel } from './useLearning';
+import type { LessonLearning } from './learningCapabilities';
 import { LessonConversation, LessonWords } from './LessonStudy';
 import { PictureActivity, SentenceActivity } from './LessonPractice';
 import { ListeningQuestionPlayer } from '../listening/ListeningQuestionPlayer';
@@ -54,7 +54,7 @@ interface CourseLessonSession {
 }
 
 export function LessonScreen({ lesson, model, onExit, studyDayHref, sequence, routed = false, courseSession, timeEstimate, extraPractice }: {
-  lesson: Lesson; model: LearningModel; onExit: () => void; studyDayHref?: string; sequence?: LessonSequence; routed?: boolean;
+  lesson: Lesson; model: LessonLearning; onExit: () => void; studyDayHref?: string; sequence?: LessonSequence; routed?: boolean;
   courseSession?: CourseLessonSession;
   timeEstimate?: string;
   extraPractice?: ReactNode;

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { vocabularySchema } from './content';
 import type { JapanesePracticeTask } from './japanese-practice';
+import { compareStudyInstants } from './study-instants';
 
 const id = z.string().regex(/^[a-z0-9][a-z0-9.-]+$/).max(120);
 const text = z.string().trim().min(1).max(2000);
@@ -180,7 +181,7 @@ function orderedEvents(inputs: readonly CourseEvent[]): CourseEvent[] {
     if (previous && JSON.stringify(previous) !== JSON.stringify(event)) throw new Error('Conflicting course event ID');
     unique.set(event.id, event);
   }
-  return [...unique.values()].sort((left, right) => Date.parse(left.occurredAt) - Date.parse(right.occurredAt) || left.id.localeCompare(right.id));
+  return [...unique.values()].sort((left, right) => compareStudyInstants(left.occurredAt, right.occurredAt) || left.id.localeCompare(right.id));
 }
 
 /** A study-day record describes activity, never independent skill or proficiency. */

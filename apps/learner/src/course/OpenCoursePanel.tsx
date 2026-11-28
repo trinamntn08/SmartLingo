@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Platform, Text, useWindowDimensions, View } from 'react-native';
 import { frenchCourseLessonsByDay, getFrenchTopicPractice, getJapaneseDailyGuide } from '@smartlingo/content';
-import { courseDayProgress, courseDayProgressRevision, coursePracticeProgress, courseLessonStageForBlock, courseLessonStageId,
+import { courseDayProgress, courseDayProgressRevision, coursePracticeProgress, courseLessonStageForBlock, courseLessonStageId, studyInstantMilliseconds,
   type CourseDay, type CourseEvent, type JapanesePracticeTask, type JapanesePracticeResult, type LearningEvent, type Lesson, type OpenCourse } from '@smartlingo/domain';
 import { useNavigation } from '../app/WebNavigation';
 import { routeHref, type AppRoute, type LessonStage } from '../app/routes';
@@ -90,7 +90,7 @@ export function OpenCoursePanel({ course, route, recommendedDay, learning, model
   }
 
   function eventFields(target: CourseDay, targetStage: LessonStage) {
-    const latest = learning.events.reduce((value, saved) => Math.max(value, Date.parse(saved.occurredAt)), 0);
+    const latest = learning.events.reduce((value, saved) => Math.max(value, studyInstantMilliseconds(saved.occurredAt)), 0);
     clock.current = Math.max(Date.now(), clock.current + 1, latest + 1);
     return { id: crypto.randomUUID(), courseId: course.id, courseRevision: courseDayProgressRevision(course, target), dayId: target.id,
       blockId: courseLessonStageId(targetStage), occurredAt: new Date(clock.current).toISOString() };

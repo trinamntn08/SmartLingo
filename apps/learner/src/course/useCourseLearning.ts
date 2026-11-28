@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { CourseEvent, LearningRepository } from '@smartlingo/domain';
+import { compareStudyInstants, type CourseEvent, type LearningRepository } from '@smartlingo/domain';
 import { openLearningRepository } from '../persistence';
 
 type PendingSave = { events: CourseEvent[]; after: () => void };
 const message = (failure: unknown) => failure instanceof Error ? failure.message : 'Local course progress could not be saved.';
-const ordered = (events: CourseEvent[]) => [...events].sort((left, right) => Date.parse(left.occurredAt) - Date.parse(right.occurredAt) || left.id.localeCompare(right.id));
+const ordered = (events: CourseEvent[]) => [...events].sort((left, right) => compareStudyInstants(left.occurredAt, right.occurredAt) || left.id.localeCompare(right.id));
 
 /** Course activity has its own lifecycle and never writes legacy lesson events. */
 export function useCourseLearning() {

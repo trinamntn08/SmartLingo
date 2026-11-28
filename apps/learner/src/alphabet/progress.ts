@@ -1,4 +1,4 @@
-import type { LearningEvent } from '@smartlingo/domain';
+import { compareStudyInstants, studyInstantMilliseconds, type LearningEvent } from '@smartlingo/domain';
 import { japaneseAlphabetLessons, type JapaneseAlphabetLesson } from '@smartlingo/content';
 
 const lessonsById = new Map(japaneseAlphabetLessons.map(lesson => [lesson.id, lesson]));
@@ -15,10 +15,10 @@ export function alphabetLessonTitle(lesson: JapaneseAlphabetLesson) {
 export function alphabetProgress(events: readonly LearningEvent[], now = Date.now()) {
   const completedIds = new Set<string>();
   const taskIds = new Map<string, Set<string>>();
-  let latestPractice: { lessonId: string; occurred: number } | undefined;
+  let latestPractice: LearningEvent | undefined;
   for (const event of events) {
     const lesson = lessonsById.get(event.lessonId);
-    const occurred = Date.parse(event.occurredAt);
+    const occurred = studyInstantMilliseconds(event.occurredAt);
     if (!lesson || event.revision !== lesson.revision || !Number.isFinite(occurred) || occurred > now) continue;
     if (event.itemId === `${lesson.id}.completion` && event.activity === 'completion' && event.result === 'completed') completedIds.add(lesson.id);
     if (event.activity === 'sentence' && lesson.practice?.some(task => task.id === event.itemId)) {
@@ -26,7 +26,7 @@ export function alphabetProgress(events: readonly LearningEvent[], now = Date.no
         const ids = taskIds.get(lesson.id) ?? new Set<string>();
         ids.add(event.itemId); taskIds.set(lesson.id, ids);
       }
-      if (!latestPractice || occurred > latestPractice.occurred) latestPractice = { lessonId: lesson.id, occurred };
+      if (!latestPractice || compareStudyInstants(event.occurredAt, latestPractice.occurredAt) > 0) latestPractice = event;
     }
   }
   const continuing = latestPractice && !completedIds.has(latestPractice.lessonId) ? lessonsById.get(latestPractice.lessonId) : undefined;

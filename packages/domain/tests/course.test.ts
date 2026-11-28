@@ -189,6 +189,21 @@ test('resume respects the latest compatible visit and ignores unknown days, bloc
   assert.equal(resumeCourseDay(course, completed)?.id, day.id);
 });
 
+test('guided day and reader position compare offset timestamps at their original precision', () => {
+  const second = course.days[1];
+  const older = event(day.blocks[0].id, { id: '33333333-3333-4333-8333-333333333333',
+    kind: 'navigation', occurredAt: '2026-11-17T11:00:00.0001+02:00' });
+  const latest = event(second.blocks[1].id, { id: '11111111-1111-4111-8111-111111111111',
+    dayId: second.id, courseRevision: courseDayProgressRevision(course, second),
+    kind: 'navigation', occurredAt: '2026-11-17T09:00:00.0002Z' });
+  const intermediate = event(second.blocks[0].id, { id: '22222222-2222-4222-8222-222222222222',
+    dayId: second.id, courseRevision: courseDayProgressRevision(course, second),
+    kind: 'navigation', occurredAt: '2026-11-17T09:00:00.00015Z' });
+
+  assert.equal(resumeCourseDay(course, [latest, older, intermediate])?.id, second.id);
+  assert.equal(courseDayProgress(course, second, [latest, intermediate]).lastBlockId, second.blocks[1].id);
+});
+
 test('course lesson steps have stable compatible navigation IDs alongside authored block links', () => {
   assert.deepEqual(courseLessonStages.map(stage => courseLessonStageForBlock(day, courseLessonStageId(stage))),
     ['dialogue', 'vocabulary', 'listening', 'picture', 'sentence']);

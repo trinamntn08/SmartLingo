@@ -27,9 +27,16 @@ test('download-format backup round-trips all learner stores; repeat merge keeps 
   await restored.saveNotebook({ ...backup.notebook[0], meaning: 'Keep my later edit' });
   const repeat = await restored.restoreBackup(parseBackupText(text));
   assert.deepEqual(repeat, { eventsAdded: 0, eventsKept: 1, notesAdded: 0, notesKept: 1, lessonsUpdated: 0, lessonsKept: 1, reviewsAdded: 0, reviewsKept: 1, courseEventsAdded: 0, courseEventsKept: 1 });
+  const updated = { ...backup.publishedLessons[0], revision: 4, title: 'Updated published title' };
+  const update = await restored.restoreBackup({ ...backup, publishedLessons: [updated] });
+  assert.equal(update.lessonsUpdated, 1);
+  assert.equal(update.lessonsKept, 0);
+  const older = await restored.restoreBackup(backup);
+  assert.equal(older.lessonsUpdated, 0);
+  assert.equal(older.lessonsKept, 1);
   assert.deepEqual(await restored.listEvents(), backup.events);
   assert.equal((await restored.listNotebook())[0].meaning, 'Keep my later edit');
-  assert.deepEqual(await restored.listPublishedLessons(), backup.publishedLessons);
+  assert.deepEqual(await restored.listPublishedLessons(), [updated]);
   assert.deepEqual(await restored.listReviewEvents(), backup.reviewEvents);
   assert.equal(exported.version, 4);
   assert.deepEqual(await restored.listCourseEvents(), backup.courseEvents);

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import type { LearningEvent } from '@smartlingo/domain';
 import { japaneseAlphabetLessons } from '@smartlingo/content';
 import { alphabetLearningPath, alphabetProgress, isAlphabetLessonId } from '../src/alphabet/progress';
+import { preferJapaneseLetters } from '../src/dashboard/preferJapaneseLetters';
 
 const now = Date.parse('2026-11-22T12:00:00Z');
 function completion(index: number, overrides: Partial<LearningEvent> = {}): LearningEvent {
@@ -60,4 +61,23 @@ test('word practice resumes a deliberate unfinished group and counts only known 
   assert.equal(result.next?.id, lesson.id);
   assert.deepEqual([...result.taskIds.get(lesson.id)!], [task.id]);
   assert.equal(alphabetProgress([attempt, completion(index)], now).next?.id, 'ja.alphabet.hiragana.a');
+});
+
+test('Today chooses letters by exact recency against both topic and guided study', () => {
+  const kana = completion(0, { occurredAt: '2026-11-22T11:00:00.0002+02:00' });
+  const topic = completion(0, { lessonId: 'ja.lesson.example', occurredAt: '2026-11-22T09:00:00.0003Z' });
+  assert.equal(preferJapaneseLetters([]), true);
+  assert.equal(preferJapaneseLetters([], '2026-11-22T09:00:00Z'), false);
+  assert.equal(preferJapaneseLetters([kana, topic]), false);
+  assert.equal(preferJapaneseLetters([kana], '2026-11-22T09:00:00.0001Z'), true);
+  assert.equal(preferJapaneseLetters([kana], '2026-11-22T09:00:00.00020Z'), false);
+});
+
+test('letters resume the most recent practiced row even within the same millisecond', () => {
+  const [earlier, later] = japaneseAlphabetLessons.flatMap((lesson, index) => lesson.practice?.length ? [{ lesson, index }] : []).slice(0, 2);
+  const olderAttempt = completion(earlier.index, { activity: 'sentence', itemId: earlier.lesson.practice![0].id,
+    result: 'incorrect', occurredAt: '2026-11-22T11:00:00.0001+02:00' });
+  const newerAttempt = completion(later.index, { activity: 'sentence', itemId: later.lesson.practice![0].id,
+    result: 'incorrect', occurredAt: '2026-11-22T09:00:00.0002Z' });
+  assert.equal(alphabetProgress([olderAttempt, newerAttempt], now).next?.id, later.lesson.id);
 });

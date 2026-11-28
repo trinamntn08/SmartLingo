@@ -67,7 +67,8 @@ export function LearnerApp({ active, onOpenEditor }: LearnerAppProps) {
   const previouslyPicking = useRef(false);
   useLayoutEffect(() => {
     if (previouslyPicking.current && !pickerOpen && route.kind !== 'courses' && typeof document !== 'undefined') {
-      document.getElementById('learn-courses-trigger')?.focus({ preventScroll: true });
+      const trigger = route.kind === 'today' ? 'today-courses-trigger' : 'learn-courses-trigger';
+      document.getElementById(trigger)?.focus({ preventScroll: true });
     }
     previouslyPicking.current = pickerOpen;
   }, [pickerOpen, route.kind]);
@@ -149,12 +150,13 @@ export function LearnerApp({ active, onOpenEditor }: LearnerAppProps) {
       return <CourseSelection courses={courseLaunches} current={courseLaunch.course.id} selected={selected} events={courseLearning.events}
         onChoose={courseId => navigation.navigate({ kind: 'courses', language: targetLanguage, courseId }, { replace: !!courseId })}
         onClose={() => navigation.backTo(tabRoute('Learn', targetLanguage), previous => 'language' in previous && previous.language === targetLanguage
-          && ['courses', 'topics', 'letters', 'listening', 'speaking'].includes(previous.kind), false, true)}
-        onOpenDay={day => { if (selected) startChosenCourse(selected.course, day); }} />;
+          && ['today', 'courses', 'topics', 'letters', 'listening', 'speaking'].includes(previous.kind), false, true)}
+        onOpenDay={startChosenCourse} />;
     }
     if (route.kind === 'slang') return <SlangCatalogue model={model} />;
     if (tab === 'Today') return <TodayDashboard language={targetLanguage} courseLaunch={courseLaunch} courseStudiedAt={latestStudy?.occurredAt}
       alphabetEvents={model.events} topics={topics} onTopic={selectTopic} onExplore={() => openLearnMode('Lessons')}
+      onCourses={() => navigation.navigate({ kind: 'courses', language: targetLanguage })}
       onListen={() => openLearnMode('Listening & videos')} onSpeak={() => openLearnMode('Speaking')}
       onAlphabet={() => openLearnMode('Japanese letters')}
     />;

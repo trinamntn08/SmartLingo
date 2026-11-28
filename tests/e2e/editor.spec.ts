@@ -1,6 +1,7 @@
 import { guidedLessonButton, buildAcceptedSentence, openKeyPhrases, openRestaurant, openTopic, openTopicVocabulary, openProfileSection } from './learner-journeys';
 import { test, expect, type Page } from '@playwright/test';
-import { restaurantLesson } from '@smartlingo/content';
+import { lessons, restaurantLesson } from '@smartlingo/content';
+import { draftSaveSchema } from '@smartlingo/domain';
 
 async function proxyTestContent(page: Page) {
   await page.route('**/127.0.0.1:3001/**', async route => {
@@ -219,4 +220,92 @@ test('invalid duration text cannot send a draft and unsaved duration protects na
   await duration.scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath('duration-editor.png') });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('a preview response from a departed visit does not authorize publication on a revision link', async ({ page }) => {
+  let releasePreview!: () => void;
+  const delayed = new Promise<void>(resolve => { releasePreview = resolve; });
+  await page.route('**/127.0.0.1:3001/**', async route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/lessons') return route.fulfill({ json: { lessons: [restaurantLesson] } });
+    if (path === `/editor/lessons/${restaurantLesson.id}/preview`) {
+      await delayed;
+      return route.fulfill({ json: { lesson: restaurantLesson, previewToken: '77777777-7777-4777-8777-777777777777' } });
+    }
+    return route.abort();
+  });
+
+  await page.goto('/#editor');
+  const previewButton = page.getByRole('button', { name: 'Preview saved revision', exact: true });
+  const request = page.waitForRequest(request => request.method() === 'POST' && request.url().endsWith('/preview'));
+  await previewButton.click();
+  await request;
+  await page.evaluate(() => {
+    window.history.pushState(null, '', '/today/fr');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await expect(guidedLessonButton(page)).toBeVisible();
+
+  const revisionLink = `/editor/${restaurantLesson.id}/${restaurantLesson.revision}`;
+  await page.evaluate(path => {
+    window.history.pushState(null, '', path);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  }, revisionLink);
+  const temporaryPractice = page.getByText(`Saved revision ${restaurantLesson.revision} · temporary practice`, { exact: true });
+  // Deep links can show the saved draft while a receipt requires an explicit request in the current visit.
+  await expect(temporaryPractice).toBeVisible();
+  await expect(previewButton).toBeDisabled();
+
+  releasePreview();
+  await expect(previewButton).toBeEnabled();
+  await expect(page.getByRole('checkbox')).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Publish reviewed revision', exact: true })).toBeDisabled();
+
+  await previewButton.click();
+  await expect(page.getByRole('checkbox')).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Publish reviewed revision', exact: true })).toBeDisabled();
+});
+
+test('a draft revision conflict keeps the form until an explicit reload', async ({ page }) => {
+  const otherLesson = lessons[0];
+  const newer = { ...restaurantLesson, revision: restaurantLesson.revision + 1, title: 'Saved in another editor' };
+  const attemptedRevisions: number[] = [];
+  await page.route('**/127.0.0.1:3001/**', route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/lessons') {
+      return route.fulfill({ json: { lessons: [attemptedRevisions.length ? newer : restaurantLesson, otherLesson] } });
+    }
+    if (path === `/editor/lessons/${restaurantLesson.id}/draft`) {
+      const { lesson, expectedRevision } = draftSaveSchema.parse(route.request().postDataJSON());
+      attemptedRevisions.push(expectedRevision);
+      if (attemptedRevisions.length === 1) return route.fulfill({ status: 409, json: {} });
+      return route.fulfill({ json: { lesson: { ...lesson, revision: expectedRevision + 1 } } });
+    }
+    return route.abort();
+  });
+
+  await page.goto('/#editor');
+  const title = page.getByRole('textbox', { name: 'Lesson title', exact: true });
+  await title.fill('Keep this unsaved title');
+  await page.getByRole('textbox', { name: 'Search curriculum', exact: true }).fill(otherLesson.subtitle);
+  await page.getByRole('button', { name: `${otherLesson.topic} · ${otherLesson.subtitle}`, exact: true }).click();
+  const saveAndSwitch = page.getByRole('button', { name: 'Save draft and switch', exact: true });
+  await saveAndSwitch.click();
+  await expect(page.getByText('This lesson changed in another editor.', { exact: false })).toBeVisible();
+  await expect(title).toHaveValue('Keep this unsaved title');
+  await expect(saveAndSwitch).toBeDisabled();
+  const save = page.getByRole('button', { name: 'Save draft revision', exact: true });
+  await expect(save).toBeDisabled();
+  expect(attemptedRevisions).toEqual([restaurantLesson.revision]);
+
+  await page.getByRole('button', { name: 'Reload latest revision', exact: true }).first().click();
+  await expect(page.getByText('Keep your unsaved edits?', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Discard edits and continue', exact: true }).click();
+  await expect(title).toHaveValue(newer.title);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+
+  await title.fill('Edited after reloading');
+  await save.click();
+  await expect(page.getByText(`Draft revision ${newer.revision + 1} saved locally.`, { exact: false })).toBeVisible();
+  expect(attemptedRevisions).toEqual([restaurantLesson.revision, newer.revision]);
 });

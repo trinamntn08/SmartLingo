@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { frenchCourses, japaneseCourse, japaneseDailyGuides, japaneseLessons, openCoursePilot, restaurantLesson } from '@smartlingo/content';
+import { coursePracticeTasks, getLessonPractice, frenchCourses, japaneseCourse, japaneseDailyGuides, japaneseLessons, openCoursePilot, restaurantLesson } from '@smartlingo/content';
 import { buildLearningReport, courseDayProgressRevision, courseLessonStageId, localStudyDate, type CourseEvent, type LearningEvent,
   type LearningReportInput, type NotebookEntry, type ReviewEvent } from '../src';
 
@@ -38,6 +38,22 @@ test('weekly activity counts authored guided practice without completing the stu
     courseEvents: [attempt, { ...attempt, id: randomUUID(), taskId: `${day.id}.unknown` }],
   }));
   assert.equal(report.actionsThisWeek, 1);
+  assert.equal(report.completedStudyDays, 0);
+});
+
+test('French guided and topic self-review count as practice without completing a lesson', () => {
+  const [day] = openCoursePilot.days;
+  const guided = coursePracticeTasks([openCoursePilot]);
+  const [guidedTask] = guided.get(day.id)!;
+  const [topicTask] = getLessonPractice(french)!.tasks;
+  const attempt: CourseEvent = { id: randomUUID(), courseId: openCoursePilot.id, dayId: day.id,
+    courseRevision: courseDayProgressRevision(openCoursePilot, day), blockId: courseLessonStageId('sentence'),
+    kind: 'practice', taskId: guidedTask.id, result: 'self-reviewed', supported: true, occurredAt: evening };
+  const topicAttempt: LearningEvent = { ...event(french, 'practice'), itemId: topicTask.id, result: 'viewed', hints: 1 };
+  const report = buildLearningReport(input({ guidedPracticeByDay: guided, topicPracticeByLesson: new Map([[french.id, [topicTask]]]),
+    courseEvents: [attempt], events: [topicAttempt, { ...topicAttempt, id: randomUUID(), itemId: 'fr.unknown' }] }));
+  assert.equal(report.actionsThisWeek, 2);
+  assert.equal(report.completedLessons, 0);
   assert.equal(report.completedStudyDays, 0);
 });
 

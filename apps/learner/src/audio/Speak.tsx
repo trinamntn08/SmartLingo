@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { TargetLanguage } from '@smartlingo/domain';
 import { Modal, Pressable, ScrollView, Text, View, type StyleProp, type TextStyle } from 'react-native';
-import { audio, playAudio, speakCourseAudio } from './index';
+import { audio, playAudio, playDeviceAudio, speakCourseAudio } from './index';
 import { generatedPreferences } from './generated/preferences';
 import { subscribeAudioNotice, subscribeGeneratedPreferences } from './generated/runtime';
 import { GeneratedPhraseOptions } from './generated/GeneratedPhraseOptions';
@@ -19,20 +19,21 @@ type SpeakProps = {
   heading?: boolean;
   headingLevel?: 2 | 3;
   courseClip?: boolean;
+  deviceOnly?: boolean;
   onPlayed?: () => void;
   onError?: (message: string) => void;
 };
 
-export function Speak({ text, label, onError, onPlayed, courseClip, wordStyle, heading, headingLevel, language = 'fr-FR' }: SpeakProps) {
+export function Speak({ text, label, onError, onPlayed, courseClip, deviceOnly = false, wordStyle, heading, headingLevel, language = 'fr-FR' }: SpeakProps) {
   const [state, setState] = useState<'idle' | 'playing'>('idle');
   const [error, setError] = useState('');
   const request = useRef(0);
   useEffect(() => {
     setState('idle');
     return () => { request.current++; audio.stop(); };
-  }, [text, language]);
+  }, [text, language, deviceOnly]);
   const [neuralEnabled, setNeuralEnabled] = useState(() => generatedPreferences.get().enabled);
-  const canGenerate = !isAndroidApp() && language === 'fr-FR' && neuralEnabled;
+  const canGenerate = !deviceOnly && !isAndroidApp() && language === 'fr-FR' && neuralEnabled;
   const [options, setOptions] = useState(false);
   const [optionsFocused, setOptionsFocused] = useState(false);
   useEffect(() => subscribeGeneratedPreferences(() => setNeuralEnabled(generatedPreferences.get().enabled)), []);
@@ -55,7 +56,8 @@ export function Speak({ text, label, onError, onPlayed, courseClip, wordStyle, h
     setError(''); onError?.(''); setState('playing');
     try {
       const useWordClip = wordStyle && language === 'ja-JP' && isAndroidApp();
-      const completed = await (courseClip || useWordClip ? speakCourseAudio(text, language) : playAudio(text, language));
+      const playback = deviceOnly ? playDeviceAudio : courseClip || useWordClip ? speakCourseAudio : playAudio;
+      const completed = await playback(text, language);
       if (completed && current === request.current) onPlayed?.();
     } catch (failure) {
       if (current !== request.current) return;

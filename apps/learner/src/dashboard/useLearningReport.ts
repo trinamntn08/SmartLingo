@@ -1,22 +1,29 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { japaneseDailyGuides } from '@smartlingo/content';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { coursePracticeTasks, getLessonPractice } from '@smartlingo/content';
 import { buildLearningReport, type LearningReport, type Lesson, type OpenCourse, type TargetLanguage } from '@smartlingo/domain';
 import { openLearningRepository } from '../persistence';
 
 type Parameters = { language: TargetLanguage; lessons: readonly Lesson[]; courses: readonly OpenCourse[] };
 type State = { key: string; report: LearningReport | null; loading: boolean; error: string };
-const guidedPracticeByDay = new Map(japaneseDailyGuides.map(guide => [guide.dayId, [...guide.tasks, ...guide.checkpoint]]));
 
 /** Loads existing history only; report visits never record learning or change progress. */
-export function useLearningReport(parameters: Parameters) {
-  const key = JSON.stringify([parameters.language, parameters.lessons.map(lesson => [lesson.id, lesson.revision, lesson.language]),
-    parameters.courses.map(course => [course.id, course.revision, course.language])]);
-  const latest = useRef({ parameters, key }); latest.current = { parameters, key };
+export function useLearningReport(parameters: Parameters, active: boolean) {
+  const { language, lessons, courses } = parameters;
+  const key = useMemo(() => active ? JSON.stringify([language, lessons.map(lesson => [lesson.id, lesson.revision]),
+    courses.map(course => [course.id, course.revision])]) : '', [active, language, lessons, courses]);
+  const guidedPracticeByDay = useMemo(() => active ? coursePracticeTasks(courses) : undefined, [active, courses]);
+  const topicPracticeByLesson = useMemo(() => active ? new Map(lessons.flatMap(lesson => {
+    const practice = getLessonPractice(lesson);
+    return practice ? [[lesson.id, practice.tasks] as const] : [];
+  })) : undefined, [active, lessons]);
+  const latest = useRef({ parameters, key, guidedPracticeByDay, topicPracticeByLesson });
+  latest.current = { parameters, key, guidedPracticeByDay, topicPracticeByLesson };
   const generation = useRef(0);
   const [state, setState] = useState<State>({ key, report: null, loading: true, error: '' });
   const refresh = useCallback(async () => {
-    const version = ++generation.current;
     const request = latest.current;
+    if (!request.key) return;
+    const version = ++generation.current;
     setState({ key: request.key, report: null, loading: true, error: '' });
     let repository;
     try {
@@ -24,7 +31,8 @@ export function useLearningReport(parameters: Parameters) {
       const [events, notebook, reviewEvents, courseEvents] = await Promise.all([
         repository.listEvents(), repository.listNotebook(), repository.listReviewEvents(), repository.listCourseEvents(),
       ]);
-      const report = buildLearningReport({ ...request.parameters, events, notebook, reviewEvents, courseEvents, guidedPracticeByDay,
+      const report = buildLearningReport({ ...request.parameters, events, notebook, reviewEvents, courseEvents, guidedPracticeByDay: request.guidedPracticeByDay,
+        topicPracticeByLesson: request.topicPracticeByLesson,
         now: new Date().toISOString(), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' });
       if (version === generation.current && latest.current.key === request.key) setState({ key: request.key, report, loading: false, error: '' });
     } catch (failure) {
@@ -33,6 +41,7 @@ export function useLearningReport(parameters: Parameters) {
     } finally { repository?.close(); }
   }, []);
   useEffect(() => {
+    if (!key) return;
     void refresh();
     const update = () => { void refresh(); };
     const timer = setInterval(update, 60_000);

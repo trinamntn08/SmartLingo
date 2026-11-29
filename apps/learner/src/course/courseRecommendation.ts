@@ -1,5 +1,5 @@
-import { compareStudyInstants, courseDayProgress, courseDayProgressRevision, courseLessonEventStage, courseLessonStageForBlock, nextCourseDay, resumeCourseDay,
-  type CourseDay, type CourseEvent, type OpenCourse } from '@smartlingo/domain';
+import { compareStudyInstants, courseDayProgress, courseDayProgressRevision, courseLessonEventStage, courseLessonStageForBlock,
+  type CourseDay, type CourseEvent, type CourseProgressIndex, type OpenCourse } from '@smartlingo/domain';
 
 export interface CourseRecommendation {
   day: CourseDay; status: 'start' | 'resume' | 'next' | 'complete' | 'unavailable';
@@ -9,12 +9,12 @@ export function courseResumeStage(day: CourseDay, progress: ReturnType<typeof co
   return courseLessonStageForBlock(day, progress.lastBlockId) ?? (progress.completed ? 'sentence' : 'dialogue');
 }
 
-export function courseRecommendation(course: OpenCourse, events: readonly CourseEvent[], unavailable: boolean): CourseRecommendation {
+export function courseRecommendation(course: OpenCourse, index: CourseProgressIndex, unavailable: boolean): CourseRecommendation {
   if (unavailable) return { day: course.days[0], status: 'unavailable' };
-  const last = resumeCourseDay(course, events) ?? course.days[0];
-  const day = courseDayProgress(course, last, events).completed ? nextCourseDay(course, events) : last;
+  const last = index.resume(course) ?? course.days[0];
+  const day = index.progress(course, last).completed ? index.next(course) : last;
   if (!day) return { day: last, status: 'complete' };
-  const started = events.some(event => event.courseId === course.id && event.dayId === day.id
+  const started = index.forDay(course, day).some(event => event.courseId === course.id && event.dayId === day.id
     && event.courseRevision === courseDayProgressRevision(course, day)
     && event.kind !== 'support' && event.kind !== 'practice' && (courseLessonEventStage(event) || day.blocks.some(block => block.id === event.blockId)));
   return { day, status: started ? 'resume' : day.id === last.id ? 'start' : 'next' };

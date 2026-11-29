@@ -1,4 +1,5 @@
-import type { Lesson, OpenCourse, TargetLanguage } from '@smartlingo/domain';
+import { getPreferredListeningTurn } from './listening-turns';
+import { courseDayProgressRevision, isTargetLanguage, type CourseDay, type Lesson, type LessonPracticeSet, type OpenCourse, type TargetLanguage } from '@smartlingo/domain';
 import { buildTopic } from './build-topic';
 import { frenchSeedLessons } from './topics/preview-lessons';
 import { foodHomeTopics } from './topics/food-home';
@@ -26,7 +27,10 @@ import type { LearnerGrammarNote } from './grammar-note';
 import { japaneseBriefGrammar } from './japanese-grammar';
 import { japaneseLessons } from './japanese-lessons';
 import { japaneseCourse } from './japanese-course';
-import { japaneseDailyUnits } from './japanese-daily-practice';
+import { getJapaneseDailyGuide, japaneseDailyGuides, japaneseDailyUnits } from './japanese-daily-practice';
+import { frenchCoursePractice } from './daily-course-practice';
+import { frenchOpeningStudy } from './french-opening-study';
+import { projectCourseStudy, reflectionPractice, selfReviewTask, type CourseStudyMaterial } from './course-study';
 
 export type { FrenchTransferTask } from './french-practice/types';
 export { getWordVisual, wordVisuals, type WordVisual } from './visuals';
@@ -62,6 +66,7 @@ const courseDrafts = {
 };
 export const lessons: Lesson[] = orderCourseLessons([...openingLessons, ...Object.values(courseDrafts).flat()]);
 const bundledLessonsById = new Map([...lessons, ...japaneseLessons].map(lesson => [lesson.id, lesson]));
+const briefGrammar = { ...frenchBriefGrammar, ...japaneseBriefGrammar };
 
 /** Alternate learner copy for the exact bundled note. Custom and newer notes display as authored. */
 export function getLearnerGrammar(lesson: Lesson): LearnerGrammarNote {
@@ -70,8 +75,7 @@ export function getLearnerGrammar(lesson: Lesson): LearnerGrammarNote {
     || bundled.grammar.title !== lesson.grammar.title
     || bundled.grammar.explanation !== lesson.grammar.explanation) return lesson.grammar;
 
-  const brief = lesson.language === 'ja-JP' ? japaneseBriefGrammar : frenchBriefGrammar;
-  return brief[`${lesson.id}@${lesson.revision}`] ?? lesson.grammar;
+  return briefGrammar[`${lesson.id}@${lesson.revision}`] ?? lesson.grammar;
 }
 
 export { frenchPilotBriefGrammar } from './french-grammar';
@@ -100,18 +104,94 @@ export const frenchCourseLessonsByDay = french.lessonsByDay;
 interface LanguageCurriculum {
   courses: readonly [OpenCourse, ...OpenCourse[]];
   topicLessons: readonly Lesson[];
+  topicPractice?: (lesson: Lesson) => LessonPracticeSet | undefined;
+  topicTimeEstimate?: (lesson: Lesson) => string | undefined;
+  studyMaterial: (course: OpenCourse, day: CourseDay) => CourseStudyMaterial | undefined;
+  outlineUnits?: ReadonlyMap<string, OpenCourse['units']>;
 }
+
+const japaneseLessonsByDay = new Map(japaneseCourse.days.map(day =>
+  [day.id, bundledLessonsById.get(`ja.lesson.day-${day.dayNumber}`)]));
+const japanesePracticeByDay = new Map(japaneseDailyGuides.map(guide => [guide.dayId, {
+  tasks: [...guide.tasks, ...guide.checkpoint],
+  checkpoint: guide.checkpoint.length > 0, prerequisites: guide.preparation, revisit: guide.review,
+}] satisfies [string, LessonPracticeSet]));
 
 export const languageCurricula: Readonly<Record<TargetLanguage, LanguageCurriculum>> = {
-  'fr-FR': { courses: frenchCourses, topicLessons: lessons },
-  'ja-JP': { courses: [japaneseCourse], topicLessons: japaneseLessons },
+  'fr-FR': {
+    courses: frenchCourses, topicLessons: lessons,
+    topicPractice(lesson) {
+      const transfer = getFrenchTopicPractice(lesson);
+      return transfer && { tasks: [selfReviewTask(`${lesson.id}.transfer`, transfer.prompt, transfer.modelTarget,
+        transfer.modelMeaning, [transfer.check])] };
+    },
+    topicTimeEstimate: lesson => getFrenchTopicPractice(lesson) && '10–12 min with practice',
+    studyMaterial(course, day) {
+      const authored = frenchCourseLessonsByDay.get(day.id);
+      const material = authored ? {
+        ...authored, durationMinutes: 12,
+        sentenceActivity: { ...authored.sentenceActivity, id: `${day.id}.sentence` },
+        grammarNote: getLearnerGrammar(authored),
+        preferredListeningTurn: getPreferredListeningTurn(authored),
+      } : frenchOpeningStudy(course, day, courseDayProgressRevision(course, day));
+      if (!material) return undefined;
+      return { ...material, practice: reflectionPractice(day),
+        guide: { objectives: [day.outcome] }, relatedLessonIds: frenchCoursePractice[day.id] ?? (authored && [authored.id]) };
+    },
+  },
+  'ja-JP': {
+    courses: [japaneseCourse], topicLessons: japaneseLessons,
+    topicPractice: lesson => lesson.japanesePractice,
+    outlineUnits: new Map([[japaneseCourse.id, japaneseDailyUnits]]),
+    studyMaterial(_course, day) {
+      const authored = japaneseLessonsByDay.get(day.id);
+      if (!authored) return undefined;
+      const guide = getJapaneseDailyGuide(day.id);
+      const practice = japanesePracticeByDay.get(day.id) ?? authored.japanesePractice;
+      return {
+        ...authored, grammarNote: getLearnerGrammar(authored), japanesePractice: practice, practice,
+        guide: guide && { objectives: guide.canDos, preparation: guide.preparation, review: guide.review,
+          details: [{ label: 'Script focus', text: guide.script }, { label: 'Register', text: guide.register }] },
+        checkpointIds: guide?.checkpoint.map(task => task.id),
+        relatedLessonIds: [authored.id],
+      };
+    },
+  },
 };
 
-const supplementalCourseUnits = new Map([[japaneseCourse.id, japaneseDailyUnits]]);
+export const bundledTopicLessons = Object.values(languageCurricula).flatMap(curriculum => curriculum.topicLessons);
+
+export function getLessonPractice(lesson: Lesson): LessonPracticeSet | undefined {
+  return isTargetLanguage(lesson.language) ? languageCurricula[lesson.language].topicPractice?.(lesson) : undefined;
+}
+
+export function getLessonTimeEstimate(lesson: Lesson): string | undefined {
+  return isTargetLanguage(lesson.language) ? languageCurricula[lesson.language].topicTimeEstimate?.(lesson) : undefined;
+}
 
 export function courseOutlineUnits(course: OpenCourse) {
-  return course.units ?? supplementalCourseUnits.get(course.id);
+  return course.units ?? languageCurricula[course.language].outlineUnits?.get(course.id);
 }
+
+export function buildCourseStudy(course: OpenCourse, day: CourseDay) {
+  const material = languageCurricula[course.language].studyMaterial(course, day);
+  if (!material) throw new Error(`Missing study material for ${day.id}`);
+  return projectCourseStudy(course, day, material);
+}
+
+export function buildCourseLesson(course: OpenCourse, day: CourseDay) {
+  return buildCourseStudy(course, day).lesson;
+}
+
+export function coursePracticeTasks(courses: readonly OpenCourse[]) {
+  return new Map(courses.flatMap(course => course.days.flatMap(day => {
+    const tasks = languageCurricula[course.language].studyMaterial(course, day)?.practice?.tasks;
+    return tasks?.length ? [[day.id, tasks] as const] : [];
+  })));
+}
+
+export type { CourseStudyGuide } from './course-study';
+export { getPreferredListeningTurn } from './listening-turns';
 
 export { japaneseCourse, japaneseLessons, japaneseDailyUnits };
 export { japaneseDailyGuides, getJapaneseDailyGuide, type JapaneseDailyGuide } from './japanese-daily-practice';

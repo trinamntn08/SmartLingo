@@ -136,7 +136,11 @@ export const audio: AudioPlayer = {
 export function playAudio(text: string, language: TargetLanguage = 'fr-FR'): Promise<boolean> {
   const bundled = language === 'ja-JP' && hasJapaneseCourseClip(text)
     && (isAndroidApp() ? !hasSelectedAndroidVoice(language) : japaneseSource.get() === 'auto');
-  return playSelectedAudio(text, language, bundled);
+  return playSelectedAudio(text, language, bundled ? 'bundled' : 'preferred');
+}
+
+export function playDeviceAudio(text: string, language: TargetLanguage): Promise<boolean> {
+  return playSelectedAudio(text, language, 'device');
 }
 
 export function speakCourseAudio(text: string, language: TargetLanguage): Promise<boolean> {
@@ -144,14 +148,14 @@ export function speakCourseAudio(text: string, language: TargetLanguage): Promis
   const bundled = language === 'ja-JP' && (isAndroidApp()
     ? /^[アイウエオ]$/u.test(text) || !hasSelectedAndroidVoice(language)
     : japaneseSource.get() === 'auto');
-  return playSelectedAudio(text, language, bundled);
+  return playSelectedAudio(text, language, bundled ? 'bundled' : 'preferred');
 }
 
-async function playSelectedAudio(text: string, language: TargetLanguage, bundled: boolean): Promise<boolean> {
+async function playSelectedAudio(text: string, language: TargetLanguage, source: 'bundled' | 'preferred' | 'device'): Promise<boolean> {
   const sequence = ++playbackSequence;
   courseClips.stop();
   try {
-    if (bundled) {
+    if (source === 'bundled') {
       preferredAudio.stop();
       const clip = courseClips.play(text);
       if (clip) {
@@ -162,7 +166,8 @@ async function playSelectedAudio(text: string, language: TargetLanguage, bundled
         }
       }
     }
-    await preferredAudio.speak(text, language);
+    if (source === 'device') preferredAudio.stop();
+    await (source === 'device' ? deviceAudio : preferredAudio).speak(text, language);
     return sequence === playbackSequence;
   } catch (error) {
     if (sequence !== playbackSequence) return false;

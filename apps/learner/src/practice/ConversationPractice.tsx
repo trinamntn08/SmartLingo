@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, TextInput, View } from 'react-native';
-import type { Lesson, PracticeContext, PracticeReply } from '@smartlingo/domain';
+import { languageNames, normalizeSearch, practiceLevels, type Lesson, type PracticeContext, type TargetLanguage, type TargetPracticeReply } from '@smartlingo/domain';
 import { audio } from '../audio';
 import { Badge, Button } from '../ui/controls';
 import { Speak } from '../audio/Speak';
@@ -12,7 +12,10 @@ import { Disclosure } from '../ui/Disclosure';
 import { Icon } from '../ui/Icon';
 import { toolsStyles as t } from '../ui/learnerToolsStyles';
 
-export function FrenchPractice({ lessons, model, active = true }: { lessons: Lesson[]; model: LearningModel; active?: boolean }) {
+export function ConversationPractice({ language, lessons, model, active = true }: {
+  language: TargetLanguage; lessons: readonly Lesson[]; model: LearningModel; active?: boolean;
+}) {
+  const languageName = languageNames[language];
   const [state, setState] = useState<ConversationState>({ busy: false, error: '', notice: '', exchanges: [] });
   const conversation = useRef<Conversation | null>(null);
   if (!conversation.current) conversation.current = new Conversation(setState);
@@ -27,7 +30,10 @@ export function FrenchPractice({ lessons, model, active = true }: { lessons: Les
   const recordingGuard = useRef(false);
   const recording = useRef<RecordInputHandle | null>(null);
   const selected = lessons.find(lesson => lesson.id === lessonId) ?? lessons[0];
-  const filtered = lessons.filter(lesson => `${lesson.title} ${lesson.topic} ${lesson.role} ${lesson.level}`.toLowerCase().includes(query.trim().toLowerCase()));
+  const filtered = useMemo(() => {
+    const search = normalizeSearch(query);
+    return search ? lessons.filter(lesson => normalizeSearch(`${lesson.title} ${lesson.topic} ${lesson.role} ${lesson.level}`).includes(search)) : lessons;
+  }, [lessons, query]);
   const pages = Math.max(1, Math.ceil(filtered.length / 5));
   const visiblePage = Math.min(page, pages - 1);
   const usedTurns = state.exchanges.at(-1)?.response.usedTurns ?? 0;
@@ -43,9 +49,9 @@ export function FrenchPractice({ lessons, model, active = true }: { lessons: Les
   useEffect(() => { if (state.exchanges.length) setText(''); }, [state.exchanges.length]);
   function stop() { recording.current?.clear(); recordingGuard.current = false; setRecordingActive(false); practice.clear(); setText(''); setEnglishHelp(false); audio.stop(); }
 
-  return <View testID="french-practice" style={[t.page, { padding: 8 }]}>
+  return <View testID={`${languageName.toLowerCase()}-practice`} style={[t.page, { padding: 8 }]}>
     <View style={s.row}><Badge>Optional AI practice</Badge><Badge>Text, recording + device replay</Badge></View>
-    <View style={t.stack}><Text accessibilityRole="header" style={s.heading}>French conversation</Text><Text style={s.body}>Try a short everyday conversation. French replies, English meanings and helpful feedback stay visible.</Text></View>
+    <View style={t.stack}><Text accessibilityRole="header" style={s.heading}>{languageName} conversation</Text><Text style={s.body}>Try a short everyday conversation. {languageName} replies, English meanings and helpful feedback stay visible.</Text></View>
     <View style={[t.inset, { backgroundColor: colors.goldTint }]}>
       <Text style={t.detail}>Sending a message or transcribing a recording shares it with OpenAI and may use paid API credits. Your conversation clears when you stop or leave. Only phrases you save stay in your notebook.</Text>
     </View>
@@ -67,11 +73,11 @@ export function FrenchPractice({ lessons, model, active = true }: { lessons: Les
       <View style={s.row}><Icon name="mic" size={23} /><Text style={t.sectionTitle}>Your situation</Text></View>
       {selected && <View style={t.stack}><Text style={s.body}>Topic: {selected.topic}</Text><Text style={s.body}>Your role: {selected.role}</Text><Text style={s.muted}>Selected lesson: {selected.title}</Text></View>}
       <Text style={s.eyebrow}>Conversation level</Text>
-      <View style={s.row}>{(['foundation', 'A1', 'A2'] as const).map(choice => <Button key={choice} selected={(level ?? selected?.level) === choice} disabled={state.busy} onPress={() => setLevel(choice)}>{choice === 'foundation' ? 'Foundations' : choice}</Button>)}</View>
+      <View style={s.row}>{practiceLevels.map(choice => <Button key={choice} selected={(level ?? selected?.level) === choice} disabled={state.busy} onPress={() => setLevel(choice)}>{choice === 'foundation' ? 'Foundations' : choice}</Button>)}</View>
       {!lessons.length && <Text style={s.body}>Choose a conversation after lessons finish loading. Ordinary downloaded lessons remain available.</Text>}
       {state.status?.available === false && <View style={s.notice}><Text style={s.body}>AI practice is not configured. You can keep using scripted speaking and ordinary lessons. Check availability again when your local AI service is ready.</Text></View>}
       <View style={s.row}><Button primary disabled={!active || state.busy || !selected || state.status?.available !== true || atLimit}
-        onPress={() => { if (selected && selected.language === 'fr-FR' && selected.level !== 'B1') void practice.start({ topic: selected.topic, role: selected.role, level: level ?? selected.level }); }}>Start AI conversation</Button>
+        onPress={() => { if (selected) void practice.start({ topic: selected.topic, role: selected.role, level: level ?? selected.level, language }); }}>Start AI conversation</Button>
         <Button disabled={!active || state.busy} onPress={() => void practice.check()}>Check AI availability</Button></View>
       </View>
     </View>}
@@ -82,16 +88,16 @@ export function FrenchPractice({ lessons, model, active = true }: { lessons: Les
         <View style={[t.inset, { alignSelf: 'flex-end', width: '92%', backgroundColor: colors.sand }]}><Text style={s.eyebrow}>You{exchange.request.englishHelp ? ' · English help requested' : ''}</Text><Text style={s.body}>{exchange.request.text}</Text></View>
         <View style={[t.inset, { alignSelf: 'flex-start', width: '100%', backgroundColor: colors.sageTint }]}>
           <Text style={s.eyebrow}>AI conversation partner</Text>
-          <Speak text={exchange.response.reply.french} wordStyle={[s.heading, { fontWeight: '500' }]} />
+          <Speak text={exchange.response.reply.target} language={language} deviceOnly wordStyle={[s.heading, { fontWeight: '500' }]} />
           <Text style={s.body}>{exchange.response.reply.english}</Text>
           {!!exchange.response.reply.feedback && <Text style={s.body}>{exchange.response.reply.feedback}</Text>}
-          {exchange.response.reply.phrase && <SuggestedPhrase phrase={exchange.response.reply.phrase} id={`ai.${exchange.request.sessionId}.${exchange.request.requestId}`} model={model} />}
+          {exchange.response.reply.phrase && <SuggestedPhrase phrase={exchange.response.reply.phrase} id={`ai.${exchange.request.sessionId}.${exchange.request.requestId}`} language={language} model={model} />}
         </View>
       </View>)}
       {atLimit && <Text accessibilityLiveRegion="polite" style={s.body}>You have reached a practice limit. Your replies remain here until you stop or leave. Ordinary lessons are still available.</Text>}
       <View style={t.panel}>
       <Text accessibilityRole="header" style={t.sectionTitle}>Your next message</Text>
-      <TextInput accessibilityLabel="Your French message" placeholder="Bonjour !" value={text} onChangeText={value => { if (!recordingGuard.current) setText(value); }} maxLength={1000} multiline editable={!state.busy && !recordingActive && !atLimit} style={[s.input, { minHeight: 100, textAlignVertical: 'top' }]} />
+      <TextInput accessibilityLabel={`Your ${languageName} message`} placeholder="Write a message" value={text} onChangeText={value => { if (!recordingGuard.current) setText(value); }} maxLength={1000} multiline editable={!state.busy && !recordingActive && !atLimit} style={[s.input, { minHeight: 100, textAlignVertical: 'top' }]} />
       {recordingActive && <Text accessibilityLiveRegion="polite" style={s.muted}>Message editing and sending are paused during recording or transcription. Stop recording or discard to return to typing; transcription fills this editable message when ready.</Text>}
       <Text style={s.muted}>{text.length} / 1000 characters. English is welcome when you need help.</Text>
       <View style={s.row}><Button selected={englishHelp} disabled={state.busy || atLimit} onPress={() => setEnglishHelp(!englishHelp)} label={`English help ${englishHelp ? 'on' : 'off'}`}>English help: {englishHelp ? 'on' : 'off'}</Button>
@@ -99,7 +105,7 @@ export function FrenchPractice({ lessons, model, active = true }: { lessons: Les
         {retryMatches && <Button primary disabled={state.busy || recordingActive} onPress={() => { if (!recordingGuard.current) void practice.retry(); }}>Retry message</Button>}
       </View>
       {!!state.failed && <Text style={s.muted}>Retry keeps the same request ID to avoid duplicate processing. Editing the text or help setting creates a new request only when you press Send message.</Text>}
-      <RecordInput ref={recording} sessionId={state.session.sessionId} available={state.status?.transcriptionAvailable === true} disabled={state.busy || atLimit}
+      <RecordInput ref={recording} sessionId={state.session.sessionId} languageName={languageName} available={state.status?.transcriptionAvailable === true} disabled={state.busy || atLimit}
         onBusy={busy => { recordingGuard.current = busy; setRecordingActive(busy); }}
         onTranscribed={result => { setText(result.text); practice.reportUsage(result.usage); }} />
       </View>
@@ -117,17 +123,17 @@ export function FrenchPractice({ lessons, model, active = true }: { lessons: Les
   </View>;
 }
 
-function SuggestedPhrase({ phrase, id, model }: { phrase: NonNullable<PracticeReply['phrase']>; id: string; model: LearningModel }) {
+function SuggestedPhrase({ phrase, id, language, model }: { phrase: NonNullable<TargetPracticeReply['phrase']>; id: string; language: TargetLanguage; model: LearningModel }) {
   const [saved, setSaved] = useState(false);
   const saving = useRef(false);
   const captured = saved || model.notebook.some(entry => entry.id === id);
   function save() {
     if (saving.current || model.blocked || captured) return;
     saving.current = true;
-    model.captureEntry({ id, sourceEntryId: id, target: phrase.target, meaning: phrase.meaning, example: '', updatedAt: new Date().toISOString() }, () => { saving.current = false; setSaved(true); });
+    model.captureEntry({ id, sourceEntryId: id, language, target: phrase.target, meaning: phrase.meaning, example: '', updatedAt: new Date().toISOString() }, () => { saving.current = false; setSaved(true); });
   }
   useEffect(() => { if (!model.busy) saving.current = false; }, [model.busy]);
-  return <View style={{ gap: 8 }}><View style={s.divider} /><Text style={s.eyebrow}>Suggested phrase</Text><Speak text={phrase.target} label={`Listen to suggested phrase ${phrase.target}`} wordStyle={s.body} /><Text style={s.body}>{phrase.meaning}</Text>
+  return <View style={{ gap: 8 }}><View style={s.divider} /><Text style={s.eyebrow}>Suggested phrase</Text><Speak text={phrase.target} language={language} deviceOnly label={`Listen to suggested phrase ${phrase.target}`} wordStyle={s.body} /><Text style={s.body}>{phrase.meaning}</Text>
     <Button disabled={model.blocked || captured} onPress={save}>Save suggested phrase</Button>
     {captured && <Text accessibilityLiveRegion="polite" style={s.muted}>Saved to your notebook. You can edit it there.</Text>}
     {!!model.saveError && <><Text accessibilityRole="alert" style={s.body}>{model.saveError}</Text><Button disabled={model.busy} onPress={model.retry}>Retry notebook save</Button></>}

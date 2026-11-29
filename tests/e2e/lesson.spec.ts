@@ -123,7 +123,7 @@ test('restaurant details are visible directly and practice/notebook completion s
   await expect(page.getByText('Lesson complete', { exact: true })).toBeVisible();
   await expect(page.getByText('10–12 min with practice', { exact: true })).toBeVisible();
   const task = getFrenchTopicPractice(restaurantLesson)!;
-  const transfer = page.getByTestId('french-transfer-practice');
+  const transfer = page.getByTestId(`${restaurantLesson.id}.transfer`);
   await expect(transfer.getByText(task.prompt, { exact: true })).toBeVisible();
   await expect(transfer.getByText(task.modelTarget, { exact: true })).toHaveCount(0);
   const beforeTransfer = await storedRows(page, 'events');

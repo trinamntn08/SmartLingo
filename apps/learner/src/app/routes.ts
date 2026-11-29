@@ -1,4 +1,4 @@
-import { courseLessonStages, type TargetLanguage } from '@smartlingo/domain';
+import { courseLessonStages, languageRouteCodes, targetLanguages, type TargetLanguage } from '@smartlingo/domain';
 
 export const lessonStages = courseLessonStages;
 export type LessonStage = typeof lessonStages[number];
@@ -52,7 +52,7 @@ export function parseRoute(pathname: string, search = '', hash = ''): AppRoute {
     if (!id(locale) || parts.length > 3 || (section !== undefined && !positive(section))) return unavailable;
     return { kind: 'editor', lessonId: locale, revision: positive(section) };
   }
-  const language = locale === 'fr' ? 'fr-FR' : locale === 'ja' ? 'ja-JP' : null;
+  const language = targetLanguages.find(candidate => languageRouteCodes[candidate] === locale);
   if (!language) return unavailable;
 
   if (area === 'today' && parts.length === 2) {
@@ -119,7 +119,7 @@ export function routeHref(route: AppRoute): string {
   if (route.kind === 'editor') return path('editor', route.lessonId, route.revision);
   if (route.kind === 'languages') return '/languages';
   if (!('language' in route)) return '/';
-  const lang = route.language === 'ja-JP' ? 'ja' : 'fr';
+  const lang = languageRouteCodes[route.language];
   switch (route.kind) {
     case 'today': return path('today', lang) + (route.section === 'courses' ? '?section=courses' : '');
     case 'report': case 'profile': case 'slang': return path(route.kind, lang);

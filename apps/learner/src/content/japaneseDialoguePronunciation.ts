@@ -1,6 +1,8 @@
+import { japaneseCourse } from '@smartlingo/content';
+
 // Authored readings for the guided Japanese dialogues, in course order.
 // Word boundaries and particle pronunciations are explicit for English-speaking learners.
-export const japaneseDialoguePronunciation: ReadonlyMap<string, string> = new Map([
+const pronunciations: ReadonlyMap<string, string> = new Map([
   ["こんにちは。田中です。", "Konnichiwa. Tanaka desu."],
   ["すみません。もう一度、ゆっくりお願いします。", "Sumimasen. Mou ichido, yukkuri onegai shimasu."],
   ["はい。た・な・か、です。", "Hai. Ta-na-ka, desu."],
@@ -79,3 +81,11 @@ export const japaneseDialoguePronunciation: ReadonlyMap<string, string> = new Ma
   ["いいですね。今日の六時までに全員の都合を確かめます。全員が参加できれば、A室を予約します。", "Ii desu ne. Kyou no rokuji made ni zen'in no tsugou o tashikamemasu. Zen'in ga sanka dekireba, Ee-shitsu o yoyaku shimasu."],
   ["では、三時から四時半という案ですね。確認できたら、連絡してください。", "Dewa, sanji kara yojihan to iu an desu ne. Kakunin dekitara, renraku shite kudasai."],
 ]);
+
+const bundledReadings = new Set(japaneseCourse.days.flatMap(day => day.blocks.flatMap(block =>
+  block.kind === 'dialogue' ? block.lines.map(line => JSON.stringify([line.target, line.reading])) : [])));
+
+/** The bundled pronunciation applies only while the corresponding authored reading matches. */
+export function getJapaneseDialoguePronunciation(target: string, reading?: string): string | undefined {
+  if (bundledReadings.has(JSON.stringify([target, reading]))) return pronunciations.get(target);
+}

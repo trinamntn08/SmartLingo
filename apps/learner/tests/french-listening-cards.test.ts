@@ -37,7 +37,7 @@ test('identical pieces have independent positions and short answers split only w
 test('all bundled French listening prompts reconstruct the words they play', () => {
   const questions = [
     ...lessons.filter(lesson => lesson.language === 'fr-FR').map(buildLessonListeningQuestion),
-    ...frenchCourses.flatMap(course => course.days.map(day => buildCourseListeningQuestion(day, course.language))),
+    ...frenchCourses.flatMap(course => course.days.map(day => buildCourseListeningQuestion(course, day))),
   ];
   const words = (text: string) => text.normalize('NFC').replace(/[^\p{L}\p{N}’'‐‑-]/gu, ' ').trim().replace(/\s+/gu, ' ');
   for (const question of questions) {

@@ -1,7 +1,7 @@
 import { Text, View } from 'react-native';
 import type { JapaneseAlphabetLesson } from '@smartlingo/content';
 import type { JapanesePracticeTask } from '@smartlingo/domain';
-import { JapanesePractice } from '../japanese/JapanesePractice';
+import { PracticeTasks } from '../ui/PracticeTasks';
 import { Speak } from '../audio/Speak';
 import { colors, designTokens, styles as s } from '../ui/theme';
 import type { LearningModel } from '../ui/useLearning';
@@ -28,7 +28,7 @@ export function KanaWordPractice({ lesson, model, completedIds, headingId }: {
   }
   return <View style={{ gap: 16 }}>
     <Text nativeID={headingId} accessibilityRole="header" aria-level={2} style={s.heading}>Word recall</Text>
-    <JapanesePractice tasks={lesson.practice ?? []} completedIds={completedIds} onResult={record} disabled={model.blocked} />
+    <PracticeTasks language="ja-JP" tasks={lesson.practice ?? []} completedIds={completedIds} onResult={record} disabled={model.blocked} />
     <Text accessibilityLiveRegion="polite" style={s.muted}>{completedIds.length} of {lesson.practice?.length ?? 0} tasks saved.</Text>
   </View>;
 }

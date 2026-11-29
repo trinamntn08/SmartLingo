@@ -1,5 +1,4 @@
 import { Text, View } from 'react-native';
-import { frenchCoursePractice } from '@smartlingo/content';
 import type { Lesson } from '@smartlingo/domain';
 import { useNavigation } from '../app/WebNavigation';
 import { routeHref, type AppRoute } from '../app/routes';
@@ -8,13 +7,12 @@ import { styles as s } from '../ui/theme';
 
 type CourseSection = Extract<AppRoute, { kind: 'course' }> & { dayId: string; sectionId: string };
 
-export function RelatedCoursePractice({ section, lessons, disabled }: {
-  section: CourseSection; lessons: readonly Lesson[]; disabled: boolean;
+export function RelatedCoursePractice({ section, lessonIds, lessons, disabled }: {
+  section: CourseSection; lessonIds: readonly string[]; lessons: readonly Lesson[]; disabled: boolean;
 }) {
   const { navigate } = useNavigation();
   const { language, courseId, dayId, sectionId } = section;
-  if (language !== 'fr-FR') return null;
-  const choices = (frenchCoursePractice[dayId] ?? [])
+  const choices = lessonIds
     .map(id => lessons.find(lesson => lesson.id === id && lesson.language === language))
     .filter(lesson => lesson !== undefined);
   if (!choices.length) return null;

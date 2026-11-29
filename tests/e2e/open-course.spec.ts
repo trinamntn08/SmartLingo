@@ -2,7 +2,7 @@ import { buildAcceptedSentence, guidedLessonButton, expectDialoguePhoto, expectF
 import { expect, test, type Page } from '@playwright/test';
 import { frenchCourses, frenchCourseLessonsByDay, japaneseCourse, openCoursePilot } from '@smartlingo/content';
 import { courseDayProgressRevision, courseLessonStageId, type CourseDay, type CourseEvent } from '@smartlingo/domain';
-import { buildCourseLesson } from '../../apps/learner/src/course/courseLessonContent';
+import { buildCourseLesson } from '@smartlingo/content';
 import { buildCourseListeningQuestion } from '../../apps/learner/src/listening/lessonQuestions';
 
 const [firstDay, secondDay, thirdDay] = openCoursePilot.days;
@@ -151,7 +151,7 @@ for (const course of [openCoursePilot, japaneseCourse]) {
     const day = course.days[0];
     const code = course.language === 'fr-FR' ? 'fr' : 'ja';
     const path = `/course/${code}/${course.id}/${day.id}/lesson-listening`;
-    const question = buildCourseListeningQuestion(day, course.language)!;
+    const question = buildCourseListeningQuestion(course, day)!;
     await page.goto(path);
     const check = coursePanel(page).getByTestId('listening-question-player');
     await expect(step(page, 'Listening practice')).toBeVisible();
@@ -227,7 +227,7 @@ test('the shared stages save progress, restore matching and unlock the next less
   await expect(coursePanel(page).getByText('About 10 min', { exact: true })).toBeVisible();
   await expect(activity.getByText(lesson.sentenceActivity.answers[0], { exact: true })).toBeVisible();
   await expect(button(page, 'Practise the conversation')).toHaveCount(0);
-  await expect(activity.getByTestId('french-transfer-practice')).toHaveCount(0);
+  await expect(button(page, 'Can-do practice')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await stepTab(page, 'dialogue').click();
   await expect(step(page, 'Read a conversation')).toBeVisible();

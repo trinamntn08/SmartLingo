@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { japaneseCourse, japaneseLessons } from '@smartlingo/content';
 import type { Lesson } from '@smartlingo/domain';
 import { routeHref } from '../../apps/learner/src/app/routes';
-import { buildCourseLesson } from '../../apps/learner/src/course/courseLessonContent';
+import { buildCourseLesson } from '@smartlingo/content';
 import { buildAcceptedSentence, studyKeyPhrasesAndOpenMatch } from './learner-journeys';
 
 async function finishCore(page: Page, lesson: Lesson) {

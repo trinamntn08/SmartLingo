@@ -6,6 +6,12 @@ Before every status/progress answer, complete the [local/remote repository check
 
 This learner builds on the Japanese curriculum at `afe9d7e`, including the Android phone redesign at `cd9d078`. The earlier French-only shell (`0d21d67`) and hosted learner (`c88bc41`) are recorded separately. [Repository and branch state](REPOSITORY_STATE.md)
 
+## Shared course system
+
+The French and Japanese catalogue now supplies material to one guided reader, with shared outlines, time estimates, Can-dos and saved supplementary practice. French activities use the existing course progress and backup formats. Japanese keeps kana, readings, checkpoints and local pronunciation choices. Report loads history on demand and includes saved practice for either language.
+
+Both topic catalogues use the same local curriculum workshop and publication cache. Both languages can start an optional local-web conversation with the same text, recording, transcription and notebook controls. [Course architecture](decisions/0050-shared-course-system.md) · [Validation](SESSION_CHECKPOINT.md)
+
 ## Shared course interface
 
 French and Japanese use one course catalogue, launch card, Learn entry, course picker, outline and lesson reader. Learn opens topics with **Courses** in the same place for either language. Japanese retains the first-run Hiragana recommendation and its own **Japanese letters** section. The shared course model preserves existing lesson order, progress, and links. [Decision](decisions/0049-shared-course-interface.md)

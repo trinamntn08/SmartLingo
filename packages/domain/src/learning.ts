@@ -3,7 +3,8 @@ import type { Lesson } from './content';
 import type { LearningBackup, RestoreReport } from './backup';
 import type { ReviewEvent } from './review-schema';
 import type { CourseEvent } from './course';
-import { normalizeJapaneseAnswer } from './japanese-practice';
+import { targetLanguages, type TargetLanguage } from './languages';
+import { checkJapaneseAnswer, normalizeJapaneseAnswer, type LessonPracticeSet, type LessonPracticeTask } from './japanese-practice';
 
 export const learningEventSchema = z.object({
   id: z.string().uuid(), lessonId: z.string().min(1), revision: z.number().int().positive(),
@@ -16,7 +17,7 @@ export type LearningEvent = z.infer<typeof learningEventSchema>;
 export const notebookEntrySchema = z.object({
   id: z.string().min(1).max(160), sourceEntryId: z.string().min(1),
   // Missing language preserves legacy French notes without rewriting their payloads.
-  language: z.enum(['fr-FR', 'ja-JP']).optional(),
+  language: z.enum(targetLanguages).optional(),
   reading: z.string().trim().min(1).max(300).optional(),
   exampleReading: z.string().trim().min(1).max(1000).optional(),
   target: z.string().trim().min(1).max(300), meaning: z.string().trim().min(1).max(500),
@@ -61,6 +62,13 @@ export function checkAnswer(answer: string, exercise: Lesson['sentenceActivity']
   if (exercise.almostAnswers.some(valid => normalizePracticeAnswer(valid) === normalized)) return 'almost';
   return 'incorrect';
 }
+export function checkLessonPracticeAnswer(answer: string, task: Extract<LessonPracticeTask, { mode: 'text' }>, language: TargetLanguage): boolean {
+  if (language === 'ja-JP' || task.focus === 'hiragana' || task.focus === 'katakana' || task.focus === 'kanji') {
+    return checkJapaneseAnswer(answer, task);
+  }
+  const normalized = normalizeAnswer(answer);
+  return task.answers.some(valid => normalizeAnswer(valid) === normalized);
+}
 export function lessonProgress(lesson: Lesson, events: LearningEvent[]) {
   const relevant = events.filter(event => event.lessonId === lesson.id && event.revision === lesson.revision);
   // A deliberate overview review covers the displayed set; older per-word events
@@ -76,11 +84,14 @@ export function lessonProgress(lesson: Lesson, events: LearningEvent[]) {
   };
 }
 
-export function completedJapanesePracticeIds(lesson: Lesson, events: readonly LearningEvent[]): string[] {
-  const practice = lesson.japanesePractice;
+export function completedLessonPracticeIds(lesson: Lesson, events: readonly LearningEvent[], practice: LessonPracticeSet | undefined): string[] {
   if (!practice) return [];
   const successfulAttempts = events.filter(event => event.lessonId === lesson.id && event.revision === lesson.revision
     && event.activity === 'practice' && (event.result === 'correct' || event.result === 'viewed'));
   return practice.tasks.filter(task => successfulAttempts.some(event => event.itemId === task.id
     && event.result === (task.mode === 'self' ? 'viewed' : 'correct'))).map(task => task.id);
+}
+
+export function completedJapanesePracticeIds(lesson: Lesson, events: readonly LearningEvent[]): string[] {
+  return completedLessonPracticeIds(lesson, events, lesson.japanesePractice);
 }

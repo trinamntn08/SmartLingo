@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { completedJapanesePracticeIds, lessonProgress, type JapanesePracticeResult, type JapanesePracticeTask, type LearningEvent, type Lesson } from '@smartlingo/domain';
-import { getLearnerGrammar, type LearnerGrammarNote } from '@smartlingo/content';
+import { completedLessonPracticeIds, lessonProgress, type LessonPracticeResult, type LessonPracticeTask, type LearningEvent, type Lesson, type LessonPracticeSet, asTargetLanguage } from '@smartlingo/domain';
+import { getLearnerGrammar, getLessonPractice, type LearnerGrammarNote } from '@smartlingo/content';
 import { Button } from './controls';
 import { colors, designTokens as tokens, styles as s } from './theme';
 import type { LessonLearning } from './learningCapabilities';
@@ -16,7 +16,7 @@ import type { ContextPhoto } from './contextPhotos';
 import { getLessonDialoguePhoto } from './dialoguePhotos';
 import { routePress } from './routePress';
 import { useNavigation, useVisitState } from '../app/WebNavigation';
-import { JapaneseLessonPractice } from '../japanese/JapaneseLessonPractice';
+import { SupplementaryPractice } from './SupplementaryPractice';
 import { lessonStages, routeHref, topicRouteKey, type LessonStage } from '../app/routes';
 
 function resumeStage(wordsStudied: boolean, progress: ReturnType<typeof lessonProgress>): LessonStage {
@@ -53,21 +53,21 @@ interface CourseLessonSession {
   nextLesson?: LessonLink;
   dialoguePhoto?: ContextPhoto;
   listeningQuestion?: ListeningQuestion;
+  practice?: LessonPracticeSet;
   practiceCompletedIds?: readonly string[];
-  onPracticeResult?: (task: JapanesePracticeTask, result: JapanesePracticeResult, assisted: boolean) => void;
+  onPracticeResult?: (task: LessonPracticeTask, result: LessonPracticeResult, assisted: boolean) => void;
 }
 
-export function LessonScreen({ lesson, model, onExit, studyDayHref, sequence, routed = false, courseSession, timeEstimate, extraDialogue, extraPractice, grammarNote }: {
+export function LessonScreen({ lesson, model, onExit, studyDayHref, sequence, routed = false, courseSession, timeEstimate, extraDialogue, grammarNote }: {
   lesson: Lesson; model: LessonLearning; onExit: () => void; studyDayHref?: string; sequence?: LessonSequence; routed?: boolean;
   courseSession?: CourseLessonSession;
   timeEstimate?: string;
   extraDialogue?: ReactNode;
-  extraPractice?: ReactNode;
   grammarNote?: LearnerGrammarNote;
 }) {
   const { route, navigate, read } = useNavigation();
   const [focusRoutedStage, setFocusRoutedStage] = useVisitState<LessonStage | null>(focusStageKey, null);
-  const topicProgress = lessonProgress(lesson, model.events);
+  const topicProgress = useMemo(() => lessonProgress(lesson, model.events), [lesson, model.events]);
   const progress = courseSession?.progress ?? topicProgress;
   const studiedWords = courseSession ? (courseSession.progress.wordsStudied ? lesson.vocabulary.length : 0)
     : lesson.vocabulary.filter(entry => topicProgress.viewedIds.has(entry.id)).length;
@@ -154,7 +154,7 @@ export function LessonScreen({ lesson, model, onExit, studyDayHref, sequence, ro
 
   function lessonLink(target: Lesson | undefined, stage?: LessonStage) {
     if (!sequence || !target) return undefined;
-    const href = routeHref({ kind: 'lesson', language: target.language === 'ja-JP' ? 'ja-JP' : 'fr-FR', lessonId: target.id, stage });
+    const href = routeHref({ kind: 'lesson', language: asTargetLanguage(target.language), lessonId: target.id, stage });
     return { title: target.subtitle, href, onOpen: () => sequence.open(target, stage) };
   }
 
@@ -185,7 +185,7 @@ export function LessonScreen({ lesson, model, onExit, studyDayHref, sequence, ro
     else record('vocabulary', lesson.id, 'viewed', 0, () => setStage('grammar', true));
   }
 
-  function recordPractice(task: JapanesePracticeTask, result: JapanesePracticeResult, assisted: boolean) {
+  function recordPractice(task: LessonPracticeTask, result: LessonPracticeResult, assisted: boolean) {
     if (courseSession) {
       courseSession.onPracticeResult?.(task, result, assisted);
     } else if (!exerciseBlocked && !browseOnly) {
@@ -193,8 +193,12 @@ export function LessonScreen({ lesson, model, onExit, studyDayHref, sequence, ro
     }
   }
 
-  const practical = lesson.japanesePractice;
-  const completedPracticeIds = courseSession?.practiceCompletedIds ?? completedJapanesePracticeIds(lesson, model.events);
+  const topicPractice = useMemo(() => getLessonPractice(lesson), [lesson]);
+  const practical = courseSession?.practice ?? topicPractice;
+  const topicPracticeIds = useMemo(() => completedLessonPracticeIds(lesson, model.events, topicPractice),
+    [lesson, model.events, topicPractice]);
+  const completedPracticeIds = courseSession?.practiceCompletedIds ?? topicPracticeIds;
+  const language = asTargetLanguage(lesson.language);
 
   return <View style={[layout.page, compact && layout.compactPage]}>
     {!courseSession && <View style={[s.row, layout.breadcrumb]}>
@@ -244,7 +248,7 @@ export function LessonScreen({ lesson, model, onExit, studyDayHref, sequence, ro
       </>}
       {stage === 'grammar' && <>
         <GrammarNote note={grammarNote ?? (routed ? getLearnerGrammar(lesson) : lesson.grammar)} compact={compact}
-          language={lesson.language === 'ja-JP' ? 'ja-JP' : 'fr-FR'} />
+          language={language} />
         <StudyActions sticky={!compactCourse}>
           <Button primary trailingIcon="arrow-right" href={stageHref(afterGrammar)} disabled={exitBlocked}
             onPress={() => setStage(afterGrammar)}>Next</Button>
@@ -263,9 +267,9 @@ export function LessonScreen({ lesson, model, onExit, studyDayHref, sequence, ro
       {stage === 'sentence' && <SentenceActivity lesson={lesson} routed={usesVisitState} disabled={exerciseBlocked} browseOnly={browseOnly}
         done={progress.sentenceDone || (!courseSession && progress.completed)} completed={progress.completed} canComplete={canComplete && progress.sentenceDone}
         record={record} nextHref={exitHref} onNext={onExit} returnLabel={returnLabel} nextLesson={nextLesson} extraPractice={practical
-          ? <JapaneseLessonPractice practice={practical} completedIds={completedPracticeIds}
+          ? <SupplementaryPractice language={language} practice={practical} completedIds={completedPracticeIds}
             disabled={exerciseBlocked} browseOnly={browseOnly} guided={!!courseSession} onResult={recordPractice} />
-          : extraPractice}
+          : undefined}
         onComplete={() => record('completion', lesson.id, 'completed', 0, () => setReturnAfterCompletion(true))} />}
     </View>
   </View>;

@@ -72,9 +72,13 @@ export const japanesePracticeSetSchema = z.object({
   }
 });
 
-export type JapanesePracticeTask = z.infer<typeof japanesePracticeTaskSchema>;
-export type JapanesePracticeSet = z.infer<typeof japanesePracticeSetSchema>;
-export type JapanesePracticeResult = 'correct' | 'incorrect' | 'self-reviewed';
+export type LessonPracticeTask = z.infer<typeof japanesePracticeTaskSchema>;
+export type LessonPracticeSet = z.infer<typeof japanesePracticeSetSchema>;
+export type LessonPracticeResult = 'correct' | 'incorrect' | 'self-reviewed';
+
+export type JapanesePracticeTask = LessonPracticeTask;
+export type JapanesePracticeSet = LessonPracticeSet;
+export type JapanesePracticeResult = LessonPracticeResult;
 
 export function checkJapaneseAnswer(answer: string, task: Extract<JapanesePracticeTask, { mode: 'text' }>): boolean {
   const normalized = normalizeJapaneseAnswer(answer, task.focus);

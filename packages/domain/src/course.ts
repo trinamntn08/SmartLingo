@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { vocabularySchema } from './content';
-import type { JapanesePracticeTask } from './japanese-practice';
+import type { LessonPracticeTask } from './japanese-practice';
+import { targetLanguages } from './languages';
 import { compareStudyInstants } from './study-instants';
 
 const id = z.string().regex(/^[a-z0-9][a-z0-9.-]+$/).max(120);
@@ -55,7 +56,7 @@ const courseDaySchema = z.object({
   // An unchanged day may retain its original release's event scope when a course grows.
   progressRevision: z.number().int().positive().optional(),
   level: z.enum(['foundation', 'A1', 'A2', 'B1']),
-  vocabulary: z.array(vocabularySchema.extend({ reading: text.max(300).optional(), exampleReading: text.max(1000).optional() })).min(6).max(10),
+  vocabulary: z.array(vocabularySchema).min(6).max(10),
   blocks: z.array(courseBlockSchema).min(3).max(30),
   compact: compactDaySchema.optional(),
 });
@@ -63,7 +64,7 @@ const courseUnitSchema = z.object({ id, title: text, outcome: text, dayIds: z.ar
 
 export const openCourseSchema = z.object({
   id, revision: z.number().int().positive(), status: z.literal('draft'),
-  language: z.enum(['fr-FR', 'ja-JP']), explanationLanguage: z.literal('en'),
+  language: z.enum(targetLanguages), explanationLanguage: z.literal('en'),
   title: text, description: text, sources: z.array(courseSourceSchema).max(20),
   provenance: z.object({ author: text, rights: text, review: text }).optional(),
   units: z.array(courseUnitSchema).min(1).max(100).optional(),
@@ -186,9 +187,12 @@ function orderedEvents(inputs: readonly CourseEvent[]): CourseEvent[] {
 
 /** A study-day record describes activity, never independent skill or proficiency. */
 export function courseDayProgress(course: OpenCourse, day: CourseDay, inputs: readonly CourseEvent[]) {
+  return summarizeCourseDay(course, day, orderedEvents(inputs).filter(event => event.courseId === course.id && event.dayId === day.id));
+}
+
+function summarizeCourseDay(course: OpenCourse, day: CourseDay, events: readonly CourseEvent[]) {
   const blocks = new Map(day.blocks.map(block => [block.id, block]));
-  const events = orderedEvents(inputs).filter(event => event.courseId === course.id && event.courseRevision === courseDayProgressRevision(course, day)
-    && event.dayId === day.id);
+  const revision = courseDayProgressRevision(course, day);
   const completedBlockIds = new Set<string>();
   const supportedBlockIds = new Set<string>();
   let dialogueStudied = false;
@@ -197,7 +201,7 @@ export function courseDayProgress(course: OpenCourse, day: CourseDay, inputs: re
   let lastBlockId = day.blocks[0].id;
   for (const event of events) {
     // Supplementary task attempts have their own progress and must never move the reader cursor.
-    if (event.kind === 'practice') continue;
+    if (event.courseRevision !== revision || event.kind === 'practice') continue;
     const block = blocks.get(event.blockId);
     if (!block) {
       if (!courseLessonEventStage(event)) continue;
@@ -229,23 +233,65 @@ export function courseDayProgress(course: OpenCourse, day: CourseDay, inputs: re
     completed, lastBlockId, lessonWordsStudied, lessonPictureDone, lessonSentenceDone };
 }
 
-export function nextCourseDay(course: OpenCourse, events: readonly CourseEvent[]): CourseDay | undefined {
-  return course.days.find(day => !courseDayProgress(course, day, events).completed);
+type CourseHistory = { events: CourseEvent[]; byDay: Map<string, CourseEvent[]> };
+
+export function indexCourseProgress(inputs: readonly CourseEvent[]) {
+  const history = new Map<string, CourseHistory>();
+  for (const event of orderedEvents(inputs)) {
+    let course = history.get(event.courseId);
+    if (!course) {
+      course = { events: [], byDay: new Map() };
+      history.set(event.courseId, course);
+    }
+    course.events.push(event);
+    const day = course.byDay.get(event.dayId);
+    if (day) day.push(event);
+    else course.byDay.set(event.dayId, [event]);
+  }
+
+  function forCourse(course: OpenCourse): readonly CourseEvent[] {
+    return history.get(course.id)?.events ?? [];
+  }
+
+  function forDay(course: OpenCourse, day: CourseDay): readonly CourseEvent[] {
+    return history.get(course.id)?.byDay.get(day.id) ?? [];
+  }
+
+  function progress(course: OpenCourse, day: CourseDay) {
+    return summarizeCourseDay(course, day, forDay(course, day));
+  }
+
+  function next(course: OpenCourse): CourseDay | undefined {
+    return course.days.find(day => !progress(course, day).completed);
+  }
+
+  /** Resume a deliberate visit, including a completed day. */
+  function resume(course: OpenCourse): CourseDay | undefined {
+    const days = new Map(course.days.map(day => [day.id, day]));
+    const events = forCourse(course);
+    for (let index = events.length - 1; index >= 0; index--) {
+      const event = events[index];
+      const day = days.get(event.dayId);
+      if (event.kind !== 'practice' && day && event.courseRevision === courseDayProgressRevision(course, day)
+        && (day.blocks.some(block => block.id === event.blockId) || courseLessonEventStage(event))) return day;
+    }
+    return next(course) ?? course.days.at(-1);
+  }
+  return { forCourse, forDay, progress, next, resume };
 }
 
-/** Resume a deliberate visit, including a completed day; calendar time never skips material. */
-export function resumeCourseDay(course: OpenCourse, inputs: readonly CourseEvent[]): CourseDay | undefined {
-  const days = new Map(course.days.map(day => [day.id, day]));
-  for (const event of orderedEvents(inputs).reverse()) {
-    const day = days.get(event.dayId);
-    if (event.kind !== 'practice' && day && event.courseId === course.id && event.courseRevision === courseDayProgressRevision(course, day)
-      && (day.blocks.some(block => block.id === event.blockId) || courseLessonEventStage(event))) return day;
-  }
-  return nextCourseDay(course, inputs) ?? course.days.at(-1);
+export type CourseProgressIndex = ReturnType<typeof indexCourseProgress>;
+
+export function nextCourseDay(course: OpenCourse, events: readonly CourseEvent[]): CourseDay | undefined {
+  return indexCourseProgress(events).next(course);
+}
+
+export function resumeCourseDay(course: OpenCourse, events: readonly CourseEvent[]): CourseDay | undefined {
+  return indexCourseProgress(events).resume(course);
 }
 
 /** Supplementary Can-do/checkpoint activity is distinct from historical study-day completion. */
-export function coursePracticeProgress(course: OpenCourse, day: CourseDay, tasks: readonly JapanesePracticeTask[], inputs: readonly CourseEvent[]) {
+export function coursePracticeProgress(course: OpenCourse, day: CourseDay, tasks: readonly LessonPracticeTask[], inputs: readonly CourseEvent[]) {
   const authored = new Map(tasks.filter(task => task.id.startsWith(`${day.id}.`)).map(task => [task.id, task]));
   const completedIds = new Set<string>();
   const supportedIds = new Set<string>();
@@ -259,7 +305,7 @@ export function coursePracticeProgress(course: OpenCourse, day: CourseDay, tasks
   return { completedIds, supportedIds, attemptedIds, completed: tasks.length > 0 && tasks.every(task => completedIds.has(task.id)) };
 }
 
-export function isCoursePracticeAttempt(course: OpenCourse, day: CourseDay, task: JapanesePracticeTask | undefined,
+export function isCoursePracticeAttempt(course: OpenCourse, day: CourseDay, task: LessonPracticeTask | undefined,
   event: Extract<CourseEvent, { kind: 'practice' }>): boolean {
   return !!task && task.id === event.taskId && task.id.startsWith(`${day.id}.`)
     && event.courseId === course.id && event.dayId === day.id

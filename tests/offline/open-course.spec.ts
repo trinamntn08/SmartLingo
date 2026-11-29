@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { frenchCourses, getFrenchTopicPractice, frenchCourseLessonsByDay, openCoursePilot } from '@smartlingo/content';
-import { buildCourseLesson, buildCourseStudy } from '../../apps/learner/src/course/courseLessonContent';
+import { buildCourseLesson, buildCourseStudy } from '@smartlingo/content';
 import { buildAcceptedSentence, guidedLessonButton, expectDialoguePhoto, expectFrenchTranscripts, openCourseOutline,
   expectGrammarNote, openProfileSection, openTodayCourse, openTopic } from '../e2e/learner-journeys';
 
@@ -45,6 +45,7 @@ test('the B1 starter course and its connected response are available after cold 
   await button(cold, 'Next').click();
   await buildAcceptedSentence(cold, lesson);
   await expect(step(cold, 'Lesson complete')).toBeVisible();
+  await button(cold, 'Can-do practice').click();
   await expect(panel(cold).getByText(task.prompt, { exact: true })).toBeVisible();
   await button(cold, 'Show example reply').click();
   await expect(panel(cold).getByText(task.modelTarget, { exact: true })).toBeVisible();
@@ -151,7 +152,7 @@ test('the spelling lesson uses the shared six steps and saves completion offline
   await expect(step(cold, 'Lesson complete')).toBeVisible();
   await expect(panel(cold).getByText(lesson.sentenceActivity.answers[0], { exact: true })).toBeVisible();
   await expect(button(cold, 'Practise the conversation')).toHaveCount(0);
-  await expect(panel(cold).getByTestId('french-transfer-practice')).toHaveCount(0);
+  await expect(button(cold, 'Can-do practice')).toBeVisible();
   const savedUrl = cold.url();
   await openCourseOutline(panel(cold));
   await expect(outline.getByText('1 of 9 lessons complete', { exact: true })).toBeVisible();

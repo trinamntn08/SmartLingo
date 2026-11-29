@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { type Lesson, type LessonTopic, type TargetLanguage } from '@smartlingo/domain';
+import { languageNames, type Lesson, type LessonTopic, type TargetLanguage } from '@smartlingo/domain';
 import { Button } from '../ui/controls';
 import { Disclosure } from '../ui/Disclosure';
 import { colors, designTokens, styles as s } from '../ui/theme';
@@ -9,7 +9,7 @@ import type { LearningModel } from '../ui/useLearning';
 import { ListeningResources } from '../listening/ListeningResources';
 import { ListeningComprehension } from '../listening/ListeningComprehension';
 import { GuidedSpeaking } from '../practice/GuidedSpeaking';
-import { FrenchPractice } from '../practice/FrenchPractice';
+import { ConversationPractice } from '../practice/ConversationPractice';
 import { isAndroidApp } from '../platform/runtime';
 import { JapaneseAlphabet } from '../alphabet/JapaneseAlphabet';
 import { useNavigation } from '../app/WebNavigation';
@@ -31,7 +31,6 @@ export function LearningHub({ language, lessons, model, mode, kanaLesson, onMode
   topicNavigation: ReactNode;
 }) {
   const studyLessons = selectedTopic ? lessons.filter(lesson => lesson.topic === selectedTopic) : lessons;
-  const conversationLessons = studyLessons.filter(lesson => lesson.language === 'fr-FR' && lesson.level !== 'B1');
   const { width } = useWindowDimensions();
   const compact = width < designTokens.layout.compactBreakpoint;
   const { navigate } = useNavigation();
@@ -65,8 +64,8 @@ export function LearningHub({ language, lessons, model, mode, kanaLesson, onMode
       : mode === 'Listening & videos' ? <ListeningSection key={`${language}:${selectedTopic ?? 'all'}`}
         lessons={studyLessons} language={language} active={active} /> : <>
         <GuidedSpeaking key={`${language}:${selectedTopic ?? 'all'}`} lessons={studyLessons} />
-        {!isAndroidApp() && active && conversationLessons.length > 0 && <Disclosure title="Optional AI conversation" description="Try a temporary French exchange with English feedback." keepMounted={false}>
-          <FrenchPractice lessons={conversationLessons} model={model} active={active} />
+        {!isAndroidApp() && active && studyLessons.length > 0 && <Disclosure title="Optional AI conversation" description={`Try a temporary ${languageNames[language]} exchange with English feedback.`} keepMounted={false}>
+          <ConversationPractice key={language} language={language} lessons={studyLessons} model={model} active={active} />
         </Disclosure>}
       </>}
     {materialFirst && sectionNavigation}

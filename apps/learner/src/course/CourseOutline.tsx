@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { courseOutlineUnits } from '@smartlingo/content';
-import { courseDayProgress, type CourseDay, type CourseEvent, type OpenCourse } from '@smartlingo/domain';
+import type { CourseDay, CourseProgressIndex, OpenCourse } from '@smartlingo/domain';
 import { KanaStudyLinks } from '../alphabet/KanaStudyLinks';
 import { useNavigation, useVisitState } from '../app/WebNavigation';
 import { routeHref, type AppRoute } from '../app/routes';
@@ -20,7 +20,7 @@ interface CourseOutlineProps {
   course: OpenCourse;
   route: CourseRoute;
   day: CourseDay;
-  events: readonly CourseEvent[];
+  progressIndex: CourseProgressIndex;
   progress: CourseOutlineProgress;
   level: CourseLevel;
   onLevelChange: (level: CourseLevel) => void;
@@ -32,8 +32,8 @@ const levels = ['All', 'foundation', 'A1', 'A2', 'B1'] as const;
 const levelName = (value: CourseLevel) => value === 'All' ? 'All levels' : value === 'foundation' ? 'Foundations' : value;
 const lessonCount = (count: number) => `${count} ${count === 1 ? 'lesson' : 'lessons'}`;
 
-export function CourseOutline({ id, sidebar, course, route, day, events, progress,
-  level: selectedLevel, onLevelChange, blocked, onDay }: CourseOutlineProps) {
+export function CourseOutline({ id, sidebar, course, route, day, progressIndex, progress,
+  level, onLevelChange, blocked, onDay }: CourseOutlineProps) {
   const { navigate } = useNavigation();
   const [unitChoices, setUnitChoices] = useVisitState<Record<string, boolean>>('course.outline.units', {});
   const scroll = useRef<HTMLDivElement>(null);
@@ -42,13 +42,12 @@ export function CourseOutline({ id, sidebar, course, route, day, events, progres
   const units = courseOutlineUnits(course);
   const activeUnit = units?.find(unit => unit.dayIds.includes(day.id));
   const japanese = course.language === 'ja-JP';
-  const level = japanese ? 'All' : selectedLevel;
   const completedDays = useMemo(() => progress === 'available' ? new Set(course.days
-    .filter(item => courseDayProgress(course, item, events).completed).map(item => item.id)) : undefined, [course, events, progress]);
+    .filter(item => progressIndex.progress(course, item).completed).map(item => item.id)) : undefined, [course, progressIndex, progress]);
   const visibleDays = level === 'All' ? course.days : course.days.filter(item => item.level === level);
   const availableLevels = levels.filter(value => value === 'All' || course.days.some(item => item.level === value));
   const proficiencyLevels = availableLevels.filter(value => value !== 'All' && value !== 'foundation');
-  const showLevelFilters = !japanese && (units?.length ? proficiencyLevels.length > 1 : availableLevels.length > 2);
+  const showLevelFilters = units?.length ? proficiencyLevels.length > 1 : availableLevels.length > 2;
   const coursesRoute = { kind: 'courses', language: course.language } as const;
   const topicsRoute = { kind: 'topics', language: course.language } as const;
 
@@ -118,7 +117,7 @@ export function CourseOutline({ id, sidebar, course, route, day, events, progres
         </View>
         <View nativeID={detailsId} style={expanded ? t.unitLessons : t.hidden}>
           {expanded && <>
-            {current && japanese && unit.outcome && <Text style={[sidebarStyles.meta, t.unitNote]}>{unit.outcome}</Text>}
+            {current && unit.outcome && <Text style={[sidebarStyles.meta, t.unitNote]}>{unit.outcome}</Text>}
             {matching.length ? renderDays(matching) : <Text style={[sidebarStyles.meta, t.unitNote]}>No matching lessons in this unit</Text>}
           </>}
         </View>

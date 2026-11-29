@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { languageCurricula } from '@smartlingo/content';
+import { bundledTopicLessons } from '@smartlingo/content';
 import { mergeLessonCatalogue, type LearningRepository, type Lesson } from '@smartlingo/domain';
 import { openLearningRepository } from '../persistence';
 import { isAndroidApp } from '../platform/runtime';
 import { localContentApi } from './api';
-
-const bundledLessons = Object.values(languageCurricula).flatMap(curriculum => curriculum.topicLessons);
 
 export function useCatalogue() {
   const repository = useRef<LearningRepository | null>(null);
@@ -15,7 +13,7 @@ export function useCatalogue() {
   const inFlight = useRef(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
-  const lessons = useMemo(() => mergeLessonCatalogue(bundledLessons, published), [published]);
+  const lessons = useMemo(() => mergeLessonCatalogue(bundledTopicLessons, published), [published]);
   useEffect(() => {
     let active = true;
     void (async () => {

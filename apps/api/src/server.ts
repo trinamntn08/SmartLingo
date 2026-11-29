@@ -1,6 +1,6 @@
 import { pathToFileURL } from 'node:url';
 import { extname, resolve } from 'node:path';
-import { lessons, previousSeedFingerprints } from '@smartlingo/content';
+import { bundledTopicLessons, previousSeedFingerprints } from '@smartlingo/content';
 import { createApp } from './app';
 import { SqliteLessonRepository } from './repository';
 import { contentDatabasePath, projectRoot } from './database-path';
@@ -46,7 +46,7 @@ export async function startServer(environment: PracticeEnvironment & SpeechEnvir
   try {
     const app = createApp(repository, { practice, speech });
     try {
-      repository.seed(lessons, previousSeedFingerprints);
+      repository.seed(bundledTopicLessons, previousSeedFingerprints);
       await app.listen(config);
       return app;
     } catch (error) {

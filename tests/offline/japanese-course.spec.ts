@@ -26,7 +26,7 @@ test('Japanese B1 study, readings, saved vocabulary and exact cursor cold-start 
   await (await openTodayStudyOptions(cold)).getByRole('link', { name: japaneseCourse.title, exact: true }).click();
   await openCourseOutline(panel);
   const outline = panel.getByRole('navigation', { name: 'Course outline' });
-  await expect(outline.getByRole('heading', { name: 'Lesson levels', exact: true })).toHaveCount(0);
+  await expect(outline.getByRole('heading', { name: 'Lesson levels', exact: true })).toBeVisible();
   await outline.getByRole('link', { name: 'Browse guided courses', exact: true }).click();
   await expect(cold).toHaveURL(/\/learn\/ja\?view=courses$/u);
   const catalogue = cold.getByTestId('guided-course-catalogue');

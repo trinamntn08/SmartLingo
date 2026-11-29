@@ -1,14 +1,15 @@
-import { frenchCourseLessonsByDay, frenchPilotBriefGrammar, getJapaneseDailyGuide, getLearnerGrammar, japaneseLessons, type LearnerGrammarNote } from '@smartlingo/content';
-import { courseDayProgressRevision, lessonSchema, type CourseDay, type Lesson, type OpenCourse } from '@smartlingo/domain';
+import type { CourseDay, Lesson, OpenCourse } from '@smartlingo/domain';
+import type { CourseStudyMaterial } from './course-study';
+import { frenchPilotBriefGrammar } from './french-grammar';
 
-interface FrenchPractice {
+interface OpeningPractice {
   role: string;
   matching: Omit<Lesson['pictureActivity'], 'mode'>;
   sentence: Omit<Lesson['sentenceActivity'], 'id' | 'almostAnswers'>;
 }
 
 // Original SmartLingo activities for the five bundled French drafts.
-const frenchPractice: Partial<Record<string, FrenchPractice>> = {
+const openingPractice: Partial<Record<string, OpeningPractice>> = {
   'fr.open-course-pilot.day-1': {
     role: 'Newcomer',
     matching: {
@@ -86,66 +87,16 @@ const frenchPractice: Partial<Record<string, FrenchPractice>> = {
   },
 };
 
-type CourseLessonInput = Omit<Lesson, 'grammar' | 'provenance'> & Pick<OpenCourse, 'provenance'>;
-
-function projectCourseStudy(content: CourseLessonInput, grammarNote: LearnerGrammarNote) {
-  return { lesson: lessonSchema.parse({ ...content, grammar: grammarNote }), grammarNote };
-}
-
-/** Keep study presentation alongside the validated lesson, outside its persisted schema. */
-export function buildCourseStudy(course: OpenCourse, day: CourseDay) {
-  const identity = {
-    id: day.id,
-    revision: courseDayProgressRevision(course, day),
-    status: 'draft' as const,
-    language: course.language,
-    explanationLanguage: course.explanationLanguage,
-    title: day.title,
-    subtitle: `Lesson ${day.dayNumber}: ${day.title}`,
-    topic: course.title,
-    outcome: day.outcome,
-    level: day.level,
-  };
-
-  if (course.language === 'ja-JP') {
-    const authored = japaneseLessons.find(lesson => lesson.id === `ja.lesson.day-${day.dayNumber}`);
-    if (!authored) throw new Error(`Missing shared Japanese lesson material for ${day.id}`);
-    const guide = getJapaneseDailyGuide(day.id);
-    return projectCourseStudy({
-      ...authored, ...identity,
-      japanesePractice: guide ? {
-        tasks: [...guide.tasks, ...guide.checkpoint],
-        checkpoint: guide.checkpoint.length > 0,
-        prerequisites: guide.preparation,
-        revisit: guide.review,
-      } : authored.japanesePractice,
-    }, getLearnerGrammar(authored));
-  }
-
-  const authored = frenchCourseLessonsByDay.get(day.id);
-  if (authored) return projectCourseStudy({
-    ...authored, ...identity, durationMinutes: 12,
-    sentenceActivity: { ...authored.sentenceActivity, id: `${day.id}.sentence` },
-  }, getLearnerGrammar(authored));
-
+export function frenchOpeningStudy(course: OpenCourse, day: CourseDay, revision: number): CourseStudyMaterial | undefined {
   const study = day.blocks.find(block => block.kind === 'study');
   const dialogue = day.blocks.find(block => block.kind === 'dialogue');
-  const practice = frenchPractice[day.id];
-  if (!study || !dialogue || !practice) throw new Error(`Missing shared French lesson material for ${day.id}`);
-
-  return projectCourseStudy({
-    ...identity,
-    durationMinutes: 10,
-    role: practice.role,
-    vocabulary: day.vocabulary,
-    dialogue: dialogue.lines,
+  const practice = openingPractice[day.id];
+  if (!study || !dialogue || !practice || !course.provenance) return undefined;
+  return {
+    durationMinutes: 10, role: practice.role, vocabulary: day.vocabulary, dialogue: dialogue.lines,
     pictureActivity: { mode: 'meaning', ...practice.matching },
     sentenceActivity: { id: `${day.id}.sentence`, ...practice.sentence, almostAnswers: [] },
     provenance: course.provenance,
-  }, frenchPilotBriefGrammar[`${day.id}@${identity.revision}`] ?? { title: study.title, explanation: study.explanation });
-}
-
-/** Present a course day as a lesson without adding it to the public lesson catalogue. */
-export function buildCourseLesson(course: OpenCourse, day: CourseDay): Lesson {
-  return buildCourseStudy(course, day).lesson;
+    grammarNote: frenchPilotBriefGrammar[`${day.id}@${revision}`] ?? { title: study.title, explanation: study.explanation },
+  };
 }

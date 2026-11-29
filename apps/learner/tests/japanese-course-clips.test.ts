@@ -19,7 +19,7 @@ function audioTexts(tasks: readonly JapanesePracticeTask[]): string[] {
 test('Japanese study audio covers exact lesson, guided, kana and checkpoint scripts', () => {
   const expected = new Set([
     ...japaneseLessons.flatMap(lesson => [buildLessonListeningQuestion(lesson)!.sentence, ...audioTexts(lesson.japanesePractice!.tasks)]),
-    ...japaneseCourse.days.flatMap(day => [buildCourseListeningQuestion(day, 'ja-JP')!.sentence,
+    ...japaneseCourse.days.flatMap(day => [buildCourseListeningQuestion(japaneseCourse, day)!.sentence,
       ...day.vocabulary.map(entry => entry.target),
       ...day.blocks.flatMap(block => block.kind === 'dialogue' ? block.lines.map(line => line.target) : [])]),
     ...japaneseDailyGuides.flatMap(guide => audioTexts([...guide.tasks, ...guide.checkpoint])),

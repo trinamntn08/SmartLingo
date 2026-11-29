@@ -1,12 +1,17 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { practiceReplySchema, practiceTranscriptionResponseSchema, type PracticeAudioMime, type PracticeContext, type PracticeReply, type PracticeSession, type PracticeStatus, type PracticeTranscriptionRequest, type PracticeTranscriptionResponse, type PracticeTurnRequest, type PracticeTurnResponse, type PracticeUsage } from '@smartlingo/domain';
+import {
+  legacyPracticeLanguage, practiceReplySchema, practiceTranscriptionResponseSchema, targetPracticeReplySchema, toTargetPracticeReply,
+  type PracticeAudioMime, type PracticeContext, type PracticeReply, type PracticeSession, type PracticeStatus,
+  type PracticeTranscriptionRequest, type PracticeTranscriptionResponse, type PracticeTurnRequest, type PracticeTurnResponse,
+  type PracticeUsage, type TargetLanguage, type TargetPracticeReply,
+} from '@smartlingo/domain';
 
 export interface PracticeMessage { role: 'user' | 'assistant'; text: string }
 export interface PracticeProvider {
   respond(input: { context: PracticeContext; history: readonly PracticeMessage[]; text: string; englishHelp: boolean; signal: AbortSignal }): Promise<{ reply: unknown; inputTokens: number; outputTokens: number }>;
 }
 export interface PracticeTranscriber {
-  transcribe(input: { audio: Uint8Array; mimeType: PracticeAudioMime; signal: AbortSignal }): Promise<{ text: unknown }>;
+  transcribe(input: { audio: Uint8Array; mimeType: PracticeAudioMime; language?: TargetLanguage; signal: AbortSignal }): Promise<{ text: unknown }>;
 }
 export class PracticeError extends Error {
   constructor(public readonly statusCode: number, message: string, public readonly terminal = false) { super(message); }
@@ -15,6 +20,12 @@ type AttemptResponse = PracticeTurnResponse | PracticeTranscriptionResponse;
 type Attempt = { fingerprint: string; response?: AttemptResponse; error?: PracticeError };
 type Session = { context: PracticeContext; expires: number; timer: NodeJS.Timeout; history: PracticeMessage[]; turns: number; attempts: Map<string, Attempt> };
 export interface PracticeOptions { provider?: PracticeProvider; transcriber?: PracticeTranscriber; dailyLimit?: number; timeoutMs?: number; now?: () => number }
+
+function wireReply(reply: TargetPracticeReply, language: TargetLanguage): PracticeReply {
+  if (language !== legacyPracticeLanguage) return reply;
+  const { target, ...details } = reply;
+  return { french: target, ...details };
+}
 
 /** Ephemeral transcripts and request tombstones; no database or provider-specific state. */
 export class PracticeService {
@@ -54,7 +65,7 @@ export class PracticeService {
     // This module only runs on Node; the workspace also includes browser timer globals.
     const timer = setTimeout(() => this.stop(sessionId), 30 * 60_000) as unknown as NodeJS.Timeout;
     timer.unref();
-    this.sessions.set(sessionId, { context, expires, timer, history: [], turns: 0, attempts: new Map() });
+    this.sessions.set(sessionId, { context: { ...context }, expires, timer, history: [], turns: 0, attempts: new Map() });
     return { sessionId, maxTurns: 8, expiresAt: new Date(expires).toISOString() };
   }
   stop(sessionId: string): void {
@@ -70,12 +81,12 @@ export class PracticeService {
       return () => {
         if (![result.inputTokens, result.outputTokens].every(value => Number.isSafeInteger(value) && value >= 0)) throw new Error('Invalid usage');
         this.inputTokens += result.inputTokens; this.outputTokens += result.outputTokens;
-        const parsed = practiceReplySchema.safeParse(result.reply);
-        if (!parsed.success) throw new Error('Invalid reply');
-        const reply: PracticeReply = parsed.data;
+        const language = session.context.language ?? legacyPracticeLanguage;
+        const reply = language === legacyPracticeLanguage
+          ? toTargetPracticeReply(practiceReplySchema.parse(result.reply)) : targetPracticeReplySchema.parse(result.reply);
         session.turns++;
         session.history.push({ role: 'user', text: request.text }, { role: 'assistant', text: JSON.stringify(reply) });
-        return { requestId: request.requestId, reply, usedTurns: session.turns, maxTurns: 8, usage: this.usage() };
+        return { requestId: request.requestId, reply: wireReply(reply, language), usedTurns: session.turns, maxTurns: 8, usage: this.usage() };
       };
     }, signal, true);
   }
@@ -87,8 +98,9 @@ export class PracticeService {
     if (audio.length < 1 || audio.length > 2_097_152 || audio.toString('base64') !== request.audioBase64) throw new PracticeError(400, 'Invalid audio encoding or clip size.');
     const fingerprint = JSON.stringify(['transcribe', request.mimeType, createHash('sha256').update(audio).digest('hex')]);
     try {
-      return await this.execute(request, fingerprint, async (_session, providerSignal) => {
-        const result = await transcriber.transcribe({ audio, mimeType: request.mimeType, signal: providerSignal });
+      return await this.execute(request, fingerprint, async (session, providerSignal) => {
+        const result = await transcriber.transcribe({ audio, mimeType: request.mimeType,
+          language: session.context.language ?? legacyPracticeLanguage, signal: providerSignal });
         return () => practiceTranscriptionResponseSchema.parse({ requestId: request.requestId, text: result.text, usage: this.usage() });
       }, signal);
     } finally { audio.fill(0); }

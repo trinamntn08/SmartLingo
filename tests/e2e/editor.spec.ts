@@ -1,11 +1,12 @@
 import { guidedLessonButton, buildAcceptedSentence, expectGrammarNote, openGrammar, openRestaurant, openTopic, openTopicVocabulary, openProfileSection, studyKeyPhrasesAndOpenMatch } from './learner-journeys';
 import { test, expect, type Page } from '@playwright/test';
-import { lessons, restaurantLesson } from '@smartlingo/content';
+import { japaneseLessons, lessons, restaurantLesson } from '@smartlingo/content';
 import { draftSaveSchema } from '@smartlingo/domain';
 
 async function proxyTestContent(page: Page) {
+  const port = process.env.SMARTLINGO_TEST_CONTENT_PORT ?? '3002';
   await page.route('**/127.0.0.1:3001/**', async route => {
-    const response = await route.fetch({ url: route.request().url().replace(':3001', ':3002') });
+    const response = await route.fetch({ url: route.request().url().replace(':3001', `:${port}`) });
     await route.fulfill({ response });
   });
 }
@@ -99,7 +100,7 @@ test('isolated editor draft, preview and explicit publication reach cached learn
   await expect(page.getByText(`Draft revision ${restaurantLesson.revision + 3} saved locally.`, { exact: false })).toBeVisible();
   await page.getByRole('button', { name: /Return to learning/ }).click();
   await page.getByRole('button', { name: 'Load published lessons', exact: true }).click();
-  await expect(page.getByText('1 published lesson saved in this browser.')).toBeVisible();
+  await expect(page.getByText(/\d+ published lessons? saved in this browser\./)).toBeVisible();
   expect(await learningRows(page, 'events')).toEqual(originalEvents);
   expect(await learningRows(page, 'notebook')).toEqual(originalNotebook);
   // Shut off this page's API access and verify publication survives reload from IndexedDB.
@@ -136,6 +137,56 @@ test('isolated editor draft, preview and explicit publication reach cached learn
   await expect(page.getByTestId('dialogue-french-transcript').getByText('Host', { exact: true })).toBeVisible();
   await expect(page.getByText('Bonjour ! Vous préférez une table à l’intérieur ou en terrasse ?', { exact: true })).toBeVisible();
   await expect(page.getByText('Hello! Would you prefer a table inside or outside?', { exact: true })).toBeVisible();
+});
+
+test('Japanese draft readings reach the shared preview and cached publication', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'One writer per lesson against the isolated in-memory API.');
+  const original = japaneseLessons.find(lesson => lesson.id === 'ja.lesson.day-1')!;
+  const subtitle = 'Ask someone to repeat · reviewed';
+  const line = { target: original.dialogue[0].target, reading: 'こんにちは、たなかです。', meaning: 'Hello, my name is Tanaka.' };
+
+  await proxyTestContent(page);
+  await page.goto('/profile/ja');
+  await openProfileSection(page, 'Curriculum tools');
+  const originalEvents = await learningRows(page, 'events');
+  const originalNotebook = await learningRows(page, 'notebook');
+  await page.getByRole('button', { name: 'Open curriculum editor', exact: true }).click();
+  await page.getByRole('button', { name: 'Japanese', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Search curriculum', exact: true }).fill(original.subtitle);
+  await page.getByRole('button', { name: `${original.topic} · ${original.subtitle}`, exact: true }).click();
+
+  await page.getByRole('textbox', { name: 'Lesson subtitle', exact: true }).fill(subtitle);
+  await expect(page.getByRole('textbox', { name: 'Dialogue line 1 — Japanese text', exact: true })).toHaveValue(line.target);
+  await page.getByRole('textbox', { name: 'Dialogue line 1 — Kana reading', exact: true }).fill(line.reading);
+  await page.getByRole('textbox', { name: 'Dialogue line 1 — English translation', exact: true }).fill(line.meaning);
+  await page.getByRole('button', { name: 'Save draft revision', exact: true }).click();
+  await expect(page.getByText(`Draft revision ${original.revision + 1} saved locally.`, { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Preview saved revision', exact: true }).click();
+  const japanese = page.getByTestId('dialogue-japanese-transcript');
+  await expect(japanese.getByText(line.reading, { exact: true })).toBeVisible();
+  await expect(page.getByText(line.meaning, { exact: true })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Lesson steps' }).getByRole('button', { name: 'Key phrases' }).click();
+  await page.getByRole('button', { name: `Save ${original.vocabulary[0].target}`, exact: true }).click();
+  expect(await learningRows(page, 'events')).toEqual(originalEvents);
+  expect(await learningRows(page, 'notebook')).toEqual(originalNotebook);
+
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Publish reviewed revision', exact: true }).click();
+  await expect(page.getByText(`Published revision ${original.revision + 2} to the local catalogue.`, { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: /Return to learning/ }).click();
+  await page.getByRole('button', { name: 'Load published lessons', exact: true }).click();
+  await expect(page.getByText(/\d+ published lessons? saved in this browser\./)).toBeVisible();
+  expect(await learningRows(page, 'publishedLessons')).toContainEqual(expect.objectContaining({
+    id: original.id, language: 'ja-JP', status: 'published', revision: original.revision + 2, subtitle,
+  }));
+  await page.unroute('**/127.0.0.1:3001/**');
+  await page.route('**/127.0.0.1:3001/**', route => route.abort());
+  await page.reload();
+
+  await openTopic(page, original.topic);
+  await page.getByRole('button', { name: `Open ${subtitle}`, exact: true }).click();
+  await expect(japanese.getByText(line.reading, { exact: true })).toBeVisible();
+  await expect(page.getByText(line.meaning, { exact: true })).toBeVisible();
 });
 
 test('editor unavailable state preserves the independent learner flow', async ({ page }, info) => {
@@ -191,7 +242,7 @@ test('empty dialogue fields cannot send a draft save and the narrow form can rec
   await french.fill('');
   await page.getByRole('button', { name: /Save (new )?draft revision/, exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('editor request');
-  await expect(page.getByText('Required fields need text;', { exact: false })).toBeVisible();
+  await expect(page.getByText('Required fields need text.', { exact: false })).toBeVisible();
   expect(writes).toEqual([]);
   await french.fill('Bonjour, vous avez une réservation pour ce soir ?');
   await expect(page.getByRole('button', { name: /Save (new )?draft revision/, exact: true })).toBeEnabled();

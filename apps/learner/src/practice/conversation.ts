@@ -1,7 +1,7 @@
-import type { PracticeContext, PracticeSession, PracticeStatus, PracticeTurnRequest, PracticeTurnResponse, PracticeUsage } from '@smartlingo/domain';
-import { PracticeApiError, practiceApi, type PracticeApi } from './api';
+import type { PracticeContext, PracticeSession, PracticeStatus, PracticeTurnRequest, PracticeUsage } from '@smartlingo/domain';
+import { PracticeApiError, practiceApi, type ConversationTurn, type PracticeApi } from './api';
 
-export type PracticeExchange = { request: PracticeTurnRequest; response: PracticeTurnResponse };
+export type PracticeExchange = { request: PracticeTurnRequest; response: ConversationTurn };
 export type ConversationState = {
   busy: boolean; error: string; notice: string; status?: PracticeStatus; session?: PracticeSession;
   exchanges: PracticeExchange[]; failed?: PracticeTurnRequest; usage?: PracticeUsage;

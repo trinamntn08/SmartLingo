@@ -63,9 +63,11 @@ Japanese speaker buttons use a free local VOICEVOX fallback when no Japanese dev
 
 Browser learning backups and server curriculum snapshots are separate. Use [server backup/recovery instructions](docs/LOCAL_OPERATIONS.md#back-up-and-recover-server-curriculum) for the implemented `backup:curriculum` / `restore:curriculum` commands; recovery writes a new file and never replaces the running database.
 
-## Optional AI French practice
+<a id="optional-ai-french-practice"></a>
 
-Learn > Speaking supports explicit French AI text exchanges and optional temporary recorded-input transcription, with English help and editable phrase capture. Server-only OpenAI settings and usage/privacy limits are documented in [AI practice setup](docs/LOCAL_OPERATIONS.md#optional-ai-french-practice). Ordinary downloaded lessons remain available without AI.
+## Optional AI conversation
+
+Learn > Speaking supports explicit French and Japanese AI text exchanges and optional temporary recorded-input transcription, with English help and editable phrase capture. Server-only OpenAI settings and usage/privacy limits are documented in [AI practice setup](docs/LOCAL_OPERATIONS.md#optional-ai-conversation). Ordinary downloaded lessons remain available without AI.
 
 ## Tooling prerequisites
 

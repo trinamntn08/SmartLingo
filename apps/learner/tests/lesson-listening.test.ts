@@ -29,7 +29,7 @@ test('the original French and Japanese guided days retain their tailored intent 
 
   for (const [course, answers] of [[openCoursePilot, frenchAnswers], [japaneseCourse, japaneseAnswers]] as const) {
     assert.deepEqual(course.days.slice(0, answers.length).map(day => {
-      const question = buildCourseListeningQuestion(day, course.language);
+      const question = buildCourseListeningQuestion(course, day);
       assert.ok(question?.prompt, day.id);
       assert.equal(question.language, course.language);
       assert.equal(new Set(question.choices).size, 3, day.id);
@@ -46,7 +46,7 @@ test('new French topic and guided listening select the same contextual line', ()
     const lesson = frenchCourseLessonsByDay.get(day.id);
     if (!lesson) continue;
     const topicQuestion = buildLessonListeningQuestion(lesson);
-    const courseQuestion = buildCourseListeningQuestion(day, course.language);
+    const courseQuestion = buildCourseListeningQuestion(course, day);
     assert.ok(topicQuestion && courseQuestion, day.id);
     assert.equal(courseQuestion.sentence, topicQuestion.sentence, day.id);
     assert.equal(courseQuestion.meaning, topicQuestion.meaning, day.id);

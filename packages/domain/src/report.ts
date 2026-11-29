@@ -1,4 +1,4 @@
-import { courseDayProgress, courseDayProgressRevision, courseLessonEventStage, isCoursePracticeAttempt, type CourseEvent, type OpenCourse } from './course';
+import { indexCourseProgress, courseDayProgressRevision, courseLessonEventStage, isCoursePracticeAttempt, type CourseEvent, type OpenCourse } from './course';
 import { lessonProgress, type LearningEvent } from './learning';
 import { notebookLanguage } from './languages';
 import { localStudyDate } from './review-schema';
@@ -32,11 +32,11 @@ function calendarWeek(today: string): ReportDay[] {
   });
 }
 
-function isLessonAction(event: LearningEvent, lesson: Lesson): boolean {
+function isLessonAction(event: LearningEvent, lesson: Lesson, practice: LearningReportInput['topicPracticeByLesson']): boolean {
   if (event.activity === 'vocabulary') return event.result === 'viewed';
   if (event.activity === 'completion') return event.result === 'completed';
   if (event.activity === 'practice') {
-    const task = lesson.japanesePractice?.tasks.find(task => task.id === event.itemId);
+    const task = (practice?.get(lesson.id) ?? lesson.japanesePractice?.tasks)?.find(task => task.id === event.itemId);
     return !!task && (task.mode === 'self' ? event.result === 'viewed' : ['correct', 'incorrect'].includes(event.result));
   }
   return ['correct', 'almost', 'incorrect'].includes(event.result);
@@ -71,7 +71,7 @@ export function buildLearningReport(input: LearningReportInput): LearningReport 
   const courseById = new Map(courses.map(course => [course.id, course]));
   const events = uniqueEvents(input.events).filter(event => {
     const lesson = lessonById.get(event.lessonId);
-    return lesson && event.revision > 0 && event.revision <= lesson.revision && recorded(event.occurredAt) && isLessonAction(event, lesson);
+    return lesson && event.revision > 0 && event.revision <= lesson.revision && recorded(event.occurredAt) && isLessonAction(event, lesson, input.topicPracticeByLesson);
   });
   const courseEvents = uniqueEvents(input.courseEvents).filter(event => {
     const course = courseById.get(event.courseId);
@@ -97,9 +97,10 @@ export function buildLearningReport(input: LearningReportInput): LearningReport 
       if (progress.viewedIds.has(entry.id)) explored.add(entry.id);
     }
   }
+  const courseProgress = indexCourseProgress(courseEvents);
   let completedStudyDays = 0;
   for (const course of courses) for (const day of course.days) {
-    const progress = courseDayProgress(course, day, courseEvents);
+    const progress = courseProgress.progress(course, day);
     if (progress.completed) completedStudyDays++;
     for (const entry of day.vocabulary) { vocabulary.add(entry.id); if (progress.lessonWordsStudied) explored.add(entry.id); }
   }

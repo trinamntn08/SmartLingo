@@ -1,9 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, ScrollView, Text, useWindowDimensions, View } from 'react-native';
-import { courseDayProgress, courseLessonStageForBlock, courseLessonStageId, groupLessonTopics, languageNames, notebookLanguage,
+import { defaultTargetLanguage, courseLessonStageForBlock, courseLessonStageId, groupLessonTopics, languageNames, notebookLanguage,
   type CourseDay, type OpenCourse, type TargetLanguage } from '@smartlingo/domain';
-import { getFrenchTopicPractice, languageCurricula } from '@smartlingo/content';
-import { FrenchTransferPractice, frenchTopicPracticeMinutes } from '../ui/FrenchTransferPractice';
+import { getLessonTimeEstimate, languageCurricula } from '@smartlingo/content';
 import { isAlphabetLessonId } from '../alphabet/progress';
 import { findKanaTopic, kanaTopics } from '../alphabet/kanaTopics';
 import { useCatalogue } from '../content/useCatalogue';
@@ -57,11 +56,14 @@ export function LearnerApp({ active, onOpenEditor }: LearnerAppProps) {
     openLearnMode, openLesson, exitLesson, chooseLanguage, chooseHome, changeLanguage, catalogueSearch } = useLearnerNavigation({
     preferred: selection.language, active, blocked: switchingBlocked, onChooseLanguage: selection.choose, lessons: catalogue.lessons,
   });
-  // Scope reads to the active language; all write operations still use the shared learning model.
-  const model: LearningModel = { ...globalModel,
-    notebook: globalModel.notebook.filter(entry => language && notebookLanguage(entry) === language),
-    events: globalModel.events.filter(event => (language === 'ja-JP' && isAlphabetLessonId(event.lessonId)) || catalogue.lessons.some(lesson => lesson.id === event.lessonId && lesson.language === language)),
-  };
+  const lessons = useMemo(() => catalogue.lessons.filter(lesson => lesson.language === language), [catalogue.lessons, language]);
+  const lessonIds = useMemo(() => new Set(lessons.map(lesson => lesson.id)), [lessons]);
+  // Scope reads to the active language. Writes still use the shared learning model.
+  const notebook = useMemo(() => globalModel.notebook.filter(entry => language && notebookLanguage(entry) === language),
+    [globalModel.notebook, language]);
+  const events = useMemo(() => globalModel.events.filter(event =>
+    lessonIds.has(event.lessonId) || (language === 'ja-JP' && isAlphabetLessonId(event.lessonId))), [globalModel.events, language, lessonIds]);
+  const model: LearningModel = { ...globalModel, notebook, events };
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const { width } = useWindowDimensions();
   const compact = width < designTokens.layout.compactBreakpoint;
@@ -83,24 +85,20 @@ export function LearnerApp({ active, onOpenEditor }: LearnerAppProps) {
   }, [visit, active, catalogue.loading, model.loading]);
   const showLibrary = route.kind === 'topics' && !choosing;
   const wideToday = route.kind === 'today' && !choosing && width >= designTokens.layout.sidebarBreakpoint;
-  const lessons = useMemo(() => catalogue.lessons.filter(lesson => lesson.language === language), [catalogue.lessons, language]);
   const topics = useMemo(() => groupLessonTopics(lessons), [lessons]);
   const kanaTopicSelected = language === 'ja-JP' && !!findKanaTopic(selectedTopic);
   const wideLibrary = showLibrary && width >= designTokens.layout.sidebarBreakpoint;
-  const courses = languageCurricula[language ?? 'fr-FR'].courses;
-  const reportState = useLearningReport({ language: language ?? 'fr-FR', lessons, courses });
-  const reportVisible = !!language && !choosing && !lesson && tab === 'Report';
-  useEffect(() => {
-    if (reportVisible && !childWriteBlocked && !globalModel.busy && !globalModel.loading && !globalModel.loadError) void reportState.refresh();
-  }, [reportVisible, tab, childWriteBlocked, globalModel.busy, globalModel.loading, globalModel.loadError, globalModel.events, globalModel.notebook, reportState.refresh]);
+  const courses = languageCurricula[language ?? defaultTargetLanguage].courses;
+  const reportVisible = active && !!language && !choosing && !lesson && tab === 'Report';
+  const reportState = useLearningReport({ language: language ?? defaultTargetLanguage, lessons, courses }, reportVisible);
   useEffect(() => {
     if (model.saveError || courseLearning.saveError) scroll.current?.scrollTo({ y: 0, animated: false });
   }, [model.saveError, courseLearning.saveError]);
 
   const courseUnavailable = !!courseLearning.loadError;
   const recommendations = useMemo(() => courses.map(course => ({
-    course, ...courseRecommendation(course, courseLearning.events, courseUnavailable),
-  })), [courses, courseLearning.events, courseUnavailable]);
+    course, ...courseRecommendation(course, courseLearning.progressIndex, courseUnavailable),
+  })), [courses, courseLearning.progressIndex, courseUnavailable]);
   const latestStudy = useMemo(() => latestCourseStudy(courses, courseLearning.events), [courses, courseLearning.events]);
   const courseLaunches: CourseLaunchProps[] = recommendations.map(recommendation => {
     const { course, day } = recommendation;
@@ -122,7 +120,7 @@ export function LearnerApp({ active, onOpenEditor }: LearnerAppProps) {
 
   function openGuidedLesson(course: OpenCourse, day: CourseDay) {
     if (switchingBlocked || courseLearning.loading) return;
-    const stage = courseResumeStage(day, courseDayProgress(course, day, courseLearning.events));
+    const stage = courseResumeStage(day, courseLearning.progressIndex.progress(course, day));
     const destination = { kind: 'course', language: course.language, courseId: course.id, dayId: day.id,
       sectionId: courseLessonStageId(stage) } as const;
     if (courseUnavailable) {
@@ -158,19 +156,17 @@ export function LearnerApp({ active, onOpenEditor }: LearnerAppProps) {
       const sequence = topicLessons && index >= 0 ? {
         position: index + 1, total: topicLessons.length, previous: topicLessons[index - 1], next: topicLessons[index + 1], open: openLesson,
       } : undefined;
-      const transfer = getFrenchTopicPractice(lesson);
       return <LessonScreen key={`${lesson.id}.${lesson.revision}`} lesson={lesson} model={model}
-        timeEstimate={transfer && frenchTopicPracticeMinutes}
-        extraPractice={transfer && <FrenchTransferPractice lessonId={lesson.id} {...transfer} checks={[transfer.check]} />}
+        timeEstimate={getLessonTimeEstimate(lesson)}
         studyDayHref={studyDay && routeHref(studyDay)} sequence={sequence} onExit={() => exitLesson(studyDay)} routed />;
     }
     if (route.kind === 'course' && activeCourse) return <OpenCoursePanel key={activeCourse.course.id} route={route} course={activeCourse.course}
       recommendedDay={activeCourse.day} learning={courseLearning} model={model} lessons={lessons} />;
-    if (route.kind === 'courses' && selectedCourse) return <CourseSelection selected={selectedCourse} events={courseLearning.events}
+    if (route.kind === 'courses' && selectedCourse) return <CourseSelection selected={selectedCourse} progressIndex={courseLearning.progressIndex}
       onBrowse={() => navigation.navigate({ kind: 'courses', language: targetLanguage }, { replace: true })}
       onOpenDay={openGuidedLesson} />;
     if (route.kind === 'courses') return <GuidedCourseCatalogue language={targetLanguage} courses={courses}
-      events={courseLearning.events} loading={courseLearning.loading} progressAvailable={!courseUnavailable}
+      progressIndex={courseLearning.progressIndex} loading={courseLearning.loading} progressAvailable={!courseUnavailable}
       disabled={switchingBlocked} onOpenDay={openGuidedLesson} onClose={() => closeCourseCatalogue(targetLanguage)} />;
     if (route.kind === 'slang') return <SlangCatalogue model={model} />;
     if (tab === 'Today') return <TodayDashboard language={targetLanguage} courseLaunch={courseLaunch} otherCourses={otherCourses}

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import type { PracticeTurnRequest } from '@smartlingo/domain';
+import type { PracticeContext, PracticeTurnRequest } from '@smartlingo/domain';
 
 const sessionId = 'd77fe8e5-914e-4fa1-b064-852bcc030a6a';
 const reply = {
@@ -7,11 +7,16 @@ const reply = {
   feedback: 'Your polite request is clear.',
   phrase: { target: 'Un café, s’il vous plaît.', meaning: 'A coffee, please.' },
 };
+const japaneseReply = {
+  target: 'いらっしゃいませ。', english: 'Welcome!', feedback: 'Your greeting was clear.',
+  phrase: { target: 'お会計をお願いします。', meaning: 'The bill, please.' },
+};
+const japaneseTranscript = 'こんにちは。';
 
 async function fakePractice(page: Page, options: { available?: boolean; loseFirstReply?: boolean; transcriptionAvailable?: boolean } = {}) {
   const turns: PracticeTurnRequest[] = [];
   const transcriptions: { requestId: string; audioBase64: string; mimeType: string }[] = [];
-  let starts = 0;
+  const contexts: PracticeContext[] = [];
   let stops = 0;
   // Route every local API request so no owner database/provider is accessed.
   await page.route('**/127.0.0.1:3001/**', async route => {
@@ -19,24 +24,26 @@ async function fakePractice(page: Page, options: { available?: boolean; loseFirs
     const usage = { usedToday: turns.length ? 1 : 0, dailyLimit: 40, inputTokens: 42, outputTokens: 24 };
     if (path === '/ai/practice/status') return route.fulfill({ json: { available: options.available ?? true, transcriptionAvailable: options.transcriptionAvailable ?? false, maxTurns: 8, usage } });
     if (path === '/ai/practice/sessions') {
-      starts++;
+      const { context } = route.request().postDataJSON() as { context: PracticeContext };
+      contexts.push(context);
       return route.fulfill({ json: { sessionId, maxTurns: 8, expiresAt: '2099-01-01T00:00:00.000Z' } });
     }
+    const japanese = contexts.at(-1)?.language === 'ja-JP';
     if (path === '/ai/practice/stop') { stops++; return route.fulfill({ json: { stopped: true } }); }
     if (path === '/ai/practice/transcribe') {
       const command = route.request().postDataJSON() as typeof transcriptions[number];
       transcriptions.push(command);
-      return route.fulfill({ json: { requestId: command.requestId, text: 'Bonjour, je voudrais un café.', usage: { ...usage, usedToday: 1 } } });
+      return route.fulfill({ json: { requestId: command.requestId, text: japanese ? japaneseTranscript : 'Bonjour, je voudrais un café.', usage: { ...usage, usedToday: 1 } } });
     }
     if (path === '/ai/practice/turns') {
       const command = route.request().postDataJSON() as PracticeTurnRequest;
       turns.push(command);
       if (options.loseFirstReply && turns.length === 1) return route.abort();
-      return route.fulfill({ json: { requestId: command.requestId, reply, usedTurns: 1, maxTurns: 8, usage: { ...usage, usedToday: 1 } } });
+      return route.fulfill({ json: { requestId: command.requestId, reply: japanese ? japaneseReply : reply, usedTurns: 1, maxTurns: 8, usage: { ...usage, usedToday: 1 } } });
     }
     return route.abort();
   });
-  return { turns, transcriptions, starts: () => starts, stops: () => stops };
+  return { turns, transcriptions, contexts, starts: () => contexts.length, stops: () => stops };
 }
 
 async function openPractice(page: Page) {
@@ -50,6 +57,9 @@ async function openPractice(page: Page) {
 test('optional AI exchange saves only an explicit editable phrase and discards the conversation on leaving', async ({ page }, info) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
+  await page.addInitScript(() => localStorage.setItem('smartlingo.generated-speech-preferences.v1', JSON.stringify({
+    version: 1, enabled: true, voice: 'fr-FR-DeniseNeural', pace: 'gentle',
+  })));
   const fake = await fakePractice(page);
   const practice = await openPractice(page);
   await expect(practice.getByRole('heading', { name: 'French conversation', exact: true })).toBeVisible();
@@ -62,6 +72,7 @@ test('optional AI exchange saves only an explicit editable phrase and discards t
   await expect(practice.getByText(reply.french, { exact: true })).toBeVisible();
   await expect(practice.getByText(reply.english, { exact: true })).toBeVisible();
   await expect(practice.getByText(reply.feedback, { exact: true })).toBeVisible();
+  await expect(practice.getByRole('button', { name: /Audio options for/ })).toHaveCount(0);
   expect(fake.turns).toHaveLength(1);
   await practice.getByRole('button', { name: 'Save suggested phrase', exact: true }).click();
   await expect(practice.getByText(/saved.*notebook/i)).toBeVisible();
@@ -171,6 +182,57 @@ test('recording stays local until explicit transcription and text can be edited 
   await page.screenshot({ path: info.outputPath('recorded-french.png'), fullPage: false });
   await practice.getByRole('button', { name: 'Stop conversation', exact: true }).click();
   await expect(recording).toHaveCount(0);
+});
+
+test('Japanese uses the shared optional conversation, recording and notebook workflow', async ({ page }) => {
+  await fakeMicrophone(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('smartlingo.japanese-audio-source.v1', JSON.stringify({ version: 1, source: 'voicevox' }));
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { configurable: true, value: class { constructor(public text: string) {} } });
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+      getVoices: () => [{ voiceURI: 'test.ja-JP', name: 'Test Japanese', lang: 'ja-JP', localService: true }],
+      cancel() {},
+      speak(utterance: SpeechSynthesisUtterance) {
+        sessionStorage.setItem('reply-playback', JSON.stringify({ text: utterance.text, language: utterance.lang }));
+        utterance.onend?.({} as SpeechSynthesisEvent);
+      },
+    } });
+  });
+  const fake = await fakePractice(page, { transcriptionAvailable: true });
+  await page.goto('/learn/ja/speaking');
+  await page.getByRole('button', { name: 'Optional AI conversation', exact: true }).click();
+  const practice = page.getByTestId('japanese-practice');
+  await expect(practice.getByRole('heading', { name: 'Japanese conversation', exact: true })).toBeVisible();
+  await practice.getByRole('button', { name: 'B1', exact: true }).click();
+  await practice.getByRole('button', { name: 'Start AI conversation', exact: true }).click();
+  expect(fake.contexts).toEqual([expect.objectContaining({ language: 'ja-JP', level: 'B1' })]);
+  const recording = practice.getByTestId('practice-recording');
+  await recording.getByRole('button', { name: 'Record Japanese', exact: true }).click();
+  await recording.getByRole('button', { name: 'Stop recording', exact: true }).click();
+  expect(fake.transcriptions).toHaveLength(0);
+  expect(fake.turns).toHaveLength(0);
+  await recording.getByRole('button', { name: 'Transcribe recording', exact: true }).click();
+  const message = practice.getByRole('textbox', { name: 'Your Japanese message', exact: true });
+  await expect(message).toHaveValue(japaneseTranscript);
+  expect(fake.turns).toHaveLength(0);
+  await message.fill('こんばんは。');
+  await practice.getByRole('button', { name: 'Send message', exact: true }).click();
+  await expect(practice.getByText(japaneseReply.target, { exact: true })).toBeVisible();
+  await expect(practice.getByText(japaneseReply.english, { exact: true })).toBeVisible();
+  expect(fake.turns[0].text).toBe('こんばんは。');
+  await practice.getByRole('button', { name: `Listen to ${japaneseReply.target}`, exact: true }).click();
+  await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem('reply-playback') ?? 'null')))
+    .toEqual({ text: japaneseReply.target, language: 'ja-JP' });
+  await practice.getByRole('button', { name: 'Save suggested phrase', exact: true }).click();
+  await expect(practice.getByText(/saved.*notebook/i)).toBeVisible();
+  await page.getByRole('button', { name: 'Review', exact: true }).click();
+  await expect.poll(fake.stops).toBe(1);
+  const notebook = page.getByTestId('notebook-entries');
+  await expect(notebook.getByRole('heading', { name: japaneseReply.phrase.target, exact: true })).toBeVisible();
+  await page.reload();
+  await expect(notebook.getByRole('heading', { name: japaneseReply.phrase.target, exact: true })).toBeVisible();
+  await page.goto('/review/fr');
+  await expect(page.getByRole('heading', { name: japaneseReply.phrase.target, exact: true })).toHaveCount(0);
 });
 
 test('denied microphone leaves typed conversation available without transcription calls', async ({ page }) => {

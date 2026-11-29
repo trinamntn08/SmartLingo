@@ -1,29 +1,30 @@
 import { useId, useRef, useState } from 'react';
 import { Platform, Text, TextInput, View } from 'react-native';
-import { checkJapaneseAnswer, type JapanesePracticeResult, type JapanesePracticeTask } from '@smartlingo/domain';
+import { checkLessonPracticeAnswer, languageNames, type LessonPracticeResult, type LessonPracticeTask, type TargetLanguage } from '@smartlingo/domain';
 import { useVisitState } from '../app/WebNavigation';
 import { Speak } from '../audio/Speak';
 import { Button } from '../ui/controls';
 import { colors, styles as s } from '../ui/theme';
-import { JapaneseText } from './JapaneseText';
+import { JapaneseText } from '../japanese/JapaneseText';
 
 type Props = {
-  tasks: readonly JapanesePracticeTask[];
-  onResult?: (task: JapanesePracticeTask, result: JapanesePracticeResult, assisted: boolean) => void;
+  language: TargetLanguage;
+  tasks: readonly LessonPracticeTask[];
+  onResult?: (task: LessonPracticeTask, result: LessonPracticeResult, assisted: boolean) => void;
   disabled?: boolean;
   completedIds?: readonly string[];
 };
 
-export function JapanesePractice({ tasks, onResult, disabled, completedIds = [] }: Props) {
+export function PracticeTasks({ language, tasks, onResult, disabled, completedIds = [] }: Props) {
   return <View style={{ gap: 18, minWidth: 0 }}>{tasks.map(task =>
-    <PracticeTask key={task.id} task={task} onResult={onResult} disabled={disabled} saved={completedIds.includes(task.id)} />
+    <PracticeTask key={task.id} language={language} task={task} onResult={onResult} disabled={disabled} saved={completedIds.includes(task.id)} />
   )}</View>;
 }
 
 interface PracticeAttempt {
   answer: string;
   writing: string;
-  result?: JapanesePracticeResult;
+  result?: LessonPracticeResult;
   showSupport: boolean;
   usedSupport: boolean;
   showModel: boolean;
@@ -34,17 +35,23 @@ const emptyAttempt: PracticeAttempt = { answer: '', writing: '', showSupport: fa
 
 const skills = { listening: 'Listen', reading: 'Read', writing: 'Write', speaking: 'Say it aloud', script: 'Script practice' };
 
-function PracticeTask({ task, disabled, saved, onResult }: Omit<Props, 'tasks' | 'completedIds'> & {
-  task: JapanesePracticeTask; saved: boolean;
+function PracticeTask({ language, task, disabled, saved, onResult }: Omit<Props, 'tasks' | 'completedIds'> & {
+  task: LessonPracticeTask; saved: boolean;
 }) {
-  const [attempt, setAttempt] = useVisitState<PracticeAttempt>(`japanese-practice:${task.id}`, emptyAttempt);
+  const [attempt, setAttempt] = useVisitState<PracticeAttempt>(`lesson-practice:${task.id}`, emptyAttempt);
   const { answer, result, showSupport, usedSupport, showModel, played, writing } = attempt;
   const [playingError, setPlayingError] = useState('');
   const listening = task.skill === 'listening';
   const source = task.source;
+  const languageName = languageNames[language];
+  const simpleSelfReview = task.mode === 'self' && !task.response;
+  function renderText(text: string, ruby?: NonNullable<LessonPracticeTask['source']>['ruby']) {
+    if (language === 'ja-JP') return <JapaneseText text={text} ruby={ruby} />;
+    return <Text {...(Platform.OS === 'web' ? { lang: language } : { accessibilityLanguage: language })}>{text}</Text>;
+  }
   const answerBlocked = disabled || (listening && !played && !usedSupport);
 
-  function submit(next: JapanesePracticeResult) {
+  function submit(next: LessonPracticeResult) {
     if (answerBlocked) return;
     setAttempt(previous => ({ ...previous, result: next, usedSupport: previous.usedSupport || next === 'incorrect' }));
     onResult?.(task, next, usedSupport);
@@ -55,7 +62,7 @@ function PracticeTask({ task, disabled, saved, onResult }: Omit<Props, 'tasks' |
   }
 
   function submitText() {
-    if (task.mode === 'text' && answer.trim()) submit(checkJapaneseAnswer(answer, task) ? 'correct' : 'incorrect');
+    if (task.mode === 'text' && answer.trim()) submit(checkLessonPracticeAnswer(answer, task, language) ? 'correct' : 'incorrect');
   }
 
   return <View testID={task.id} style={[s.notice, { gap: 12, minWidth: 0 }]}>
@@ -63,19 +70,19 @@ function PracticeTask({ task, disabled, saved, onResult }: Omit<Props, 'tasks' |
     <Text accessibilityRole="header" style={s.heading}>{task.prompt}</Text>
     {source && <>
       {listening && <View style={s.row}>
-        <Speak text={source.text} language="ja-JP" label="Play Japanese audio" onError={setPlayingError} onPlayed={() => setAttempt(previous => ({ ...previous, played: true }))} />
+        <Speak text={source.text} language={language} label={`Play ${languageName} audio`} onError={setPlayingError} onPlayed={() => setAttempt(previous => ({ ...previous, played: true }))} />
       </View>}
       {listening && !played && !usedSupport && !playingError && <Text style={s.muted}>Play the audio or open the transcript before answering.</Text>}
       {!!playingError && <Text accessibilityRole="alert" style={s.body}>{playingError} Open the transcript to continue with reading support.</Text>}
-      {!listening && <Text style={s.body}><JapaneseText text={source.text} ruby={showSupport ? source.ruby : undefined} /></Text>}
+      {!listening && <Text style={s.body}>{renderText(source.text, showSupport ? source.ruby : undefined)}</Text>}
       {(listening || source.reading || source.ruby || source.meaning) && <View style={s.row}>
         <Button quiet compact expanded={showSupport} onPress={toggleSupport}>
           {showSupport ? 'Hide' : 'Show'} {listening ? 'transcript' : 'reading support'}
         </Button>
       </View>}
       {showSupport && <View style={{ gap: 5 }}>
-        {listening && <Text style={s.body}><JapaneseText text={source.text} ruby={source.ruby} /></Text>}
-        {!!source.reading && source.reading !== source.text && <Text style={s.body}><JapaneseText text={source.reading} /></Text>}
+        {listening && <Text style={s.body}>{renderText(source.text, source.ruby)}</Text>}
+        {!!source.reading && source.reading !== source.text && <Text style={s.body}>{renderText(source.reading)}</Text>}
         {!!source.meaning && (result === 'correct' || result === 'self-reviewed') && <Text style={s.muted}>{source.meaning}</Text>}
       </View>}
     </>}
@@ -83,20 +90,20 @@ function PracticeTask({ task, disabled, saved, onResult }: Omit<Props, 'tasks' |
       {task.choices.map(choice => <Button key={choice} disabled={answerBlocked} onPress={() => submit(choice === task.answer ? 'correct' : 'incorrect')}>{choice}</Button>)}
     </View>}
     {task.mode === 'text' && <>
-      <PracticeInput value={answer} onChange={answer => setAttempt(previous => ({ ...previous, answer }))} onSubmit={submitText} label="Type your answer" disabled={disabled} />
+      <PracticeInput language={language} value={answer} onChange={answer => setAttempt(previous => ({ ...previous, answer }))} onSubmit={submitText} label="Type your answer" disabled={disabled} />
       <View style={s.row}><Button primary disabled={answerBlocked || !answer.trim()} onPress={submitText}>Check answer</Button></View>
     </>}
     {task.mode === 'self' && <>
-      {task.response === 'write' && <PracticeInput value={writing} onChange={writing => setAttempt(previous => ({ ...previous, writing }))} label="Draft your Japanese reply" multiline disabled={disabled} />}
+      {task.response === 'write' && <PracticeInput language={language} value={writing} onChange={writing => setAttempt(previous => ({ ...previous, writing }))} label={`Draft your ${languageName} reply`} multiline disabled={disabled} />}
       <Text style={s.muted}>{task.response === 'speak' || task.skill === 'speaking'
         ? 'Say your reply aloud. Compare it with the model and checklist.'
         : 'Try your own reply first. Then compare it with the model and checklist.'}</Text>
-      <View style={s.row}><Button quiet compact expanded={showModel} onPress={() => setAttempt(previous => ({ ...previous, showModel: !previous.showModel, usedSupport: true }))}>{showModel ? 'Hide model' : 'Show model and checklist'}</Button></View>
+      <View style={s.row}><Button quiet compact expanded={showModel} onPress={() => setAttempt(previous => ({ ...previous, showModel: !previous.showModel, usedSupport: true }))}>{simpleSelfReview ? (showModel ? 'Hide example reply' : 'Show example reply') : (showModel ? 'Hide model' : 'Show model and checklist')}</Button></View>
       {showModel && <View style={{ gap: 8 }}>
-        <Text style={s.body}><JapaneseText text={task.model} /></Text>
+        <Text style={s.body}>{renderText(task.model)}</Text>
         {task.modelMeaning && <Text style={s.muted}>{task.modelMeaning}</Text>}
-        {(task.response === 'speak' || task.skill === 'speaking') && <Speak text={task.model} language="ja-JP" label="Listen to model reply" />}
-        {task.criteria.map(criterion => <Text key={criterion} style={s.body}>• {criterion}</Text>)}
+        {(task.response === 'speak' || task.skill === 'speaking') && <Speak text={task.model} language={language} label="Listen to model reply" />}
+        {task.criteria.map(criterion => <Text key={criterion} style={s.body}>{criterion}</Text>)}
         <Text style={s.muted}>You judge your reply against the checklist.</Text>
         <View style={s.row}><Button disabled={disabled || (task.response === 'write' && !writing.trim())} onPress={() => submit('self-reviewed')}>Mark self-review complete</Button></View>
       </View>}
@@ -106,8 +113,8 @@ function PracticeTask({ task, disabled, saved, onResult }: Omit<Props, 'tasks' |
   </View>;
 }
 
-function PracticeInput({ value, onChange, onSubmit, label, disabled, multiline = false }: {
-  value: string; onChange: (value: string) => void; onSubmit?: () => void; label: string; disabled?: boolean; multiline?: boolean;
+function PracticeInput({ language, value, onChange, onSubmit, label, disabled, multiline = false }: {
+  language: TargetLanguage; value: string; onChange: (value: string) => void; onSubmit?: () => void; label: string; disabled?: boolean; multiline?: boolean;
 }) {
   const composing = useRef(false);
   const id = useId();
@@ -116,7 +123,7 @@ function PracticeInput({ value, onChange, onSubmit, label, disabled, multiline =
     accessibilityLabel={label} placeholder={label} autoCapitalize="none" autoCorrect={false} multiline={multiline}
     style={[s.body, { borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, padding: 12 }]} />;
   const inputProps = {
-    id, value, disabled, lang: 'ja', autoCapitalize: 'none', spellCheck: false, autoComplete: 'off',
+    id, value, disabled, lang: language, autoCapitalize: 'none', spellCheck: false, autoComplete: 'off',
     onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onChange(event.currentTarget.value),
     onFocus: () => setFocused(true),
     onBlur: () => { composing.current = false; setFocused(false); },

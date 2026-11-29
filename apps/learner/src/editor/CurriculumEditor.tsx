@@ -5,11 +5,13 @@ import { Badge, Button } from '../ui/controls';
 import { BrandHome } from '../ui/BrandHome';
 import { colors, styles as s } from '../ui/theme';
 import { DraftFields } from './DraftFields';
+import { curriculumLanguageName } from './languageFields';
 import { SavedPreview } from './SavedPreview';
 import { useCurriculumDraft } from './useCurriculumDraft';
 
 export function CurriculumEditor({ onExit, onHome }: { onExit: () => void; onHome: () => void }) {
   const [search, setSearch] = useState('');
+  const [languageFilter, setLanguageFilter] = useState<string>();
   const [catalogueOpen, setCatalogueOpen] = useState(false);
   const [reviewFocused, setReviewFocused] = useState(false);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -23,13 +25,15 @@ export function CurriculumEditor({ onExit, onHome }: { onExit: () => void; onHom
     selectLesson, keepEditing, openCatalogue, discardAndNavigate, saveAndNavigate,
   } = useCurriculumDraft(scrollToTop);
   const conflict = problem?.kind === 'conflict';
-  const matchingLessons = useMemo(() => catalogue.filter(lesson => matchesLesson(lesson, search)), [catalogue, search]);
+  const catalogueLanguages = useMemo(() => [...new Set(catalogue.map(lesson => lesson.language))], [catalogue]);
+  const matchingLessons = useMemo(() => catalogue.filter(lesson => (!languageFilter || lesson.language === languageFilter)
+    && matchesLesson(lesson, search)), [catalogue, languageFilter, search]);
 
   return <View style={s.app}>
     <View style={[s.header, width < 600 && { paddingHorizontal: 16 }]}><View style={s.headerInner}><View style={[s.row, { maxWidth: '100%' }]}><BrandHome onPress={() => { if (!busy) onHome(); }} /><Badge>LOCAL EDITOR</Badge></View><Button disabled={busy} onPress={onExit}>← Return to learning</Button></View></View>
     <ScrollView ref={scroll} keyboardShouldPersistTaps="handled"><View style={[s.main, { maxWidth: 1440 }, width < 600 && { padding: 16, paddingTop: 24 }]}>
-      <View style={{ gap: 10 }}><Text style={s.eyebrow}>French curriculum workshop</Text><Text accessibilityRole="header" style={s.title}>Draft. Try. Review.</Text>
-        <Text style={[s.body, { maxWidth: 760 }]}>A quiet workspace for shaping practical French lessons. Save a draft, try its saved revision, then approve publication.</Text>
+      <View style={{ gap: 10 }}><Text style={s.eyebrow}>Curriculum workshop</Text><Text accessibilityRole="header" style={s.title}>Draft. Try. Review.</Text>
+        <Text style={[s.body, { maxWidth: 760 }]}>Save a draft, try its saved revision, then approve publication.</Text>
       </View>
       {!!navigation && <View style={s.notice}><Text style={s.heading}>Keep your unsaved edits?</Text><Text style={s.body}>Save this draft first, discard the form to continue, or keep editing. Reloading latest will not merge your text.</Text><View style={s.row}>
         {navigation.kind === 'select' && <Button primary disabled={busy || loading || conflict} onPress={() => void saveAndNavigate()}>Save draft and switch</Button>}
@@ -50,16 +54,19 @@ export function CurriculumEditor({ onExit, onHome }: { onExit: () => void; onHom
           <TextInput accessibilityLabel="Search curriculum" placeholder="Find a topic or lesson" value={search} onChangeText={setSearch} style={s.input} />
           {!wide && <Button expanded={catalogueOpen || !!search} onPress={() => setCatalogueOpen(value => !value)}>{catalogueOpen ? 'Hide lesson catalogue' : 'Browse lesson catalogue'}</Button>}
           {(wide || catalogueOpen || !!search) && <ScrollView style={{ maxHeight: wide ? 660 : 260 }} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+            {catalogueLanguages.length > 1 && <View style={[s.row, { marginBottom: 12 }]}>
+              <Button compact selected={!languageFilter} onPress={() => setLanguageFilter(undefined)}>All languages</Button>
+              {catalogueLanguages.map(locale => <Button key={locale} compact selected={locale === languageFilter} onPress={() => setLanguageFilter(locale)}>{curriculumLanguageName(locale)}</Button>)}
+            </View>}
             <View style={{ gap: 8 }}>{matchingLessons.map(lesson =>
               <CatalogueLesson key={lesson.id} lesson={lesson} selected={saved?.id === lesson.id} disabled={busy || saved?.id === lesson.id}
                 onPress={() => selectLesson(lesson)} />)}</View>
           </ScrollView>
           }
           {!matchingLessons.length && <Text style={s.muted}>No matching lessons.</Text>}
-          <Text style={s.muted}>French · Local curriculum</Text>
         </View>}
         {knownLesson && saved && draft && (!requestedId || requestedId === saved.id) && <View style={{ flex: wide ? 1 : undefined, width: wide ? undefined : '100%', minWidth: 0, gap: 22 }}>
-          <View style={[s.card, { gap: 18, padding: width < 600 ? 18 : 24 }]}><View style={s.row}><Badge>{saved.status} · revision {saved.revision}</Badge><Badge>{dirty ? 'Unsaved changes' : 'Form matches saved revision'}</Badge></View><Text style={s.heading}>{saved.title}</Text>
+          <View style={[s.card, { gap: 18, padding: width < 600 ? 18 : 24 }]}><View style={s.row}><Badge>{curriculumLanguageName(saved.language)} · {saved.status} · revision {saved.revision}</Badge><Badge>{dirty ? 'Unsaved changes' : 'Form matches saved revision'}</Badge></View><Text style={s.heading}>{saved.title}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{[
               ['01', 'Edit draft', !previewOpen], ['02', 'Try saved revision', previewOpen], ['03', 'Review & publish', reviewed],
             ].map(([number, title, active]) => <View key={String(number)} style={{ flexGrow: 1, flexBasis: 150, padding: 14, borderRadius: 12, backgroundColor: active ? colors.green : colors.paper, gap: 6 }}><Text style={s.eyebrow}>{number}</Text><Text style={s.body}>{title}</Text></View>)}</View>
@@ -71,7 +78,7 @@ export function CurriculumEditor({ onExit, onHome }: { onExit: () => void; onHom
           </View>
           {!!previewRevision && !previewOpen && <View style={s.notice}><Text accessibilityLiveRegion="polite" style={s.body}>That saved draft revision is unavailable. The current draft is shown below.</Text></View>}
           {previewOpen ? <SavedPreview key={`${saved.id}.${saved.revision}.${visit}`} lesson={receipt?.lesson ?? saved} onClose={closePreview} /> : <DraftFields draft={draft} onChange={change} disabled={busy} durationText={durationText} onDurationChange={changeDuration} />}
-          <View style={[s.card, { borderTopWidth: 4, borderTopColor: colors.yellow }]}><Text style={s.eyebrow}>03 · Explicit publication</Text><Text accessibilityRole="header" style={s.heading}>Publication review</Text><Text style={s.body}>Check the French and English for naturalness and accuracy, the accepted exercise answers, picture meaning, level, and media rights. Device speech is synthetic and has not been reviewed.</Text>
+          <View style={[s.card, { borderTopWidth: 4, borderTopColor: colors.yellow }]}><Text style={s.eyebrow}>03 · Explicit publication</Text><Text accessibilityRole="header" style={s.heading}>Publication review</Text><Text style={s.body}>Check the {curriculumLanguageName(saved.language)} and {curriculumLanguageName(saved.explanationLanguage)} for naturalness and accuracy, the accepted exercise answers, picture meaning, level, and media rights.</Text>
             <Text style={s.muted}>{saved.provenance.rights}</Text><Text style={s.muted}>{receipt ? `Preview receipt: revision ${receipt.lesson.revision}. Valid for up to 15 minutes.` : 'Save and preview the current draft to enable review and publication.'}</Text>
             <Pressable accessibilityRole="checkbox" aria-checked={reviewed} aria-disabled={busy || !receipt || dirty} accessibilityState={{ checked: reviewed, disabled: busy || !receipt || dirty }} disabled={busy || !receipt || dirty} onFocus={() => setReviewFocused(true)} onBlur={() => setReviewFocused(false)} onPress={toggleReviewed} style={({ pressed }) => [s.notice, { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: reviewed ? colors.green : colors.sand, borderWidth: 2, borderColor: reviewFocused ? '#246944' : 'transparent', opacity: pressed ? 0.7 : 1 }]}>
               <Text style={s.heading}>{reviewed ? '☑' : '☐'}</Text><Text style={[s.body, { flex: 1 }]}>I have reviewed this saved revision for language, answers, suitability, and rights, and approve its local publication.</Text>
@@ -94,6 +101,6 @@ function CatalogueLesson({ lesson, selected, disabled, onPress }: { lesson: Less
       borderWidth: 1, borderColor: selected ? colors.ink : colors.line, backgroundColor: selected ? colors.green : colors.card,
       opacity: pressed ? 0.75 : 1, ...(focused ? { outlineColor: colors.ink, outlineWidth: 3, outlineStyle: 'solid', outlineOffset: 2 } : {}) })}>
     <Text style={s.eyebrow}>{lesson.topic}</Text><Text style={s.body}>{lesson.subtitle}</Text>
-    <Text style={s.muted}>{lesson.level === 'foundation' ? 'Foundations' : lesson.level} · {lesson.status} · r{lesson.revision}</Text>
+    <Text style={s.muted}>{curriculumLanguageName(lesson.language)} · {lesson.level === 'foundation' ? 'Foundations' : lesson.level} · {lesson.status} · r{lesson.revision}</Text>
   </Pressable>;
 }

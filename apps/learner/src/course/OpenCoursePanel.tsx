@@ -1,24 +1,22 @@
 import { useEffect, useId, useMemo } from 'react';
 import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { frenchCourseLessonsByDay, getFrenchTopicPractice, getJapaneseDailyGuide } from '@smartlingo/content';
-import { courseDayProgress, courseLessonStageForBlock, courseLessonStageId, coursePracticeProgress,
-  type CourseDay, type CourseEvent, type JapanesePracticeResult, type JapanesePracticeTask, type LearningEvent, type Lesson, type OpenCourse } from '@smartlingo/domain';
+import { buildCourseStudy } from '@smartlingo/content';
+import { courseLessonStageForBlock, courseLessonStageId, coursePracticeProgress,
+  type CourseDay, type CourseEvent, type LessonPracticeResult, type LessonPracticeTask, type LearningEvent, type Lesson, type OpenCourse } from '@smartlingo/domain';
 import { useNavigation, useVisitState } from '../app/WebNavigation';
 import { routeHref, type AppRoute, type LessonStage } from '../app/routes';
 import { tabRoute } from '../app/useLearnerNavigation';
 import { buildCourseListeningQuestion } from '../listening/lessonQuestions';
 import { Button } from '../ui/controls';
 import { getDailyDialoguePhoto } from '../ui/dialoguePhotos';
-import { FrenchTransferPractice } from '../ui/FrenchTransferPractice';
 import { LessonScreen } from '../ui/LessonScreen';
 import { colors, designTokens, styles as s } from '../ui/theme';
 import type { LearningModel } from '../ui/useLearning';
 import { CourseCredits } from './CourseCredits';
-import { buildCourseStudy } from './courseLessonContent';
 import { CourseOutline } from './CourseOutline';
 import { courseResumeStage } from './courseRecommendation';
 import { CourseWriteStatus } from './CourseWriteStatus';
-import { JapaneseDailyGuide } from './JapaneseDailyGuide';
+import { CourseDailyGuide } from './CourseDailyGuide';
 import { RelatedCoursePractice } from './RelatedCoursePractice';
 import { isAndroidApp } from '../platform/runtime';
 import type { CourseLearningModel } from './useCourseLearning';
@@ -46,8 +44,7 @@ export function OpenCoursePanel({ course, route, recommendedDay, learning, model
   const compact = width < designTokens.layout.compactBreakpoint;
   const android = isAndroidApp();
   const compactAndroid = compact && android;
-  const sidebarMinimumHeight = course.language === 'ja-JP' ? 720 : 640;
-  const sidebar = Platform.OS === 'web' && width >= 900 && height >= sidebarMinimumHeight
+  const sidebar = Platform.OS === 'web' && width >= 900 && height >= 640
     ? (width >= designTokens.layout.fullNavBreakpoint ? 'wide' : 'medium') : undefined;
   const { backTo, navigate, read } = useNavigation();
   const learn = tabRoute('Learn', course.language);
@@ -60,15 +57,13 @@ export function OpenCoursePanel({ course, route, recommendedDay, learning, model
 
   const requestedDay = course.days.find(item => item.id === route.dayId);
   const day = requestedDay ?? recommendedDay;
-  const progress = useMemo(() => courseDayProgress(course, day, learning.events), [course, day, learning.events]);
-  const { lesson, grammarNote } = useMemo(() => buildCourseStudy(course, day), [course, day]);
-  const guide = course.language === 'ja-JP' ? getJapaneseDailyGuide(day.id) : undefined;
-  const completedPracticeIds = useMemo(() => lesson.japanesePractice
-    ? [...coursePracticeProgress(course, day, lesson.japanesePractice.tasks, learning.events).completedIds]
-    : [], [course, day, lesson, learning.events]);
-  const authored = frenchCourseLessonsByDay.get(day.id);
-  const transfer = authored && getFrenchTopicPractice(authored);
-  const listeningQuestion = useMemo(() => buildCourseListeningQuestion(day, course.language), [day, course.language]);
+  const progress = useMemo(() => learning.progressIndex.progress(course, day), [course, day, learning.progressIndex]);
+  const study = useMemo(() => buildCourseStudy(course, day), [course, day]);
+  const { lesson, grammarNote, guide, practice, checkpointIds, relatedLessonIds } = study;
+  const completedPracticeIds = useMemo(() => practice
+    ? [...coursePracticeProgress(course, day, practice.tasks, learning.progressIndex.forDay(course, day)).completedIds]
+    : [], [course, day, practice, learning.progressIndex]);
+  const listeningQuestion = useMemo(() => buildCourseListeningQuestion(course, day, study), [course, day, study]);
   const invalidDay = !!route.dayId && !requestedDay;
   const requestedStage = !invalidDay ? courseLessonStageForBlock(day, route.sectionId) : undefined;
   const invalidStage = !invalidDay && !!route.sectionId && !requestedStage;
@@ -132,8 +127,8 @@ export function OpenCoursePanel({ course, route, recommendedDay, learning, model
     learning.save([{ ...learning.eventFields(course, day, activity), kind: 'choice', choiceId: outcome, result: outcome, supported: hints > 0 }], after);
   }
 
-  function recordPractice(task: JapanesePracticeTask, result: JapanesePracticeResult, supported: boolean) {
-    if (disabled || browseOnly || !lesson.japanesePractice?.tasks.some(authoredTask => authoredTask.id === task.id)) return;
+  function recordPractice(task: LessonPracticeTask, result: LessonPracticeResult, supported: boolean) {
+    if (disabled || browseOnly || !practice?.tasks.some(authoredTask => authoredTask.id === task.id)) return;
     learning.save([{ ...learning.eventFields(course, day, 'sentence'), kind: 'practice', taskId: task.id, result, supported }]);
   }
 
@@ -144,16 +139,16 @@ export function OpenCoursePanel({ course, route, recommendedDay, learning, model
     onOpen: () => select(following, 'dialogue'),
   };
   const outline = (sidebar || outlineOpen) && <CourseOutline id={outlineId} sidebar={sidebar} course={course} route={lessonRoute} day={day}
-    events={learning.events} level={level} onLevelChange={setLevel} blocked={disabled}
+    progressIndex={learning.progressIndex} level={level} onLevelChange={setLevel} blocked={disabled}
     progress={learning.loading ? 'loading' : browseOnly ? 'unavailable' : 'available'}
-    onDay={target => select(target, courseResumeStage(target, courseDayProgress(course, target, learning.events)), { fromOutline: true })} />;
+    onDay={target => select(target, courseResumeStage(target, learning.progressIndex.progress(course, target)), { fromOutline: true })} />;
 
   return <View testID="open-course-panel" style={[layout.panel, compact && layout.compactPanel]}>
     <View style={[s.row, layout.header]}>
       {!compactAndroid && <View style={layout.context}>
         <Text accessibilityRole="header" style={[s.heading, { fontSize: 21 }]}>{course.title}</Text>
-        {course.language === 'fr-FR' && <Text style={s.muted}>{sidebar ? 'Draft preview'
-          : `${course.days.length} guided ${course.days.length === 1 ? 'lesson' : 'lessons'} · Draft preview`}</Text>}
+        <Text style={s.muted}>{sidebar ? 'Draft preview'
+          : `${course.days.length} guided ${course.days.length === 1 ? 'lesson' : 'lessons'} · Draft preview`}</Text>
       </View>}
       <View style={[s.row, layout.navigation, compact && layout.compactNavigation]}>
         <Button compact quiet icon="arrow-left" iconOnly={compactAndroid} label={compactAndroid && outlineOpen ? 'Close course outline' : 'Close course'}
@@ -180,23 +175,23 @@ export function OpenCoursePanel({ course, route, recommendedDay, learning, model
       {outline}
       <View style={[layout.reader, sidebar && layout.splitReader]}>
         <LessonScreen key={`${lesson.id}.${lesson.revision}`} lesson={lesson} model={model} onExit={close} grammarNote={grammarNote}
-          extraDialogue={guide && <JapaneseDailyGuide key={day.id} guide={guide} />}
-          extraPractice={transfer && <FrenchTransferPractice lessonId={lesson.id} {...transfer} checks={[transfer.check]} />}
-          timeEstimate={course.language === 'fr-FR' ? `About ${lesson.durationMinutes} min` : undefined} courseSession={{
+          extraDialogue={guide && <CourseDailyGuide key={day.id} guide={guide} />}
+          timeEstimate={`About ${lesson.durationMinutes} min`} courseSession={{
           stage, progress: { wordsStudied: progress.lessonWordsStudied, pictureDone: progress.lessonPictureDone,
             sentenceDone: progress.lessonSentenceDone, completed: progress.completed },
-          practiceCompletedIds: completedPracticeIds, onPracticeResult: recordPractice,
+          practice, practiceCompletedIds: completedPracticeIds, onPracticeResult: recordPractice,
           exitHref: routeHref(learn), disabled, browseOnly, nextLesson, listeningQuestion, dialoguePhoto: getDailyDialoguePhoto(day.id),
           stageHref: targetStage => routeHref({ ...lessonRoute, dayId: day.id, sectionId: courseLessonStageId(targetStage) }),
           changeStage: (targetStage, snapshot) => select(day, targetStage, { snapshot }),
           studyDialogue: snapshot => select(day, 'vocabulary', { snapshot, studiedStage: 'dialogue' }),
           studyWords: snapshot => select(day, 'grammar', { snapshot, studiedStage: 'vocabulary' }), record,
         }} />
-        {guide && stage === 'sentence' && <View testID="daily-checkpoint-status" style={[s.notice, { gap: 6 }]}>
+        {!!checkpointIds?.length && stage === 'sentence' && <View testID="daily-checkpoint-status" style={[s.notice, { gap: 6 }]}>
           <Text accessibilityRole="header" style={s.heading}>Checkpoint progress</Text>
-          <Text accessibilityLiveRegion="polite" style={s.body}>{completedPracticeIds.length} of {lesson.japanesePractice?.tasks.length ?? 0} practice activities saved · {guide.checkpoint.filter(task => completedPracticeIds.includes(task.id)).length} of {guide.checkpoint.length} checkpoint activities saved</Text>
+          <Text accessibilityLiveRegion="polite" style={s.body}>{completedPracticeIds.length} of {practice?.tasks.length ?? 0} practice activities saved · {checkpointIds.filter(id => completedPracticeIds.includes(id)).length} of {checkpointIds.length} checkpoint activities saved</Text>
         </View>}
-        {android && stage === 'sentence' && <RelatedCoursePractice section={{ ...lessonRoute, dayId: day.id, sectionId }} lessons={lessons} disabled={disabled} />}
+        {android && stage === 'sentence' && relatedLessonIds && <RelatedCoursePractice
+          section={{ ...lessonRoute, dayId: day.id, sectionId }} lessonIds={relatedLessonIds} lessons={lessons} disabled={disabled} />}
         <CourseCredits course={course} />
       </View>
     </View>

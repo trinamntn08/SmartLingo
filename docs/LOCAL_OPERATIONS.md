@@ -20,7 +20,7 @@ Open **Learn → Listening & videos**, or use Today's **Listening & videos** sho
 
 Browser Back and Forward move between visited screens and activity steps, including listening sentences. The player also offers **Previous sentence**. You can copy a lesson URL such as `/lesson/fr/fr.essentials.repair/dialogue` or refresh a step to stay there. Answers for temporary practice return during traversal in the same tab. Saved course and lesson progress comes from browser storage. For offline links, update your saved app copy in **Profile → Offline & backups** while online.
 
-Open **Learn → Speaking**, or Today's **Speaking practice** shortcut. Choose a lesson and role, listen to the partner and say your response aloud. English meanings remain visible; Show model reply and Japanese readings offer support. Repeat this role or choose the other side. Guided practice needs no microphone and stores no recordings or oral score. Expand **Optional AI conversation** below guided speaking to use French AI practice. Its explicit sending/transcription controls remain separate. Closing this panel or leaving Speaking clears that temporary conversation and local recording.
+Open **Learn → Speaking**, or Today's **Speaking practice** shortcut. Choose a lesson and role, listen to the partner and say your response aloud. English meanings remain visible; Show model reply and Japanese readings offer support. Repeat this role or choose the other side. Guided practice needs no microphone and stores no recordings or oral score. Expand **Optional AI conversation** below guided speaking to practise a French or Japanese conversation. Its explicit sending/transcription controls remain separate. Closing this panel or leaving Speaking clears that temporary conversation and local recording.
 
 ## Your dashboard and learning report
 
@@ -153,13 +153,15 @@ npm run dev:api
 
 The configured file must already exist and pass validation. Relative paths resolve from this repository root even when npm starts the API workspace. Normal startup seed preservation still applies; actual publications and owner edits remain intact. Keep the original database and snapshot separately. After stopping that API, `Remove-Item Env:SMARTLINGO_DATABASE_PATH` returns later starts to the default database. No real `.env` file is loaded automatically. Use `npm run backup:curriculum -- --help` or the restore equivalent for command help.
 
-## Optional AI French practice
+<a id="optional-ai-french-practice"></a>
 
-Video/audio resources are now directly in **Learn > Listening & videos**, with French and Japanese libraries described above. Changing learning sections clears any temporary French conversation and recording.
+## Optional AI conversation
 
-In **Learn > Speaking**, expand **Optional AI conversation** below guided speaking. Choose a lesson context and start a temporary conversation. Send a message to receive French, its English translation, gentle feedback and an optional phrase to save in your notebook. English help is available with a message. Speaker buttons use your French audio settings.
+Video/audio resources are now directly in **Learn > Listening & videos**, with French and Japanese libraries described above. Changing learning sections clears any temporary conversation and recording.
 
-For microphone input, also configure `OPENAI_TRANSCRIPTION_MODEL` on the server. Record French captures up to thirty seconds locally. Stop recording releases the microphone; **Transcribe recording** explicitly sends the clip to OpenAI and may use API credits. Review/edit the resulting text before a separate **Send message** action. Discard, Stop conversation and leaving Speaking clear temporary clips. Recording requires a supported browser and microphone permission; typing remains available if permission is denied. Clips are limited to two MiB; SmartLingo does not write them to disk or include them in backups. Provider processing/retention is separate from local temporary storage.
+In **Learn > Speaking**, expand **Optional AI conversation** below guided speaking. Choose a lesson context and start a temporary conversation. Send a message to receive a reply in your target language, its English translation, gentle feedback and an optional phrase to save in your notebook. English help is available with a message. Speaker buttons replay this temporary text using device speech.
+
+For microphone input, also configure `OPENAI_TRANSCRIPTION_MODEL` on the server. The record action captures up to thirty seconds locally. Stop recording releases the microphone; **Transcribe recording** explicitly sends the clip to OpenAI and may use API credits. Review/edit the resulting text before a separate **Send message** action. Discard, Stop conversation and leaving Speaking clear temporary clips. Recording requires a supported browser and microphone permission; typing remains available if permission is denied. Clips are limited to two MiB; SmartLingo does not write them to disk or include them in backups. Provider processing/retention is separate from local temporary storage.
 
 The local API needs `OPENAI_API_KEY` and `OPENAI_TEXT_MODEL` in its process environment. Choose a model your API account supports with the Responses API and Structured Outputs, then start `npm run dev:api`. The app never asks for or stores the key. No real `.env` file is loaded automatically; `.env.example` documents configuration. Restarting an already running API is required to load new environment settings.
 

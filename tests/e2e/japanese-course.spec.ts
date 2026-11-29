@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { courseOutlineUnits, japaneseCourse, openCoursePilot } from '@smartlingo/content';
 import type { CourseEvent, NotebookEntry } from '@smartlingo/domain';
-import { buildCourseLesson, buildCourseStudy } from '../../apps/learner/src/course/courseLessonContent';
+import { buildCourseLesson, buildCourseStudy } from '@smartlingo/content';
 import { expectGrammarNote, buildAcceptedSentence, guidedLessonButton, openCourseOutline, openTodayStudyOptions, studyKeyPhrasesAndOpenMatch } from './learner-journeys';
 
 const panel = (page: Page) => page.getByTestId('open-course-panel');
@@ -42,7 +42,6 @@ test('Japanese readings, B1 browsing, notebook capture and exact resume stay sep
   await page.getByRole('button', { name: 'Learn Japanese', exact: true }).click();
   await page.getByRole('button', { name: 'Learn', exact: true }).click();
   await expect(button(page, 'Open course')).toBeVisible();
-  await expect(panel(page).getByText(/Draft preview/u)).toHaveCount(0);
   await page.getByRole('button', { name: 'Today', exact: true }).click();
   await (await todayCourse(page)).focus();
   await page.keyboard.press('Enter');
@@ -56,8 +55,8 @@ test('Japanese readings, B1 browsing, notebook capture and exact resume stay sep
   const outline = panel(page).getByRole('navigation', { name: 'Course outline' });
   const days = outline.getByRole('link', { name: /^Choose lesson / });
   await expect(outline.getByText('3 units · 13 lessons', { exact: true })).toBeVisible();
-  await expect(panel(page).getByText(/Draft preview/u)).toHaveCount(0);
-  await expect(outline.getByRole('heading', { name: 'Lesson levels', exact: true })).toHaveCount(0);
+  await expect(panel(page).getByText(/Draft preview/u)).toBeVisible();
+  await expect(outline.getByRole('heading', { name: 'Lesson levels', exact: true })).toBeVisible();
   await expect(days).toHaveCount(courseOutlineUnits(japaneseCourse)![0]!.dayIds.length);
   await expect(outline.getByRole('button', { name: /^Unit \d:/ })).toHaveCount(3);
   const b1Unit = outline.getByRole('button', { name: /^Unit 3:/u });

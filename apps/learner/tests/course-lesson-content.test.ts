@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { courseOutlineUnits, frenchCourses, frenchCourseLessonsByDay, getJapaneseDailyGuide, getLearnerGrammar,
   japaneseCourse, japaneseLessons, languageCurricula } from '@smartlingo/content';
-import { checkAnswer, courseDayProgressRevision, lessonSchema, targetLanguages, type CourseEvent } from '@smartlingo/domain';
-import { buildCourseLesson, buildCourseStudy } from '../src/course/courseLessonContent';
+import { checkAnswer, courseDayProgressRevision, indexCourseProgress, lessonSchema, targetLanguages, type CourseEvent } from '@smartlingo/domain';
+import { buildCourseLesson, buildCourseStudy } from '@smartlingo/content';
 import { courseRecommendation, latestCourseStudy } from '../src/course/courseRecommendation';
 
 test('every bundled course day has a draft lesson view under its existing progress scope', () => {
@@ -131,8 +131,8 @@ test('supplementary task history does not activate a course or replace the last 
     taskId: getJapaneseDailyGuide(second.id)!.tasks[0].id, result: 'correct', supported: false };
   assert.equal(latestCourseStudy([japaneseCourse], [navigation, practice]), navigation);
   assert.equal(latestCourseStudy([japaneseCourse], [practice]), undefined);
-  assert.equal(courseRecommendation(japaneseCourse, [practice], false).status, 'start');
-  assert.equal(courseRecommendation(japaneseCourse, [navigation, practice], false).day.id, first.id);
+  assert.equal(courseRecommendation(japaneseCourse, indexCourseProgress([practice]), false).status, 'start');
+  assert.equal(courseRecommendation(japaneseCourse, indexCourseProgress([navigation, practice]), false).day.id, first.id);
 });
 
 test('the latest guided course respects exact timestamps within the active catalogue and stable ties', () => {

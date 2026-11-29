@@ -1,7 +1,7 @@
 import { useId, useLayoutEffect, useMemo } from 'react';
 import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { courseOutlineUnits } from '@smartlingo/content';
-import { courseDayProgress, type CourseDay, type CourseEvent, type OpenCourse, type TargetLanguage } from '@smartlingo/domain';
+import { type CourseDay, type CourseProgressIndex, type OpenCourse, type TargetLanguage } from '@smartlingo/domain';
 import { KanaStudyLinks } from '../alphabet/KanaStudyLinks';
 import { routeHref } from '../app/routes';
 import { Button } from '../ui/controls';
@@ -11,7 +11,7 @@ import { colors, designTokens as tokens, styles as s } from '../ui/theme';
 interface GuidedCourseCatalogueProps {
   language: TargetLanguage;
   courses: readonly OpenCourse[];
-  events: readonly CourseEvent[];
+  progressIndex: CourseProgressIndex;
   loading: boolean;
   progressAvailable: boolean;
   disabled: boolean;
@@ -19,21 +19,14 @@ interface GuidedCourseCatalogueProps {
   onClose: () => void;
 }
 
-export function GuidedCourseCatalogue({ language, courses, events, loading, progressAvailable, disabled, onOpenDay, onClose }: GuidedCourseCatalogueProps) {
+export function GuidedCourseCatalogue({ language, courses, progressIndex, loading, progressAvailable, disabled, onOpenDay, onClose }: GuidedCourseCatalogueProps) {
   const headingId = useId();
   const compact = useWindowDimensions().width < tokens.layout.compactBreakpoint;
   const completedByCourse = useMemo(() => {
     if (loading || !progressAvailable) return undefined;
-    const eventsByDay = new Map<string, CourseEvent[]>();
-    for (const event of events) {
-      const dayEvents = eventsByDay.get(event.dayId);
-      if (dayEvents) dayEvents.push(event);
-      else eventsByDay.set(event.dayId, [event]);
-    }
     return new Map(courses.map(course => [course.id, new Set(course.days
-      .filter(day => courseDayProgress(course, day, eventsByDay.get(day.id) ?? []).completed)
-      .map(day => day.id))]));
-  }, [courses, events, loading, progressAvailable]);
+      .filter(day => progressIndex.progress(course, day).completed).map(day => day.id))]));
+  }, [courses, progressIndex, loading, progressAvailable]);
 
   useLayoutEffect(() => {
     if (Platform.OS !== 'web') return;

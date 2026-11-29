@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import type { CatalogueLevel, Lesson, TargetLanguage } from '@smartlingo/domain';
+import { asTargetLanguage, type CatalogueLevel, type Lesson, type TargetLanguage } from '@smartlingo/domain';
 import type { LearnerTab } from '../dashboard/LearnerNavigation';
 import type { LearnMode } from '../learn/LearningHub';
 import { findKanaTopic } from '../alphabet/kanaTopics';
@@ -79,7 +79,7 @@ export function useLearnerNavigation({ preferred, active, blocked, onChooseLangu
     selectLearnMode: (mode: LearnMode) => { if (language) navigate(learnRoute(mode, language, topicKey ?? (selectedTopic ? topicRouteKey(selectedTopic) : undefined))); },
     openLearnMode: (mode: LearnMode) => { if (language) navigate(learnRoute(mode, language)); },
     openLesson: (next: Lesson, stage?: LessonStage) => navigate({
-      kind: 'lesson', language: next.language === 'ja-JP' ? 'ja-JP' : 'fr-FR', lessonId: next.id, stage,
+      kind: 'lesson', language: asTargetLanguage(next.language), lessonId: next.id, stage,
     }),
     exitLesson, chooseLanguage,
     changeLanguage: () => navigate({ kind: 'languages' }),

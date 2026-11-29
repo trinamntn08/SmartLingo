@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { compareStudyInstants, courseDayProgressRevision, courseLessonStageId, studyInstantMilliseconds,
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { compareStudyInstants, courseDayProgressRevision, courseLessonStageId, indexCourseProgress, studyInstantMilliseconds,
   type CourseDay, type CourseEvent, type CourseLessonStage, type LearningRepository, type OpenCourse } from '@smartlingo/domain';
 import { openLearningRepository } from '../persistence';
 
@@ -10,6 +10,8 @@ const ordered = (events: CourseEvent[]) => [...events].sort((left, right) => com
 /** Course activity has its own lifecycle and never writes legacy lesson events. */
 export function useCourseLearning() {
   const [events, setEvents] = useState<CourseEvent[]>([]);
+  const progressIndex = useMemo(() => indexCourseProgress(events), [events]);
+  const latestEventTime = events.length ? studyInstantMilliseconds(events[events.length - 1].occurredAt) : 0;
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [loadError, setLoadError] = useState('');
@@ -82,13 +84,12 @@ export function useCourseLearning() {
     pending.current = { events: batch, after }; void execute();
   }
   function eventFields(course: OpenCourse, day: CourseDay, stage: CourseLessonStage) {
-    const latest = events.reduce((time, event) => Math.max(time, studyInstantMilliseconds(event.occurredAt)), 0);
-    clock.current = Math.max(Date.now(), clock.current + 1, latest + 1);
+    clock.current = Math.max(Date.now(), clock.current + 1, latestEventTime + 1);
     return { id: crypto.randomUUID(), courseId: course.id, courseRevision: courseDayProgressRevision(course, day),
       dayId: day.id, blockId: courseLessonStageId(stage), occurredAt: new Date(clock.current).toISOString() };
   }
   function discard() { if (!locked.current) { pending.current = null; setSaveError(''); } }
-  return { events, loading, busy, loadError, saveError, load, save, eventFields, retry: () => void execute(), discard,
+  return { events, progressIndex, loading, busy, loadError, saveError, load, save, eventFields, retry: () => void execute(), discard,
     blocked: loading || busy || !!loadError || !!saveError };
 }
 

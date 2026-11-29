@@ -66,7 +66,8 @@ export class SqliteLessonRepository implements LessonRepository {
     const command = draftSaveSchema.safeParse(input);
     if (!command.success || command.data.lesson.id !== id) throw new EditorError(400, 'Invalid draft');
     return this.transaction(() => {
-      this.requireRevision(id, command.data.expectedRevision);
+      const previous = this.requireRevision(id, command.data.expectedRevision);
+      if (command.data.lesson.language !== previous.language) throw new EditorError(400, 'A lesson cannot change target language');
       const lesson = lessonSchema.parse({ ...command.data.lesson, revision: command.data.expectedRevision + 1 });
       this.insertLesson(lesson);
       return lesson;

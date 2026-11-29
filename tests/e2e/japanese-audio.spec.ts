@@ -2,7 +2,10 @@ import { openKeyPhrases, openTopic, openProfileSection } from './learner-journey
 import { expect, test } from '@playwright/test';
 import { japaneseLessons } from '@smartlingo/content';
 
-test.use({ storageState: { cookies: [], origins: [{ origin: 'http://localhost:8081', localStorage: [{ name: 'smartlingo.target-language.v1', value: 'ja-JP' }] }] } });
+test.use({ storageState: async ({ baseURL }, use) => {
+  await use({ cookies: [], origins: [{ origin: new URL(baseURL!).origin,
+    localStorage: [{ name: 'smartlingo.target-language.v1', value: 'ja-JP' }] }] });
+} });
 
 function wav() {
   const bytes = Buffer.alloc(48);

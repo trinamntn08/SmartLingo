@@ -161,7 +161,7 @@ export function useCurriculumDraft(scrollToTop: () => void) {
     }
     const parsed = lessonSchema.safeParse({ ...draft, durationMinutes });
     if (!parsed.success) {
-      showValidation('Required fields need text; word notes may be empty. Meanings allow up to 500 characters, French examples up to 1,000, and other editable fields up to 2,000. Check the form before saving.');
+      showValidation('Required fields need text. Word notes and optional readings may be empty. Check each field’s length and try again.');
       return false;
     }
     startWrite();

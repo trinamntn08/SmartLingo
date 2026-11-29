@@ -42,7 +42,7 @@ export function ProfileScreen({ catalogue, onOpenEditor, language, model, onChan
       {!android && <OfflinePanel />}
       <BackupPanel />
     </Disclosure>
-    {!android && language === 'fr-FR' && <Disclosure title="Curriculum tools" compact icon="book">
+    {!android && <Disclosure title="Curriculum tools" compact icon="book">
       <Button onPress={onOpenEditor}>Open curriculum editor</Button>
       <Button disabled={catalogue.busy} onPress={() => void catalogue.refreshPublished()}>{catalogue.busy ? 'Loading published lessons…' : 'Load published lessons'}</Button>
       {!!catalogue.error && <Text accessibilityRole="alert" style={s.body}>{catalogue.error}</Text>}

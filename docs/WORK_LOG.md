@@ -2,6 +2,17 @@
 
 Track every work request here, including status checks, reviews and documentation tasks. Follow [the session workflow](SESSION_WORKFLOW.md#repository-check-and-synchronization-first) before reporting status or editing. Keep one dated entry per task, update it as work progresses, and preserve previous entries. Full implementation evidence belongs in linked plans, decisions and Git history; [the checkpoint](SESSION_CHECKPOINT.md) owns the latest recovery action.
 
+## 2026-11-29 Shared course system
+
+At 07:55 UTC all 84 live GitHub branch heads matched the fetched inventory. The original clean checkout `2249086` was three commits behind `origin/chore/cloud-workflow` at `b56c7c1`. The new worktree `/workspace/SmartLingo-shared-course` starts at `fa4b7af60fbba91b6bb6a3d4c0a574691675a3b4`, the live `build/android-latest-0.2.10` head. It contains the shared interface `ada219f` and Android/integration fixes through `cb383a9`. `origin/main` at `018f8ca` carries a different app lineage. The `chore/modular-refactor` changes were ported into the bilingual integration at `22a6849`. The standalone hosted implementation targets earlier app code. See [the plan](plans/0063-shared-course-system.md).
+
+The review followed both learner paths through Today, Learn, course URLs, lesson exercises, listening, saved progress, report, topic editing, conversation, Android and web offline. Work is complete on `refactor/shared-course-system`. Two API-builder scopes used the session model. A separate read-only review used GPT-6.1 Sol at medium effort and found no actionable defect in the inspected persistence, routing or provider boundaries. The primary integrated the shared contracts and UI and ran the combined checks. Account usage is unavailable in this session and automatic resumption is unconfigured.
+
+
+All 84 fetched branch heads still matched the live inventory before checkpointing. Source comparison matched all 30 prior guided lesson projections and grammar notes and 214 topic lesson payloads. With 600 synthetic events across 30 guided lessons, median recommendation and progress projection fell from 22.66 ms to 0.85 ms across 15 measured runs. The production export is 814 files and 21,508,414 bytes. Report no longer reads the history stores before opening.
+
+Repository and TypeScript checks and all 34 tooling and 326 application cases passed. Chromium passed 226 with two intentional skips. Cold-offline passed 18 at each viewport using separate fixture servers for the narrow run. The redundant narrow cases in the combined run were stopped after the independent narrow suite passed. All ten Android bridge contracts passed in Chromium. Live providers and physical devices remain unverified. [Checkpoint](SESSION_CHECKPOINT.md)
+
 ## 2026-11-27 Android preview with the shared course interface
 
 The owner requested a downloadable APK containing the course refactor. All 77 fetched and live origin branch heads matched. The clean course worktree at `ada219f15fae69b4d73170b8501688b7e62f6fe4` matches `origin/feat/shared-course-interface`. The `build/android-0.2.7` branch starts from that commit and increases the Android preview from version code 8 to 9. The previous APK is on `downloads/android-0.2.6`.

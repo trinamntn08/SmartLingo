@@ -1,7 +1,7 @@
 import { buildAcceptedSentence, guidedLessonButton } from './learner-journeys';
 import { expect, test, type Page } from '@playwright/test';
 import { openCoursePilot } from '@smartlingo/content';
-import { buildCourseLesson } from '../../apps/learner/src/course/courseLessonContent';
+import { buildCourseLesson } from '@smartlingo/content';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const panel = (page: Page) => page.getByTestId('open-course-panel');

@@ -66,7 +66,7 @@ test('a fresh offline download starts greetings and saves study, practice and no
   await expect(cold.getByText('Lesson complete', { exact: true })).toBeVisible();
   await cold.reload();
   await expect(cold.getByText('Lesson complete', { exact: true })).toBeVisible();
-  const transfer = cold.getByTestId('french-transfer-practice');
+  const transfer = cold.getByTestId(`${opening.id}.transfer`);
   const task = getFrenchTopicPractice(opening)!;
   await expect(transfer.getByText(task.prompt, { exact: true })).toBeVisible();
   await button(cold, 'Show example reply').click();

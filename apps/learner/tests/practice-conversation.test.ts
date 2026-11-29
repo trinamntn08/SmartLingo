@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { PracticeTurnRequest, PracticeTurnResponse } from '@smartlingo/domain';
+import type { PracticeTurnRequest } from '@smartlingo/domain';
 import { Conversation, type ConversationState } from '../src/practice/conversation';
-import { PracticeApiError, type PracticeApi } from '../src/practice/api';
+import { PracticeApiError, type ConversationTurn, type PracticeApi } from '../src/practice/api';
 
 const sessionId = 'e7bac4ad-0440-4dac-bfc8-02d9c2820401';
 const requestId = 'e7bac4ad-0440-4dac-bfc8-02d9c2820402';
 const usage = { usedToday: 1, dailyLimit: 40, inputTokens: 12, outputTokens: 20 };
-const result: PracticeTurnResponse = { requestId, reply: { french: 'Bonjour !', english: 'Hello!', feedback: '', phrase: null }, usedTurns: 1, maxTurns: 8, usage };
+const result: ConversationTurn = { requestId, reply: { target: 'Bonjour !', english: 'Hello!', feedback: '', phrase: null }, usedTurns: 1, maxTurns: 8, usage };
 function fake(overrides: Partial<PracticeApi> = {}): PracticeApi {
   return { status: async () => ({ available: true, transcriptionAvailable: false, maxTurns: 8, usage }),
     start: async () => ({ sessionId, maxTurns: 8, expiresAt: '2026-11-15T12:00:00Z' }),
@@ -35,7 +35,7 @@ test('status and starting do not send a turn; failed explicit retries retain ide
 });
 
 test('synchronous guard prevents two sends and stop clears memory while ignoring a late result', async () => {
-  let resolve!: (value: PracticeTurnResponse) => void;
+  let resolve!: (value: ConversationTurn) => void;
   let count = 0;
   let aborted = false;
   let stopped = '';

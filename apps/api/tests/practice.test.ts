@@ -9,6 +9,7 @@ import { createOpenAIPracticeProvider, readPracticeOptions } from '../src/practi
 const context = { topic: 'Bakery', role: 'Customer', level: 'A1' as const };
 const reply = { french: 'Bonjour !', english: 'Hello!', feedback: 'Good start.', phrase: { target: 'Bonjour', meaning: 'Hello' } };
 const result = { reply, inputTokens: 12, outputTokens: 8 };
+const japaneseReply = { target: 'いらっしゃいませ。', english: 'Welcome!', feedback: '', phrase: null };
 const headers = { origin: 'http://localhost:8081', 'x-smartlingo-practice': '1', 'content-type': 'application/json' };
 function request(sessionId: string) { return { sessionId, requestId: randomUUID(), text: 'Bonjour', englishHelp: false }; }
 
@@ -61,6 +62,31 @@ test('replay never spends again, changed request conflicts and daily allowance r
   assert.equal(service.status().usage.usedToday, 0);
   await assert.rejects(service.turn(turn), /expired/);
   service.close();
+});
+
+test('a Japanese session uses the same endpoints, sends only explicit attempts and replays its reply', async () => {
+  const japaneseContext = { topic: 'Shopping', role: 'Customer', level: 'B1', language: 'ja-JP' };
+  let calls = 0;
+  const app = createApp(new SqliteLessonRepository(':memory:'), { practice: { provider: { async respond(input) {
+    calls++;
+    assert.deepEqual(input.context, japaneseContext);
+    assert.equal(input.text, 'こんにちは');
+    return { ...result, reply: japaneseReply };
+  } } } });
+  try {
+    const post = (url: string, payload: object) => app.inject({ method: 'POST', url, headers, payload });
+    const bad = await post('/ai/practice/sessions', { context: { ...japaneseContext, language: 'xx-XX' } });
+    assert.equal(bad.statusCode, 400);
+    const session = await post('/ai/practice/sessions', { context: japaneseContext });
+    assert.equal(session.statusCode, 200);
+    assert.equal(calls, 0);
+    const turn = { ...request(session.json().sessionId), text: 'こんにちは' };
+    const response = await post('/ai/practice/turns', turn);
+    assert.equal(response.statusCode, 200);
+    assert.deepEqual(response.json().reply, japaneseReply);
+    assert.deepEqual((await post('/ai/practice/turns', turn)).json(), response.json());
+    assert.equal(calls, 1);
+  } finally { await app.close(); }
 });
 
 test('session memory expires, caps concurrent sessions and caps successful turns', async () => {
@@ -159,6 +185,8 @@ test('invalid provider replies and errors are sanitized, bounded, and cannot ret
 
 test('OpenAI wire request keeps credentials in headers, disables storage, supplies no tools and parses structured output', async () => {
   let body: Record<string, unknown> = {};
+  const { french, ...details } = reply;
+  const targetReply = { target: french, ...details };
   const provider = createOpenAIPracticeProvider('private-test-key', 'configured-model', async (url, init) => {
     assert.equal(url, 'https://api.openai.com/v1/responses');
     assert.equal((init?.headers as Record<string, string>).Authorization, 'Bearer private-test-key');
@@ -167,10 +195,17 @@ test('OpenAI wire request keeps credentials in headers, disables storage, suppli
     assert.equal(body.model, 'configured-model');
     assert.equal(body.tools, undefined);
     assert.equal(JSON.stringify(body).includes('private-test-key'), false);
-    return new Response(JSON.stringify({ status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify(reply) }] }], usage: { input_tokens: 12, output_tokens: 8 } }));
+    const structuredReply = String(body.instructions).includes('Japanese conversation partner') ? japaneseReply : targetReply;
+    return new Response(JSON.stringify({ status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify(structuredReply) }] }], usage: { input_tokens: 12, output_tokens: 8 } }));
   });
   const input = { context, history: [], text: 'Bonjour', englishHelp: false, signal: new AbortController().signal };
-  assert.deepEqual(await provider.respond(input), result);
+  assert.deepEqual(await provider.respond(input), { ...result, reply: targetReply });
+  assert.match(String(body.instructions), /metropolitan French/);
+  assert.deepEqual(await provider.respond({ ...input, context: { ...context, language: 'ja-JP' } }), { ...result, reply: japaneseReply });
+  assert.match(String(body.instructions), /natural Japanese script/);
+  const service = new PracticeService({ provider });
+  try { assert.deepEqual((await service.turn(request(service.create(context).sessionId))).reply, reply); }
+  finally { service.close(); }
   for (const payload of [
     { status: 'completed', output: [{ type: 'message', content: [{ type: 'refusal' }] }], usage: {} },
     { status: 'incomplete', output: [], usage: {} },

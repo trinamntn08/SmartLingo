@@ -127,7 +127,8 @@ export function uploadUpdate(previousApk, { root = repository, run = execute } =
   });
 
   const metadata = JSON.parse(drive(run, 'metadata lookup', ['lsjson', '--stat', '--hash', destination]));
-  if (metadata?.IsDir !== false || metadata.Name !== filename || metadata.Size !== bytes || metadata.Hashes?.MD5 !== md5 ||
+  const remoteMd5 = metadata?.Hashes?.md5 ?? metadata?.Hashes?.MD5;
+  if (metadata?.IsDir !== false || metadata.Name !== filename || metadata.Size !== bytes || remoteMd5 !== md5 ||
       !/^[a-z0-9_-]+$/i.test(metadata.ID ?? '')) {
     throw new Error('The Drive file ID could not be verified for the uploaded APK.');
   }

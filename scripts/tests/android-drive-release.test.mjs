@@ -79,7 +79,7 @@ test('previous APK is written only after digest verification and cannot be overw
   assert.throws(() => fetchPreviousApk(previousFilename, digest(previousBytes), previous, downloadPrevious), { code: 'EEXIST' });
 });
 
-function releaseRun({ receipt, readBack = candidateBytes, md5 = digest(candidateBytes, 'md5'), dirty = '', uploadError }) {
+function releaseRun({ receipt, readBack = candidateBytes, md5 = digest(candidateBytes, 'md5'), md5Field = 'MD5', dirty = '', uploadError }) {
   const filename = `SmartLingo-${receipt.versionName}-${commit.slice(0, 12)}-${receipt.sha256.slice(0, 12)}.apk`;
   const remote = `smartlingo_drive:${filename}`;
   const calls = [];
@@ -105,18 +105,20 @@ function releaseRun({ receipt, readBack = candidateBytes, md5 = digest(candidate
       return null;
     }
     assert.deepEqual(actual, ['lsjson', '--stat', '--hash', remote]);
-    return JSON.stringify({ ID: 'verified-file_ID', IsDir: false, Name: filename, Size: candidateBytes.length, Hashes: { MD5: md5 } });
+    return JSON.stringify({ ID: 'verified-file_ID', IsDir: false, Name: filename, Size: candidateBytes.length, Hashes: { [md5Field]: md5 } });
   }
   return { filename, run, calls };
 }
 
 test('release link is returned only after immutable upload, byte verification and matching metadata', t => {
   const data = fixture(t);
-  const { filename, run, calls } = releaseRun(data);
-  assert.deepEqual(uploadUpdate(data.previous, { root: data.root, run }), {
-    filename, link: 'https://drive.google.com/file/d/verified-file_ID/view', receipt: data.receipt,
-  });
-  assert.deepEqual(calls, ['copy', 'cat', 'lsjson']);
+  for (const md5Field of ['MD5', 'md5']) {
+    const { filename, run, calls } = releaseRun({ ...data, md5Field });
+    assert.deepEqual(uploadUpdate(data.previous, { root: data.root, run }), {
+      filename, link: 'https://drive.google.com/file/d/verified-file_ID/view', receipt: data.receipt,
+    });
+    assert.deepEqual(calls, ['copy', 'cat', 'lsjson']);
+  }
 });
 
 test('stale, dirty, local-debug or incompatible builds cannot reach Drive', t => {
@@ -147,6 +149,7 @@ test('Drive refusal, bad read-back and unexpected metadata never return a file l
     { uploadError: error, output: /upload failed in the dedicated SmartLingo folder \(rclone exit 2\)/, calls: ['copy'] },
     { readBack: Buffer.from('bad APK fixture'), output: /read-back verification/, calls: ['copy', 'cat'] },
     { md5: digest(previousBytes, 'md5'), output: /Drive file ID could not be verified/, calls: ['copy', 'cat', 'lsjson'] },
+    { md5: digest(previousBytes, 'md5'), md5Field: 'md5', output: /Drive file ID could not be verified/, calls: ['copy', 'cat', 'lsjson'] },
   ];
   for (const failure of cases) {
     const { run, calls } = releaseRun({ ...data, ...failure });

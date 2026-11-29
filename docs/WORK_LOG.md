@@ -2,6 +2,57 @@
 
 Track every work request here, including status checks, reviews and documentation tasks. Follow [the session workflow](SESSION_WORKFLOW.md#repository-check-and-synchronization-first) before reporting status or editing. Keep one dated entry per task, update it as work progresses, and preserve previous entries. Full implementation evidence belongs in linked plans, decisions and Git history; [the checkpoint](SESSION_CHECKPOINT.md) owns the latest recovery action.
 
+## 2026-11-29 Merge completed tasks and clean up local files
+
+- Start. At 14:03 CET, Europe/Paris, all 95 fetched branch heads matched GitHub. Inspected six registered worktrees. The primary checkout and upstream matched b85d12e92b796abb6e01bf69d0d5016d2faddcc8 (0/0), with an existing untracked local file. Started docs/task-closeout from the published worktree consolidation at 5443a87ce62388d66c4a7a62568bf6db2fb675c3, one documentation-only commit ahead of live main c541fb6db13fc7856ab644c1c8873cf10a027b84.
+- Relevant work. Cloud workflow commit b56c7c16176a9c82e38ccab3e70294d58c39fea1 is in main. The consolidation checkpoint supplies the current worktree path and cleanup procedure. The earlier local artifact cleanup at eb0533ce51b3816caf9ccbb80163f07c3b015dee and cleanup prompt at 1c5c5d53e88e9fd06da9f79780c3694183518835 supply evidence for generated-file retention. Their branches also carry separate Android changes. The experimental session helper at 8e368857b2f079293c647a390b56b83d56170644 still uses the older path. Keep these separate source changes outside this documentation delivery.
+- Scope. Make validation, GitHub merge to main, verified task worktree removal and disposal of inactive regenerable task files the documented closeout. Apply it to this documentation task while protecting active and unfinished work. Next revise the current instructions and validate the combined documentation change.
+
+- Documentation. Updated the current workflow, AGENTS, contributor guide, Cloud handoff and decision records. Completed tasks now use verified main delivery and remove their clean local worktree after merge. Regenerable task caches, test and simulator files, and build output are cleared after their last use. Pending review evidence, unique artifacts and data retain explicit preservation checks.
+- Validation. Reviewed the combined documentation diff. Repository and TypeScript checks passed, as did all 34 tooling and 326 application tests. The task checkpoint supplies the reviewed source for GitHub delivery. Verify the pull request result on live main, then retire this task checkout and its dependency installation.
+
+## 2026-11-29 Consolidate local SmartLingo worktrees
+
+- Start. At 12:22 CET, Europe/Paris, verified all 94 live GitHub heads against the fetched refs and inspected 24 registered worktrees. The primary checkout matched origin/feat/github-apk-drive at b85d12e92b796abb6e01bf69d0d5016d2faddcc8 (0/0), with its existing untracked file outside this task. Started chore/consolidate-local-worktrees in the new project-local worktree directory at verified origin/main c541fb6db13fc7856ab644c1c8873cf10a027b84 (0/0 against that base).
+- Scope. Move the worktrees and archives into .worktrees/ with their current Git heads, changes, ignored files and local dependencies preserved. Verify both sides of each move before retiring the empty sibling directory. Keep the primary checkout and its export in place.
+- Cloud comparison. The worktree helper at origin/chore/concurrent-sessions 8e368857b2f079293c647a390b56b83d56170644 creates a sibling directory and is outside the main baseline ancestry. It is a separate tooling experiment. Use Git directly with the new project-local convention. The Drive workflow branch is an independent delivery and the detached historical Android build uses origin/build/android-0.2.7 8bbfa9c307abf5d7130b51e26daf9a4f2539bbfb, already in the main baseline ancestry. No product integration or preview handoff is required.
+
+- Windows sibling move. Used Git to move 22 registered checkouts and preserved two local archives with same-volume moves. Verified branch heads, staged index entries, tracked diffs, untracked file hashes, file inventories and 85 junction targets. The three worktrees with local changes kept their exact status and diffs. All 924 Android preservation files also matched their original SHA-256 manifest. Removed the empty sibling directory after verification.
+
+- Cross-volume move. Windows copied the Android 0.2.7 checkout from C: to .worktrees/. Verified 32,425 regular files by SHA-256, the Git pointer and status, and five workspace junctions. Updated the Git registration and retired the verified original. The follow-up cleanup then archived its APKs and receipts and retired the eligible copy on D:.
+
+## 2026-11-29 Retire large recoverable worktrees
+
+- Follow-up. At 12:38 CET, Europe/Paris, the owner asked to verify all worktrees and delete large inactive or published local copies. Matched all 94 live GitHub heads after a full fetch. The primary checkout and its upstream still matched b85d12e92b796abb6e01bf69d0d5016d2faddcc8 (0/0). The cleanup documentation worktree remains based on live main c541fb6db13fc7856ab644c1c8873cf10a027b84.
+- Relevant prior work. Reviewed origin/chore/local-artifact-cleanup at eb0533ce51b3816caf9ccbb80163f07c3b015dee and origin/docs/repository-cleanup-prompt at 1c5c5d53e88e9fd06da9f79780c3694183518835. They contain the previous primary-only cleanup and prompt records. The previous size inventory informed the audit. The new request expands local cleanup to eligible worktrees. No application or preview changes are needed.
+- Audit. Two independent read-only explorers used the inherited session model to review active use and ignored artifacts. No process or scheduled task using the worktrees was found. Evaluate existing checkouts at 300 MiB or more. Remove only clean idle checkouts whose exact commit is reachable on verified GitHub refs, after making a local checksum-verified archive of their unique ignored artifacts. Preserve the three dirty worktrees, two smaller checkouts, primary checkout, and documentation task checkout.
+
+- Preservation. Kept 567,861,683 bytes of checksum-verified local files in .worktrees/preserved-worktree-artifacts-2026-11-29. The manifest records the source worktree commit, verified recovery ref and SHA-256 of each copied artifact. It includes signed Android APKs and build receipts, SQLite data, recovery patches, session metadata and diagnostic material. Re-read and matched 35 critical archive files after removal.
+- Outcome. Removed all 18 eligible existing worktrees, totaling 19,519,346,220 logical bytes. Git for Windows removed their registrations but left filesystem remnants because of long paths and npm junctions. Verified the exact residual paths and cleared them with Windows long-path filesystem operations after detaching the junctions. No branch was deleted. Observed D: free space rise from 17,577,955,328 bytes before archiving to 37,250,682,880 bytes after the 18 removals.
+- Retained. The primary checkout and its existing untracked local file are intact. Rechecked the exact Git status and file inventories of focused-lesson-validation, french-dialogue-validation and generated-photo-library with local changes and of the smaller android-upgrade-prompt and sidebar-redesign-prompt. Both original archives are still local under .worktrees/. The cleanup documentation checkout is temporary and can be retired once its clean checkpoint is verified on GitHub.
+- Checks. Repository and TypeScript checks passed. All 34 tooling and 326 application tests passed on the documentation baseline. Verified .worktrees/ is ignored on the primary branch and outside Expo Metro's watch folders. The earlier worktree positions are gone. The documentation checkpoint records the procedure. Verify its remote SHA after pushing.
+
+| Removed worktree | Checkout commit | Verified origin branch |
+| --- | --- | --- |
+| android-current-learner-apk | 06789793881f23929c49ae96f1fdb30c909ba8c5 | feat/android-current-learner-apk |
+| android-phone-redesign | cd9d0789d3a5050ede678b11799b90b4f7a67efb | feat/android-phone-redesign |
+| android-phone-redesign-prompt | 1a02fc14f20cfa35c58be6d4cf86461b5989164c | docs/android-phone-redesign-prompt |
+| android-testing-prompt | ff6959e10d06969c6e79038e8f76f89ce44a6869 | docs/android-testing-prompt |
+| browser-back | 866236a27f0dc6e0c739d79d3fcced170e161f26 | fix/browser-back |
+| cloud-workflow | a3913ddee672a2e1cb974bac05d507af18420900 | chore/cloud-workflow |
+| concurrent-sessions | 8e368857b2f079293c647a390b56b83d56170644 | chore/concurrent-sessions |
+| design-skill-investigation | 3f9d59532ca1d9dc86a91ae83e8e58a736f715de | docs/design-skill-investigation |
+| fix-android-apk-upgrade | 71c4a6491ac70fd2b7d6611e340fcbae3e639899 | fix/android-apk-upgrade |
+| japanese-course-b1 | 58fe9b6e66fb05ff6aa4ed2c817e6502c68e430a | feat/japanese-course-b1 |
+| japanese-reading-typography | 28f1f4eb0893eb9d1804935a20226fd7c9bbe10f | feat/japanese-reading-typography |
+| local-beta-preview | 7272349955167e27679be996ad61754d4fece596 | chore/local-beta-preview |
+| main-merge | 83fcc8af249cc4463e5354582e30af655dd377a9 | fix/android-stable-updates |
+| preview-consolidation | 25305a4fc14b5c98b753131923b833709e1db67b | chore/consolidate-learner-preview |
+| quick-practice | 0c810dbf8035122625eda4c504ef2be4bd0e01b9 | fix/quick-practice |
+| shared-language-learning | d8274ee0ce16838b4fe625842e2795c85cc255e6 | feat/unified-learning-hub |
+| today-study-actions | e2b80f2040fb20c6b8f75ad58247cee2112f3da1 | feat/today-study-actions |
+| smartlingo-android-0.2.7 | 8bbfa9c307abf5d7130b51e26daf9a4f2539bbfb | build/android-0.2.7 |
+
 ## 2026-11-29 Fix the GitHub browser scroll failure
 
 - Start. At 10:42 CET, Europe/Paris, inspected 24 worktrees and matched all 90 fetched refs with live GitHub. The primary preview checkout matched its upstream at `9eb6231ceb2e50889827c1839a255a06c84d89b2` (0/0). Started `fix/ci-topic-scroll-restoration` from verified main `bbe8fa263e8541d5b6928643b4132817726c7691`. The existing untracked local file and the separate Android update branch stay outside this fix.

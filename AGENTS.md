@@ -3,7 +3,8 @@
 ## Start here
 - At the start of every task or status/progress request, inspect local Git state and worktrees, fetch **all branch heads** from the owner-selected origin, verify the fetched refs against the full live GitHub branch list, and safely synchronize the intended task baseline before reporting or editing. Follow [repository check and synchronization first](docs/SESSION_WORKFLOW.md#repository-check-and-synchronization-first).
 - At startup and before handing off a local preview, check for relevant Cloud work across all fetched branches, including your own prior Cloud tasks. Compare its source and behaviour with the intended local branch. Record each relevant Cloud ref and SHA, its inclusion in local source and the served preview, or the exact blocker or reason it stays separate. A clean checkout that matches its upstream is evidence for that branch only. Follow [Cloud-to-local handoff](docs/SESSION_WORKFLOW.md#cloud-to-local-handoff).
-- Preserve local edits and other worktrees. Integrate compatible Cloud work within the requested scope before rebuilding the shared preview. If synchronization or integration is unsafe or Cloud source is unavailable, record and report the exact mismatch. Keep unrelated branches and `main` outside the integration.
+- Preserve local edits and other worktrees. Integrate compatible Cloud work within the requested scope before rebuilding the shared preview. If synchronization or integration is unsafe or Cloud source is unavailable, record and report the exact mismatch. Keep unrelated branches out of preview integration and follow the separate main delivery procedure at task closeout.
+- Keep manual local worktrees and their preservation archives in `.worktrees/` under the primary SmartLingo checkout. Follow [local worktree placement](docs/SESSION_WORKFLOW.md#local-worktree-placement).
 - Start/update a dated entry in `docs/WORK_LOG.md` for every work request, including status checks, reviews and documentation tasks. Record source/sync evidence, scope, progress, actual checks, outcome and next action. Keep `docs/SESSION_CHECKPOINT.md` current while working and at handoff; preserve earlier task entries in the log.
 - Read `docs/STATUS.md`, then the relevant part of `PROJECT_PLAN.md`.
 - Read `docs/SESSION_CHECKPOINT.md` and follow `docs/SESSION_WORKFLOW.md` for usage checks, efficient work, and interruption recovery.
@@ -32,7 +33,7 @@
 4. Run `npm run check`, plus meaningful application checks once those exist.
 5. Update `docs/STATUS.md` for milestone changes and record decisions when needed.
 6. Review the completed step, update `docs/SESSION_CHECKPOINT.md`, create a focused checkpoint commit after checks pass, and push the task branch to origin automatically. Follow `docs/SESSION_WORKFLOW.md#automatic-checkpoint-commits`; no repeated confirmation is needed.
-7. Report behaviour, validation, remaining limitations, and the checkpoint commit accurately.
+7. When the task is complete, merge its reviewed changes to `main`, verify the live result, and remove the completed local task worktree. Remove unused task-generated files after their last use. Follow [task closeout](docs/SESSION_WORKFLOW.md#delivery-to-main) and report the validated result and cleanup.
 - Implement authorised work without repeated confirmation. Ask only about genuinely blocking choices.
 - Do not invent successful checks or use placeholder test scripts that always succeed.
 - Use `rg` first when installed; otherwise use PowerShell or Git search.
@@ -75,8 +76,8 @@ Read the selected skill before following it. These are project workflows, not gl
 ## Git and completion
 - Use topic branches such as `feat/restaurant-lesson`, `fix/audio-replay`, or `chore/tooling`.
 - Stage deliberate paths. Do not stage secrets, learner databases, recordings, or generated caches.
-- The owner authorises automatic commits and pushes to origin on the assigned task branch after each completed, reviewed, validated step (extended 2026-11-16). Keep commits focused and stage only deliberate task paths; verify the remote branch head after pushing. This does not authorise merging, deploying, curriculum publication, direct changes to main, or history rewriting.
-- Cloud repository changes require a verified GitHub handoff. Push the assigned branch, compare the live GitHub SHA with the checkpoint commit, and report the branch link, full SHA, checks and any remaining integration work. If Cloud cannot push, preserve the commit and report the exact error and recovery step before ending the task. [Cloud task handoff](docs/CLOUD_WORKFLOW.md#hand-off-cloud-work-to-local)
+- The owner authorises automatic commits and pushes to the assigned task branch after each completed, reviewed, validated step. The 2026-11-29 closeout policy also authorises merging completed tasks to `main` by default. Stage deliberate paths, verify both deliveries, and follow any branch protections. Deployment and curriculum publication require their own authorisation.
+- Cloud repository changes require the same verified GitHub delivery. Report the branch or pull request, full checkpoint and main SHAs, actual checks and any blocker. Preserve the checkpoint when Cloud delivery fails. [Cloud task handoff](docs/CLOUD_WORKFLOW.md#hand-off-cloud-work-to-local)
 - If checks, committing or pushing fail, preserve the work, record the failure and next action in `docs/SESSION_CHECKPOINT.md`, and report the blocker. Distinguish a successful local commit from a successful remote upload. Never bypass checks or create an empty commit to claim a checkpoint. Never force-push.
 - Owner-selected remote: `https://github.com/trinamntn08/SmartLingo.git`. Inspect remote history before integrating; never force-push or create a replacement repository.
 - Run `git diff --check` and the documented checks before handing off.

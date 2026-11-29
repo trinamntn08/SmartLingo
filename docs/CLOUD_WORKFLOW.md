@@ -38,7 +38,8 @@ Before starting a task or handing off the shared preview, follow the [full inven
 
 1. In Cloud, record the requested outcome, changed feature, base SHA, actual checks and pending work in the checkpoint and work log. For a learner change, include where to open it and whether local integration remains pending. Commit the handoff notes with the reviewed change.
 2. Push the assigned task branch to GitHub under the standing checkpoint policy. Read its live ref with `git ls-remote --exit-code --heads origin refs/heads/<task-branch>` and verify the returned SHA against `git rev-parse HEAD`. Include the GitHub branch link, full verified SHA, checks and learner entry point in the final handoff. If the push is blocked, preserve the commit and report the exact failure and how the source can be recovered.
-3. When resuming locally, find the handoff among all fetched branches, compare the Cloud changes with the intended preview branch, and record their disposition. For authorised integration, verify the new build and the feature from the shared preview before calling it available there. [Cloud-to-local procedure](SESSION_WORKFLOW.md#cloud-to-local-handoff)
+3. For a completed repository task, merge to `main`, verify its live SHA, and retire the completed task checkout and unused generated files where the environment permits. Record any outstanding merge or cleanup blocker. [Task closeout](SESSION_WORKFLOW.md#delivery-to-main)
+4. When resuming locally, find the handoff among all fetched branches and compare the Cloud changes with the intended preview source. Verify the new build and feature in the shared preview before reporting local availability. [Cloud-to-local procedure](SESSION_WORKFLOW.md#cloud-to-local-handoff)
 
 ## Create the reusable environment
 

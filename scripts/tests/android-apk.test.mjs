@@ -23,11 +23,12 @@ const apkList = () => bundleEntries.map(entry => `assets/public/${entry}`).join(
 
 test('Android CLI rejects unsupported options and install serial injection', () => {
   assert.deepEqual(parseArguments(['build', '--local-debug']), { command: 'build', localDebug: true });
+  assert.deepEqual(parseArguments(['build', '--release']), { command: 'build', release: true });
   assert.deepEqual(parseArguments(['build', '--update-from', 'old build.apk']), { command: 'build', updateFrom: 'old build.apk' });
   assert.deepEqual(parseArguments(['install', '--serial', '192.168.1.2:5555']), { command: 'install', serial: '192.168.1.2:5555' });
   assert.deepEqual(parseArguments(['install', '--serial', 'phone', '--local-debug']), { command: 'install', localDebug: true, serial: 'phone' });
   assert.deepEqual(parseArguments(['check-update', 'old build.apk', 'new build.apk']), { command: 'check-update', previous: 'old build.apk', candidate: 'new build.apk' });
-  for (const args of [[], ['build'], ['build', '--install'], ['build', '--serial', 'phone'], ['build', '--update-from', 'old.json'], ['build', '--local-debug', '--update-from', 'old.apk'], ['install', '--serial', 'a & b'], ['install', '--serial'], ['install', '--local-debug', '--local-debug'], ['doctor', '--help'], ['check-update'], ['check-update', 'old.json'], ['check-update', 'a.apk', 'b.apk', 'c.apk']]) assert.throws(() => parseArguments(args));
+  for (const args of [[], ['build'], ['build', '--install'], ['build', '--serial', 'phone'], ['build', '--update-from', 'old.json'], ['build', '--local-debug', '--update-from', 'old.apk'], ['build', '--release', '--update-from', 'old.apk'], ['build', '--release', '--local-debug'], ['install', '--serial', 'a & b'], ['install', '--serial'], ['install', '--local-debug', '--local-debug'], ['doctor', '--help'], ['check-update'], ['check-update', 'old.json'], ['check-update', 'a.apk', 'b.apk', 'c.apk']]) assert.throws(() => parseArguments(args));
 });
 
 test('prerequisite checks diagnose missing tools and reject obsolete Java', () => {
@@ -75,11 +76,13 @@ function fixture(t, output = 'dist/android') {
   return root;
 }
 
-function installFixture(t, { installed = true, unreadable = false, id, code = 2, digest, secondSigner = false, split, user = '10' } = {}) {
+function installFixture(t, { installed = true, unreadable = false, id, code = 2, digest, secondSigner = false, split, user = '10', delivery } = {}) {
   const root = fixture(t);
   const target = path.join(root, 'dist/android/SmartLingo-preview.apk');
   const sha256 = createHash('sha256').update(fs.readFileSync(target)).digest('hex');
-  fs.writeFileSync(path.join(root, 'dist/android/SmartLingo-preview.provenance.json'), JSON.stringify({ applicationId: packageId, sha256 }));
+  fs.writeFileSync(path.join(root, 'dist/android/SmartLingo-preview.provenance.json'), JSON.stringify({
+    applicationId: packageId, sha256, ...(delivery && { schemaVersion: 3, delivery }),
+  }));
   const installedPath = '/data/app/smartlingo/base.apk';
   const installs = [];
   let pulled;
@@ -121,7 +124,7 @@ test('an installed app is updated only after matching its signature and version'
 });
 
 test('first install still succeeds when the package has no previous installation', t => {
-  const fixture = installFixture(t, { installed: false });
+  const fixture = installFixture(t, { installed: false, delivery: 'release' });
   fixture.install();
   assert.equal(fixture.installs.length, 1);
   assert.equal(fixture.pullRemoved(), undefined);
@@ -144,6 +147,10 @@ test('incompatible or unverifiable installed APKs stop before adb install', t =>
     assert.deepEqual(fixture.installs, []);
     if (!options.unreadable && !options.user) assert.ok(fixture.pullRemoved());
   }
+  const standalone = installFixture(t, { delivery: 'release', digest: 'bb'.repeat(32) });
+  assert.throws(standalone.install, /signing certificate mismatch/);
+  assert.deepEqual(standalone.installs, []);
+  assert.ok(standalone.pullRemoved());
 });
 
 test('failed preflight invalidates a previous published APK and receipt without executing builds', t => {
@@ -274,14 +281,14 @@ test('bridge logging must be disabled before any private learner backup can be p
   assert.throws(() => buildApk({ root, localDebug: true, inspect: () => assert.fail('must not preflight'), execute: () => assert.fail('must not execute') }), /disabled bridge logging/);
 });
 
-function updateFixture(t, { baselineSigner, candidateSigner, candidateCode = 13, localDebug = false } = {}) {
+function buildFixture(t, { baselineSigner, candidateSigner, candidateCode = 13, localDebug = false, release = false } = {}) {
   const root = fixture(t);
   const privateFiles = fixture(t);
   const previous = path.join(privateFiles, 'previous.apk');
   const keystore = path.join(privateFiles, 'test.keystore');
   const certificate = rootCertificates[0];
   const digest = new X509Certificate(certificate).fingerprint256.replaceAll(':', '').toLowerCase();
-  fs.writeFileSync(previous, 'previous signed APK');
+  if (!release) fs.writeFileSync(previous, 'previous signed APK');
   fs.writeFileSync(keystore, 'unused mock key');
   const processEnvironment = {
     SMARTLINGO_ANDROID_KEYSTORE: keystore,
@@ -329,15 +336,16 @@ function updateFixture(t, { baselineSigner, candidateSigner, candidateCode = 13,
     }
     return '';
   }
+  const buildMode = release ? { release } : localDebug ? { localDebug } : { updateFrom: previous };
   return { root, previous, target, digest, calls, build: (options = {}) => buildApk({
-    root, ...(localDebug ? { localDebug } : { updateFrom: previous }), processEnvironment,
+    root, ...buildMode, processEnvironment,
     inspect: () => ({ issues: [], javaHome: '/jdk', javaVersion: '21', sdk: '/sdk', node: '24.19.0', npmVersion: '11.17.0' }),
     npm: () => '/npm-cli.js', execute, ...options,
   }) };
 }
 
 test('a delivery build uses the previous APK signer and records both verified package identities', t => {
-  const update = updateFixture(t);
+  const update = buildFixture(t);
   const { provenance, target } = update.build();
   assert.equal(target, update.target);
   assert.equal(fs.readFileSync(target, 'utf8'), 'signed candidate APK');
@@ -352,13 +360,13 @@ test('a delivery build uses the previous APK signer and records both verified pa
 });
 
 test('delivery stops before export when the previous APK or its original key is unavailable', t => {
-  const mismatch = updateFixture(t, { baselineSigner: signer });
+  const mismatch = buildFixture(t, { baselineSigner: signer });
   assert.throws(mismatch.build, /signing certificate mismatch/);
   assert.ok(!mismatch.calls.some(args => args.includes('export')));
   assert.ok(!fs.existsSync(mismatch.target));
   assert.ok(fs.existsSync(mismatch.previous));
 
-  const missing = updateFixture(t);
+  const missing = buildFixture(t);
   assert.throws(() => missing.build({ processEnvironment: {} }), /original signing key/);
   assert.throws(() => missing.build({ updateFrom: path.join(missing.root, 'missing.apk') }), /previous APK is missing/);
   assert.ok(!missing.calls.some(args => args.includes('export')));
@@ -371,15 +379,38 @@ test('delivery rejects a final signer mismatch and equal or lower version codes'
     [{ candidateCode: 12 }, /version code 12 must be higher than 12/],
     [{ candidateCode: 11 }, /version code 11 must be higher than 12/],
   ]) {
-    const update = updateFixture(t, options);
+    const update = buildFixture(t, options);
     assert.throws(update.build, error);
     assert.ok(!fs.existsSync(update.target));
     assert.ok(!fs.existsSync(path.join(path.dirname(update.target), 'SmartLingo-preview.provenance.json')));
   }
 });
 
+test('standalone release builds with the configured key without a previous APK', t => {
+  const release = buildFixture(t, { release: true });
+  const { provenance, target } = release.build();
+  assert.equal(target, release.target);
+  assert.equal(provenance.schemaVersion, 3);
+  assert.equal(provenance.delivery, 'release');
+  assert.equal(provenance.applicationId, packageId);
+  assert.equal(provenance.versionCode, 13);
+  assert.equal(provenance.signerCertificateSha256, release.digest);
+  assert.equal(Object.hasOwn(provenance, 'previous'), false);
+  assert.equal(release.calls.some(args => args.includes(release.previous)), false);
+  assert.equal(fs.readFileSync(target, 'utf8'), 'signed candidate APK');
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(path.dirname(target), 'SmartLingo-preview.provenance.json'), 'utf8')), provenance);
+});
+
+test('standalone release rejects a missing signing key and a different final signer', t => {
+  const release = buildFixture(t, { release: true, candidateSigner: signer });
+  assert.throws(() => release.build({ processEnvironment: {} }), /signing key/);
+  assert.ok(!release.calls.some(args => args.includes('export')));
+  assert.throws(release.build, /built APK must match the configured signing key/);
+  assert.deepEqual(fs.readdirSync(path.dirname(release.target)), []);
+});
+
 test('an old APK in the output directory is preserved and local debug uses a separate destination', t => {
-  const update = updateFixture(t, { localDebug: true });
+  const update = buildFixture(t, { localDebug: true });
   assert.throws(() => update.build({ localDebug: false, updateFrom: update.target }), /Keep the previous APK outside generated build folders/);
   assert.equal(fs.readFileSync(update.target, 'utf8'), 'stale');
   const result = update.build();

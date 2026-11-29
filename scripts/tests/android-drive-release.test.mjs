@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { fetchPreviousApk, uploadUpdate } from '../android-drive-release.mjs';
+import { fetchPreviousApk, uploadRelease, uploadUpdate } from '../android-drive-release.mjs';
 
 const commit = 'a'.repeat(40);
 const folder = '1ixuZ1ZR-NnYeoA15sCN9d4AQCuoLi42_';
@@ -25,7 +25,7 @@ function fixture(t) {
     versionName: '0.2.11-preview', versionCode: 13, sha256: digest(candidateBytes), bytes: candidateBytes.length,
     previous: { ...identity, versionName: '0.2.10-preview', versionCode: 12, sha256: digest(previousBytes) },
   };
-  const writeReceipt = () => fs.writeFileSync(receiptFile, JSON.stringify(receipt));
+  const writeReceipt = (value = receipt) => fs.writeFileSync(receiptFile, JSON.stringify(value));
   fs.mkdirSync(directory, { recursive: true });
   fs.writeFileSync(candidate, candidateBytes);
   fs.writeFileSync(previous, previousBytes);
@@ -118,6 +118,36 @@ test('release link is returned only after immutable upload, byte verification an
       filename, link: 'https://drive.google.com/file/d/verified-file_ID/view', receipt: data.receipt,
     });
     assert.deepEqual(calls, ['copy', 'cat', 'lsjson']);
+  }
+});
+
+test('a standalone signed release uploads with no previous APK', t => {
+  const data = fixture(t);
+  fs.unlinkSync(data.previous);
+  const { previous: _, ...receipt } = data.receipt;
+  receipt.delivery = 'release';
+  data.writeReceipt(receipt);
+  const { filename, run, calls } = releaseRun({ receipt });
+  assert.deepEqual(uploadRelease({ root: data.root, run }), {
+    filename, link: 'https://drive.google.com/file/d/verified-file_ID/view', receipt,
+  });
+  assert.deepEqual(calls, ['copy', 'cat', 'lsjson']);
+});
+
+test('standalone delivery refuses mismatched source, signing identity and release bytes before contacting Drive', t => {
+  const data = fixture(t);
+  const { previous, ...receipt } = data.receipt;
+  receipt.delivery = 'release';
+  for (const changes of [
+    { commit: 'c'.repeat(40) }, { dirty: true }, { delivery: 'update', previous },
+    { delivery: 'local-debug' }, { previous }, { applicationId: 'com.example.app' },
+    { signerCertificateSha256: 'invalid' }, { versionCode: 0 }, { versionName: '../apk' },
+    { bytes: 0 }, { bytes: candidateBytes.length + 1 }, { sha256: digest(previousBytes) },
+  ]) {
+    data.writeReceipt({ ...receipt, ...changes });
+    const { run, calls } = releaseRun({ receipt });
+    assert.throws(() => uploadRelease({ root: data.root, run }), /receipt/);
+    assert.deepEqual(calls, []);
   }
 });
 

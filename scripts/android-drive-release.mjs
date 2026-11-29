@@ -77,7 +77,7 @@ export function fetchPreviousApk(filename, expectedHash, target, run = execute) 
   });
 }
 
-function readUpdateReceipt(root, previousApk, run) {
+function readDeliveryReceipt(root, delivery, run) {
   const directory = path.join(root, 'dist/android');
   const candidate = path.join(directory, 'SmartLingo-preview.apk');
   const receipt = JSON.parse(fs.readFileSync(path.join(directory, 'SmartLingo-preview.provenance.json'), 'utf8'));
@@ -85,36 +85,53 @@ function readUpdateReceipt(root, previousApk, run) {
   delete env.RCLONE_CONFIG_SMARTLINGO_DRIVE_TOKEN;
   const commit = run('git', ['rev-parse', 'HEAD'], { cwd: root, env }).trim();
   const dirty = run('git', ['status', '--porcelain'], { cwd: root, env }).trim();
-  if (receipt?.schemaVersion !== 3 || receipt.delivery !== 'update' || receipt.dirty !== false ||
+  if (receipt?.schemaVersion !== 3 || receipt.delivery !== delivery || receipt.dirty !== false ||
       dirty || !/^[a-f0-9]{40}$/.test(commit) || receipt.commit !== commit ||
       typeof receipt.sha256 !== 'string' || !sha256Pattern.test(receipt.sha256)) {
-    throw new Error('Drive upload requires an update receipt from the current clean checkout.');
+    throw new Error(`Drive upload requires a matching ${delivery} receipt from the current clean checkout.`);
   }
-
-  const previous = receipt.previous;
-  if (receipt.applicationId !== applicationId || previous?.applicationId !== applicationId ||
-      !sha256Pattern.test(receipt.signerCertificateSha256 ?? '') ||
-      receipt.signerCertificateSha256 !== previous.signerCertificateSha256 ||
-      !Number.isSafeInteger(previous.versionCode) || previous.versionCode < 1 ||
-      !Number.isSafeInteger(receipt.versionCode) || receipt.versionCode <= previous.versionCode ||
-      !versionNamePattern.test(receipt.versionName ?? '') || !versionNamePattern.test(previous.versionName ?? '')) {
-    throw new Error('The APK receipt does not verify a same-package, same-signer update with a higher version code.');
-  }
-  if (hashFile(previousApk) !== previous.sha256) {
-    throw new Error('The previous APK no longer matches the update receipt.');
+  if (receipt.applicationId !== applicationId ||
+      typeof receipt.signerCertificateSha256 !== 'string' || !sha256Pattern.test(receipt.signerCertificateSha256) ||
+      !Number.isSafeInteger(receipt.versionCode) || receipt.versionCode < 1 ||
+      typeof receipt.versionName !== 'string' || !versionNamePattern.test(receipt.versionName) ||
+      !Number.isSafeInteger(receipt.bytes) || receipt.bytes < 1) {
+    throw new Error('The APK receipt must identify a signed SmartLingo package with a valid version and size.');
   }
   return { candidate, receipt };
 }
 
 export function uploadUpdate(previousApk, { root = repository, run = execute } = {}) {
-  const { candidate, receipt } = readUpdateReceipt(root, previousApk, run);
-  const { versionName, versionCode, previous, commit, sha256, bytes } = receipt;
+  const { candidate, receipt } = readDeliveryReceipt(root, 'update', run);
+  const previous = receipt.previous;
+  if (previous?.applicationId !== applicationId ||
+      receipt.signerCertificateSha256 !== previous.signerCertificateSha256 ||
+      !Number.isSafeInteger(previous.versionCode) || previous.versionCode < 1 ||
+      receipt.versionCode <= previous.versionCode ||
+      typeof previous.versionName !== 'string' || !versionNamePattern.test(previous.versionName)) {
+    throw new Error('The APK receipt does not verify a same-package, same-signer update with a higher version code.');
+  }
+  if (typeof previousApk !== 'string' || hashFile(previousApk) !== previous.sha256) {
+    throw new Error('The previous APK no longer matches the update receipt.');
+  }
+  return uploadVerifiedApk(candidate, receipt, run);
+}
+
+export function uploadRelease({ root = repository, run = execute } = {}) {
+  const { candidate, receipt } = readDeliveryReceipt(root, 'release', run);
+  if ('previous' in receipt) {
+    throw new Error('A standalone release receipt must omit the previous APK.');
+  }
+  return uploadVerifiedApk(candidate, receipt, run);
+}
+
+function uploadVerifiedApk(candidate, receipt, run) {
+  const { versionName, commit, sha256, bytes } = receipt;
   const filename = `SmartLingo-${versionName}-${commit.slice(0, 12)}-${sha256.slice(0, 12)}.apk`;
   const destination = `${remote}${filename}`;
   withScratchFile(filename, (staged, directory) => {
     fs.copyFileSync(candidate, staged);
-    if (fs.statSync(staged).size !== bytes || bytes < 1 || hashFile(staged) !== sha256) {
-      throw new Error('The generated APK does not match the update receipt.');
+    if (fs.statSync(staged).size !== bytes || hashFile(staged) !== sha256) {
+      throw new Error('The generated APK does not match the delivery receipt.');
     }
     // Ubuntu's rclone 1.60.1 enforces --immutable for directory copies, but not single-file copyto.
     drive(run, 'upload', ['copy', directory, remote, '--checksum', '--immutable']);
@@ -137,27 +154,30 @@ export function uploadUpdate(previousApk, { root = repository, run = execute } =
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [command, ...args] = process.argv.slice(2);
+  const folderSummary = args.at(-1) === '--folder-summary';
+  const uploadArgs = folderSummary ? args.slice(0, -1) : args;
   try {
     if (command === 'fetch' && args.length === 3) {
       fetchPreviousApk(...args);
       console.log('Verified the previous APK SHA-256.');
-    } else if (command === 'upload' && (args.length === 1 || (args.length === 2 && args[1] === '--folder-summary'))) {
-      const { filename, link, receipt } = uploadUpdate(args[0]);
+    } else if (command === 'upload' && uploadArgs.length <= 1 && !uploadArgs[0]?.startsWith('--')) {
+      const previousApk = uploadArgs[0];
+      const { filename, link, receipt } = previousApk ? uploadUpdate(previousApk) : uploadRelease();
       const { versionName, versionCode, previous, commit, sha256, signerCertificateSha256 } = receipt;
-      const location = args[1] === '--folder-summary'
+      const location = folderSummary
         ? `Find \`${filename}\` in the [dedicated ggdrive folder](https://drive.google.com/drive/folders/${folderId}).`
         : `[Download ${filename} from ggdrive](${link})`;
       console.log([
         '## SmartLingo Android APK', '',
         location, '',
         `- Version ${versionName} (code ${versionCode})`,
-        `- Verified update from ${previous.versionName} (code ${previous.versionCode})`,
+        ...(previous ? [`- Verified update from ${previous.versionName} (code ${previous.versionCode})`] : []),
         `- Source SHA \`${commit}\``,
         `- Signing certificate SHA-256 \`${signerCertificateSha256}\``,
         `- Drive read-back SHA-256 \`${sha256}\``,
       ].join('\n'));
     } else {
-      throw new Error('Use fetch FILENAME SHA256 OUTPUT.apk or upload PREVIOUS.apk [--folder-summary].');
+      throw new Error('Use fetch FILENAME SHA256 OUTPUT.apk or upload [PREVIOUS.apk] [--folder-summary].');
     }
   } catch (error) {
     console.error(error.message);

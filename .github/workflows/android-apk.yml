@@ -4,13 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       previous_apk:
-        description: Exact filename in ggdrive of the APK installed on the phone
+        description: For an update check, the exact previous APK filename in ggdrive
         type: string
-        required: true
+        required: false
       previous_sha256:
-        description: Full SHA-256 of that APK
+        description: For an update check, the full SHA-256 of that previous APK
         type: string
-        required: true
+        required: false
 
 permissions:
   contents: read
@@ -35,6 +35,21 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
+      - name: Validate optional update inputs
+        id: release_inputs
+        env:
+          PREVIOUS_APK: ${{ inputs.previous_apk }}
+          PREVIOUS_SHA256: ${{ inputs.previous_sha256 }}
+        run: |
+          shopt -s nocasematch
+          if [[ -z "$PREVIOUS_APK" && -z "$PREVIOUS_SHA256" ]]; then
+            echo 'update=false' >> "$GITHUB_OUTPUT"
+          elif [[ "$PREVIOUS_APK" =~ ^SmartLingo-[a-zA-Z0-9._-]{1,150}\.apk$ && "$PREVIOUS_SHA256" =~ ^[a-fA-F0-9]{64}$ ]]; then
+            echo 'update=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'For an update check, provide both the exact previous APK filename and its full SHA-256.' >&2
+            exit 1
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.sha }}
@@ -72,6 +87,7 @@ jobs:
           fi
           age --recipient "$APK_RECOVERY_RECIPIENT" < /dev/null > /dev/null
       - name: Fetch and verify the previous APK from ggdrive
+        if: steps.release_inputs.outputs.update == 'true'
         env:
           PREVIOUS_APK: ${{ inputs.previous_apk }}
           PREVIOUS_SHA256: ${{ inputs.previous_sha256 }}
@@ -80,15 +96,16 @@ jobs:
         run: |
           : "${RCLONE_CONFIG_SMARTLINGO_DRIVE_TOKEN:?Set the Drive token in the smartlingo-apk environment}"
           node scripts/android-drive-release.mjs fetch "$PREVIOUS_APK" "$PREVIOUS_SHA256" "$RUNNER_TEMP/smartlingo-previous.apk"
-      - name: Build and verify the update-compatible APK
+      - name: Build and verify the signed APK
         id: apk_build
         env:
+          UPDATE_REQUESTED: ${{ steps.release_inputs.outputs.update }}
           SMARTLINGO_ANDROID_KEYSTORE_B64: ${{ secrets.SMARTLINGO_ANDROID_KEYSTORE_B64 }}
           SMARTLINGO_ANDROID_KEY_ALIAS: ${{ secrets.SMARTLINGO_ANDROID_KEY_ALIAS }}
           SMARTLINGO_ANDROID_STORE_PASSWORD: ${{ secrets.SMARTLINGO_ANDROID_STORE_PASSWORD }}
           SMARTLINGO_ANDROID_KEY_PASSWORD: ${{ secrets.SMARTLINGO_ANDROID_KEY_PASSWORD }}
         run: |
-          : "${SMARTLINGO_ANDROID_KEYSTORE_B64:?Set the original signing keystore in the smartlingo-apk environment}"
+          : "${SMARTLINGO_ANDROID_KEYSTORE_B64:?Set the signing keystore in the smartlingo-apk environment}"
           : "${SMARTLINGO_ANDROID_KEY_ALIAS:?Set the signing key alias in the smartlingo-apk environment}"
           : "${SMARTLINGO_ANDROID_STORE_PASSWORD:?Set the keystore password in the smartlingo-apk environment}"
           umask 077
@@ -100,14 +117,24 @@ jobs:
           if [[ -z "$SMARTLINGO_ANDROID_KEY_PASSWORD" ]]; then
             unset SMARTLINGO_ANDROID_KEY_PASSWORD
           fi
-          npm run build:apk -- --update-from "$RUNNER_TEMP/smartlingo-previous.apk"
+          build_args=(--release)
+          if [[ "$UPDATE_REQUESTED" == 'true' ]]; then
+            build_args=(--update-from "$RUNNER_TEMP/smartlingo-previous.apk")
+          fi
+          npm run build:apk -- "${build_args[@]}"
       - name: Upload the APK to ggdrive and verify the downloaded copy
         id: drive_delivery
         env:
+          UPDATE_REQUESTED: ${{ steps.release_inputs.outputs.update }}
           RCLONE_CONFIG_SMARTLINGO_DRIVE_TYPE: drive
           RCLONE_CONFIG_SMARTLINGO_DRIVE_TOKEN: ${{ secrets.RCLONE_CONFIG_SMARTLINGO_DRIVE_TOKEN }}
         run: |
-          node scripts/android-drive-release.mjs upload "$RUNNER_TEMP/smartlingo-previous.apk" --folder-summary | tee -a "$GITHUB_STEP_SUMMARY"
+          : "${RCLONE_CONFIG_SMARTLINGO_DRIVE_TOKEN:?Set the Drive token in the smartlingo-apk environment}"
+          upload_args=(--folder-summary)
+          if [[ "$UPDATE_REQUESTED" == 'true' ]]; then
+            upload_args=("$RUNNER_TEMP/smartlingo-previous.apk" "${upload_args[@]}")
+          fi
+          node scripts/android-drive-release.mjs upload "${upload_args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Encrypt the verified APK for recovery
         id: encrypt_recovery
         if: ${{ failure() && steps.apk_build.outcome == 'success' && steps.drive_delivery.outcome == 'failure' }}

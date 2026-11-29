@@ -21,12 +21,13 @@ const signingKeys = {
   storePassword: 'SMARTLINGO_ANDROID_STORE_PASSWORD',
   keyPassword: 'SMARTLINGO_ANDROID_KEY_PASSWORD',
 };
-const buildUsage = 'Use npm run build:apk -- --update-from PREVIOUS.apk for delivery, or --local-debug for local testing.';
+const buildUsage = 'Use npm run build:apk -- --release for delivery, --update-from PREVIOUS.apk for a verified update, or --local-debug for local testing.';
 
 export function parseArguments(args) {
   const [command, ...rest] = args;
   if (command === 'build') {
     if (rest.length === 1 && rest[0] === '--local-debug') return { command, localDebug: true };
+    if (rest.length === 1 && rest[0] === '--release') return { command, release: true };
     if (rest.length === 2 && rest[0] === '--update-from' && /\.apk$/i.test(rest[1])) return { command, updateFrom: rest[1] };
     throw new Error(buildUsage);
   }
@@ -212,7 +213,7 @@ function readApkIdentity(file, report, env, execute) {
   return { applicationId: packageId, versionCode, versionName, signerCertificateSha256: signers[0][1].toLowerCase(), badging };
 }
 
-function prepareUpdate(root, previous, report, env, signingEnvironment, execute) {
+function readPreviousApk(previous, report, env, execute) {
   if (!fs.existsSync(previous) || !fs.statSync(previous).isFile()) {
     throw new Error('The previous APK is missing. Use the APK corresponding to the installed SmartLingo version.');
   }
@@ -220,7 +221,10 @@ function prepareUpdate(root, previous, report, env, signingEnvironment, execute)
   const { badging: _, ...identity } = readApkIdentity(previous, report, env, execute);
   if (sha256 !== hashFile(previous)) throw new Error('The previous APK changed during verification.');
   if (identity.applicationId !== applicationId) throw new Error(`The previous APK must have package ID ${applicationId}.`);
+  return { ...identity, sha256 };
+}
 
+function readSigningKey(root, report, env, signingEnvironment, execute) {
   const configuredPath = signingEnvironment[signingKeys.keystore];
   const alias = signingEnvironment[signingKeys.alias];
   const storePassword = signingEnvironment[signingKeys.storePassword];
@@ -232,33 +236,30 @@ function prepareUpdate(root, previous, report, env, signingEnvironment, execute)
   const keystore = fs.realpathSync(configuredPath);
   if (within(fs.realpathSync(root), keystore)) throw new Error('Keep the Android signing keystore outside the source checkout.');
   const keytool = path.join(report.javaHome, 'bin', executable('keytool'));
-  let digest;
+  let signerCertificateSha256;
   try {
     const certificate = execute(keytool, [
       '-exportcert', '-rfc', '-keystore', keystore, '-alias', alias, '-storepass:env', signingKeys.storePassword,
     ], { env: { ...env, [signingKeys.storePassword]: storePassword }, capture: true });
-    digest = new X509Certificate(certificate).fingerprint256.replaceAll(':', '').toLowerCase();
+    signerCertificateSha256 = new X509Certificate(certificate).fingerprint256.replaceAll(':', '').toLowerCase();
   } catch {
     throw new Error('Could not read the signing certificate. Check the private keystore, alias and store password.');
   }
-  if (digest !== identity.signerCertificateSha256) {
-    throw new Error('APK signing certificate mismatch. Use the original signing key. Keep the installed app and export a private learning backup if the key is unavailable.');
-  }
-  return { previous: { ...identity, sha256 }, keystore, alias, storePassword, keyPassword };
+  return { signerCertificateSha256, keystore, alias, storePassword, keyPassword };
 }
 
-function signUpdate(source, target, update, report, env, execute) {
+function signApk(source, target, signing, report, env, execute) {
   try {
     execute(path.join(report.javaHome, 'bin', executable('java')), [
       '-jar', path.join(report.sdk, 'build-tools', requirements.buildTools, 'lib/apksigner.jar'),
-      'sign', '--ks', update.keystore, '--ks-key-alias', update.alias,
+      'sign', '--ks', signing.keystore, '--ks-key-alias', signing.alias,
       '--ks-pass', `env:${signingKeys.storePassword}`, '--key-pass', `env:${signingKeys.keyPassword}`,
       '--v4-signing-enabled', 'false', '--out', target, source,
-    ], { capture: true, env: { ...env, [signingKeys.storePassword]: update.storePassword, [signingKeys.keyPassword]: update.keyPassword } });
+    ], { capture: true, env: { ...env, [signingKeys.storePassword]: signing.storePassword, [signingKeys.keyPassword]: signing.keyPassword } });
   } catch {
-    throw new Error('Could not sign the update with the original key. Check the signing key and passwords.');
+    throw new Error('Could not sign the APK with the configured key. Check the signing key and passwords.');
   }
-  if (!fs.existsSync(target)) throw new Error('Signing did not produce an update APK.');
+  if (!fs.existsSync(target)) throw new Error('Signing did not produce an APK.');
 }
 
 function verifyApk(file, report, env, execute) {
@@ -309,9 +310,9 @@ function verifyPackagedExport(file, webExport, report, env, execute) {
 }
 
 export function buildApk({ root = repository, execute = run, inspect = inspectPrerequisites, npm = npmCli,
-  localDebug = false, updateFrom, processEnvironment = process.env } = {}) {
-  if (localDebug === !!updateFrom) throw new Error(buildUsage);
-  const previous = updateFrom && previousApkPath(root, updateFrom);
+  localDebug = false, release = false, updateFrom, processEnvironment = process.env } = {}) {
+  if ([localDebug, release, updateFrom].filter(Boolean).length !== 1) throw new Error(buildUsage);
+  const previousPath = updateFrom && previousApkPath(root, updateFrom);
   const output = artifactDirectory(root, localDebug);
   // Invalidate the published pair before any operation can fail. Never hand off
   // yesterday's APK as the output of a failed attempt.
@@ -319,7 +320,11 @@ export function buildApk({ root = repository, execute = run, inspect = inspectPr
   readConfiguration(root);
   const report = inspect({ root, env: withoutSigningEnvironment(processEnvironment) });
   const env = readyEnvironment(report, processEnvironment);
-  const update = previous && prepareUpdate(root, previous, report, env, processEnvironment, execute);
+  const previous = previousPath && readPreviousApk(previousPath, report, env, execute);
+  const signing = !localDebug && readSigningKey(root, report, env, processEnvironment, execute);
+  if (previous && previous.signerCertificateSha256 !== signing.signerCertificateSha256) {
+    throw new Error('APK signing certificate mismatch. Use the original signing key. Keep the installed app and export a private learning backup if the key is unavailable.');
+  }
   const shell = path.join(root, 'apps/android');
   const native = path.join(shell, 'android');
   const sourceApk = path.join(native, 'app/build/outputs/apk/debug/app-debug.apk');
@@ -336,13 +341,16 @@ export function buildApk({ root = repository, execute = run, inspect = inspectPr
     'org.gradle.wrapper.GradleWrapperMain', '--no-daemon', 'assembleDebug',
   ], { cwd: native, env });
   if (!fs.existsSync(sourceApk)) throw new Error('Gradle did not produce a fresh debug APK.');
-  const temporary = update && fs.mkdtempSync(path.join(os.tmpdir(), 'smartlingo-signed-update-'));
+  const temporary = signing && fs.mkdtempSync(path.join(os.tmpdir(), 'smartlingo-signed-apk-'));
   const candidate = temporary ? path.join(temporary, apkName) : sourceApk;
   const target = path.join(output, apkName);
   try {
-    if (update) signUpdate(sourceApk, candidate, update, report, env, execute);
+    if (signing) signApk(sourceApk, candidate, signing, report, env, execute);
     const verification = verifyApk(candidate, report, env, execute);
-    if (update) assertCompatibleUpdate(update.previous, verification);
+    if (signing && verification.signerCertificateSha256 !== signing.signerCertificateSha256) {
+      throw new Error('APK signing certificate mismatch. The built APK must match the configured signing key.');
+    }
+    if (previous) assertCompatibleUpdate(previous, verification);
     const exportVerification = verifyPackagedExport(candidate, webExport, report, env, execute);
     const current = gitState(root, env, execute);
     if (source.commit !== current.commit || source.dirty !== current.dirty) {
@@ -350,7 +358,7 @@ export function buildApk({ root = repository, execute = run, inspect = inspectPr
     }
     const provenance = {
       schemaVersion: 3, origin: 'https://localhost', variant: 'debug',
-      delivery: update ? 'update' : 'local-debug', ...(update && { previous: update.previous }),
+      delivery: previous ? 'update' : release ? 'release' : 'local-debug', ...(previous && { previous }),
       builtAt: new Date().toISOString(), ...source,
       node: report.node, npm: report.npmVersion, java: report.javaVersion, sdk: requirements.platform,
       buildTools: requirements.buildTools, capacitor: manifest.devDependencies['@capacitor/android'],
@@ -436,10 +444,11 @@ export function installApk(serial, { root = repository, inspect = inspectPrerequ
   const output = artifactDirectory(root, localDebug);
   const target = path.join(output, apkName);
   const receipt = JSON.parse(fs.readFileSync(path.join(output, receiptName), 'utf8'));
-  if (receipt.schemaVersion >= 3 && receipt.delivery !== (localDebug ? 'local-debug' : 'update')) {
+  const allowedDeliveries = localDebug ? ['local-debug'] : ['release', 'update'];
+  if (receipt.schemaVersion >= 3 && !allowedDeliveries.includes(receipt.delivery)) {
     throw new Error('The selected APK was built for a different delivery mode.');
   }
-  if (receipt.applicationId !== applicationId || hashFile(target) !== receipt.sha256) throw new Error('APK does not match its build receipt. Build the intended update or local debug APK again.');
+  if (receipt.applicationId !== applicationId || hashFile(target) !== receipt.sha256) throw new Error('APK does not match its build receipt. Build the intended APK again.');
   const candidate = verifyApk(target, report, env, execute);
   const adb = path.join(report.sdk, 'platform-tools', executable('adb'));
   const device = selectDevice(execute(adb, ['devices'], { env, capture: true }), serial);

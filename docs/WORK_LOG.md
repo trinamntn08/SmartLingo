@@ -2,6 +2,12 @@
 
 Track every work request here, including status checks, reviews and documentation tasks. Follow [the session workflow](SESSION_WORKFLOW.md#repository-check-and-synchronization-first) before reporting status or editing. Keep one dated entry per task, update it as work progresses, and preserve previous entries. Full implementation evidence belongs in linked plans, decisions and Git history; [the checkpoint](SESSION_CHECKPOINT.md) owns the latest recovery action.
 
+## 2026-11-29 Confirm the Drive credential rotation steps
+
+- At 17:50 CET in Europe/Paris, all 102 live GitHub heads matched the fetched inventory. The primary checkout was clean and matched its upstream at `8f8fbee05843db3fabbe795edde131bf640b332a` (0/0). Reviewed six registered worktrees and created `docs/drive-credential-next-steps` from live main `7e548820e1d4de738a3e251674cd6a8ba27f99d0`. Main includes the credential audit checkpoint `61628f40d3da8bf2073dd209931a16220e274632` and the direct APK workflow `55fbf4be2fa1168137382a6aa222621d3f87ecf9`. The historical hosted export at `c88bc4127c6ab857d0d3b2bc85c65e366b4412fe` stays separate, and no newer relevant implementation appeared in the fetched refs.
+- Reviewed the Drive runbook, official Google app-access removal steps, rclone authorization, and GitHub environment-secret guidance. The next owner action is to revoke the affected Google connection, reauthorize on the trusted PC if delivery is still needed, and replace the relevant Drive token directly in the system that uses it. OAuth validity and account scope were not tested. The owner requested guidance, with no release dispatch or account changes.
+- `npm.cmd run check` and `git diff --check` passed in the isolated checkout. This commit contains the documentation checkpoint. Verify the topic and main delivery, remove the isolated checkout, and provide the rotation instructions in chat.
+
 ## 2026-11-29 Audit SmartLingo for credential exposure
 
 - Start. At 16:17 CET, Europe/Paris, all 101 live GitHub heads matched the fetched refs. GitHub listed zero tags. The clean primary checkout matched its upstream at `8f8fbee05843db3fabbe795edde131bf640b332a` (0/0). Inspected six registered worktrees and started `fix/credential-boundaries` in an isolated worktree at live main `d404710d7e980da54bddc240cff3141c44da4404`.

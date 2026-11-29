@@ -38,6 +38,24 @@ The slang catalogue illustrates the distinction. GitHub exposed `feat/everyday-f
 5. Start a dated WORK_LOG.md entry before substantial work on every request, including a status-only check, review or documentation task. Record the request, source/synchronization evidence, scope and intended next action; update the same entry at meaningful milestones and handoff with changes/findings, actual validation, outcome, blockers and commit/upload evidence. Preserve earlier entries. Update SESSION_CHECKPOINT.md while work is in progress, after meaningful steps, before risky/long work, before compaction when signalled and before stopping. Keep the checkpoint concise with the exact recovery action. Update STATUS.md for capability/milestone changes and meaningful blockers; record material decisions in decisions/. Do not claim implementation or tests merely because a status/log entry was written.
 6. After reviewing and validating a completed step, create its checkpoint commit and push the assigned task branch to origin under the standing owner authorisation below. Verify the local commit and remote head; report the hash and upload result. Do not leave completed validated work uncommitted or unpushed by default.
 
+## Local worktree placement
+
+Create manual local worktrees in `.worktrees/` under the primary SmartLingo checkout. Keep preserved build and recovery files there too. Use the tracked root ignore rule when it is available. If the primary checkout uses a branch without the rule, put `/.worktrees/` in the shared Git `info/exclude` file before creating a worktree.
+
+From the primary checkout, after selecting a verified base:
+
+```powershell
+git check-ignore -- .worktrees/
+git worktree add -b feat/notebook-filter .worktrees/notebook-filter origin/main
+git worktree list
+```
+
+Open the returned checkout path for the separate task. Use the main checkout path for the shared preview. The experimental session helper on `chore/concurrent-sessions` uses the retired sibling directory. Use the Git commands above for new local worktrees.
+
+Before relocating an existing checkout, verify it is idle and inspect its branch, index, tracked edits, untracked files and ignored artifacts. Use `git worktree move` on the same drive, then verify Git status and the worktree listing at the new path. Check Windows npm workspace junctions after a move. Recreate the junctions with the new targets or reinstall dependencies in the relocated checkout when needed. Rebuild path-dependent caches when resuming work. Preserve unique files before retiring any old location. [Placement decision](decisions/0053-local-worktree-placement.md)
+
+For an authorized cleanup, verify that the checkout is idle and clean and that its commit is reachable from a verified GitHub ref. Review ignored files and checksum any local artifacts preserved in `.worktrees/`, including signed APKs, build receipts and learner databases. Then use `git worktree remove` without `--force`. On Windows, use `git -c core.longpaths=true worktree remove` for deep dependency paths. Confirm that the path and registration are gone and the branch or commit is still available. If Git leaves files behind after removing the registration, verify the exact residual path and its junctions before clearing it. [Cleanup record](WORK_LOG.md#2026-11-29-retire-large-recoverable-worktrees)
+
 ## Keep one local review preview
 
 Owner instruction, recorded 2026-11-22. Use the existing `http://localhost:8082` for every new version handed to the owner for local review. Rebuild the intended checkout in place, verify the served build, and hand back the same address. Keep any isolated development or test servers out of the owner handoff. Follow the [local preview update steps](LOCAL_OPERATIONS.md#test-the-offline-ready-preview).

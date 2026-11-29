@@ -10,6 +10,8 @@ Read [repository and branch state](docs/REPOSITORY_STATE.md) before selecting a 
 
 For parallel work, assign exclusive files and agree shared schemas first. One owner controls manifests/lockfiles; the primary integrates and verifies. Do not move other sessions' unfinished work or stop their servers. Commands from an unmerged task branch are not installed features of this checkout.
 
+Create manual local task checkouts and keep worktree preservation archives in the primary checkout's ignored `.worktrees/` directory. [Local worktree placement](docs/SESSION_WORKFLOW.md#local-worktree-placement)
+
 Keep branch-specific native builds in dedicated worktrees when practical. Switching a build directory to a branch without its native ignore rules can expose old generated assets/caches as untracked files. Inspect before cleanup; preserve valuable artifacts outside the source tree with verified paths/hashes instead of deleting broadly or hiding unknown source behind a directory-wide ignore. The [maintenance review](docs/CODEBASE_REVIEW.md) records the resolved Android example.
 
 ## Validation and checkpoints

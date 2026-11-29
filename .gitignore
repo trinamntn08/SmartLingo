@@ -48,6 +48,7 @@ exports/
 *.db-*
 *.log
 # Local tools/editor state
+/.worktrees/
 .codex/*.local.toml
 .codex/sessions/
 .codex/log/

@@ -5,6 +5,7 @@ import {
   type PracticeTranscriptionRequest, type PracticeTranscriptionResponse, type PracticeTurnRequest, type PracticeTurnResponse,
   type PracticeUsage, type TargetLanguage, type TargetPracticeReply,
 } from '@smartlingo/domain';
+import { callProvider } from '../provider-call';
 
 export interface PracticeMessage { role: 'user' | 'assistant'; text: string }
 export interface PracticeProvider {
@@ -77,7 +78,10 @@ export class PracticeService {
   async turn(request: PracticeTurnRequest, signal?: AbortSignal): Promise<PracticeTurnResponse> {
     const provider = this.requireProvider();
     return this.execute(request, JSON.stringify(['turn', request.text, request.englishHelp]), async (session, providerSignal) => {
-      const result = await provider.respond({ context: session.context, history: session.history.map(message => ({ ...message })), text: request.text, englishHelp: request.englishHelp, signal: providerSignal });
+      const result = await callProvider(() => provider.respond({
+        context: session.context, history: session.history.map(message => ({ ...message })),
+        text: request.text, englishHelp: request.englishHelp, signal: providerSignal,
+      }));
       return () => {
         if (![result.inputTokens, result.outputTokens].every(value => Number.isSafeInteger(value) && value >= 0)) throw new Error('Invalid usage');
         this.inputTokens += result.inputTokens; this.outputTokens += result.outputTokens;
@@ -99,8 +103,8 @@ export class PracticeService {
     const fingerprint = JSON.stringify(['transcribe', request.mimeType, createHash('sha256').update(audio).digest('hex')]);
     try {
       return await this.execute(request, fingerprint, async (session, providerSignal) => {
-        const result = await transcriber.transcribe({ audio, mimeType: request.mimeType,
-          language: session.context.language ?? legacyPracticeLanguage, signal: providerSignal });
+        const result = await callProvider(() => transcriber.transcribe({ audio, mimeType: request.mimeType,
+          language: session.context.language ?? legacyPracticeLanguage, signal: providerSignal }));
         return () => practiceTranscriptionResponseSchema.parse({ requestId: request.requestId, text: result.text, usage: this.usage() });
       }, signal);
     } finally { audio.fill(0); }

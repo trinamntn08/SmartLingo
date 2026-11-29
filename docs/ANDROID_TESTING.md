@@ -51,10 +51,11 @@ Load these settings into the build process from a private local store or the aut
 | `SMARTLINGO_ANDROID_STORE_PASSWORD` | Keystore password. |
 | `SMARTLINGO_ANDROID_KEY_PASSWORD` | Key password. Defaults to the keystore password when unset. |
 
-From the same worktree and PowerShell session, run:
+From the same worktree and PowerShell session, clear Node subprocess diagnostics and use the direct build command. Keep shell tracing disabled when configuring credentials. A traced `npm` launcher can log its environment before running the build script.
 
 ```powershell
-npm.cmd run build:apk -- --update-from 'C:\private-builds\SmartLingo-previous.apk'
+$env:NODE_DEBUG = ''
+node scripts/android-apk.mjs build --update-from 'C:\private-builds\SmartLingo-previous.apk'
 ```
 
 The build checks the original APK and the configured certificate before exporting. It builds and signs the bundled learner, then verifies the finished package, signer and strictly higher Android version code before writing the installer and receipt. The receipt identifies the exact previous APK by SHA-256 and records its signing certificate, package and version.

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { createHash, X509Certificate } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { requirePrivateReleaseProcesses, withoutReleaseCredentials } from './lib/release-environment.mjs';
 
 const repository = fileURLToPath(new URL('../', import.meta.url));
 const windows = process.platform === 'win32';
@@ -50,11 +51,7 @@ export function parseArguments(args) {
   throw new Error('Usage: android-apk.mjs doctor|build|check-update PREVIOUS.apk [NEW.apk]|install|open');
 }
 
-function withoutSigningEnvironment(env) {
-  return Object.fromEntries(Object.entries(env).filter(([key]) => !Object.values(signingKeys).includes(key.toUpperCase())));
-}
-
-function run(command, args, { cwd = repository, env = withoutSigningEnvironment(process.env), capture = false } = {}) {
+function run(command, args, { cwd = repository, env = withoutReleaseCredentials(process.env), capture = false } = {}) {
   const result = spawnSync(command, args, { cwd, env, encoding: 'utf8', stdio: capture ? 'pipe' : 'inherit', maxBuffer: 8 * 1024 * 1024, windowsHide: true });
   if (result.error || result.status !== 0) {
     throw new Error(`${path.basename(command)} failed${result.status == null ? '' : ` (exit ${result.status})`}: ${result.error?.message ?? (capture ? result.stderr?.trim() : 'see output above')}`);
@@ -109,7 +106,7 @@ export function inspectPrerequisites({
   if (npmVersion?.split('.')[0] !== requiredNpmMajor) issues.push(`Run this command with npm ${requiredNpmMajor}.x (repository pin ${requirements.npm}).`);
   let javaHome;
   let javaVersion;
-  const probeEnvironment = withoutSigningEnvironment(env);
+  const probeEnvironment = withoutReleaseCredentials(env);
   for (const candidate of javaCandidates(env, root)) {
     const java = path.join(candidate, 'bin', executable('java'));
     if (!['java', 'javac', 'jar', 'keytool'].every(tool => exists(path.join(candidate, 'bin', executable(tool))))) continue;
@@ -136,16 +133,28 @@ export function inspectPrerequisites({
 function readyEnvironment(report, processEnvironment = process.env) {
   if (report.issues.length) throw new Error(report.issues.join('\n'));
   return {
-    ...withoutSigningEnvironment(processEnvironment), JAVA_HOME: report.javaHome, ANDROID_HOME: report.sdk, ANDROID_SDK_ROOT: report.sdk,
+    ...withoutReleaseCredentials(processEnvironment), JAVA_HOME: report.javaHome, ANDROID_HOME: report.sdk, ANDROID_SDK_ROOT: report.sdk,
     PATH: `${path.join(report.javaHome, 'bin')}${path.delimiter}${processEnvironment.PATH ?? ''}`,
   };
 }
 
 function npmCli() {
-  const candidates = [process.env.npm_execpath, path.join(path.dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js')];
+  const nodeDirectory = path.dirname(process.execPath);
+  const candidates = [
+    process.env.npm_execpath,
+    path.join(nodeDirectory, 'node_modules/npm/bin/npm-cli.js'),
+    path.join(nodeDirectory, '../lib/node_modules/npm/bin/npm-cli.js'),
+  ];
   const found = candidates.find(file => file && file.endsWith('npm-cli.js') && fs.existsSync(file));
-  if (!found) throw new Error('npm CLI not found. Run this command with npm run build:apk using a normal Node/npm installation.');
+  if (!found) throw new Error('npm CLI not found. Use a standard Node installation that includes npm.');
   return found;
+}
+
+function inspectBuildPrerequisites(settings) {
+  const { env } = settings;
+  const npmVersion = env.npm_config_user_agent?.match(/^npm\/(\S+)/)?.[1] ??
+    run(process.execPath, [npmCli(), '--version'], { env, capture: true }).trim();
+  return inspectPrerequisites({ ...settings, npmVersion });
 }
 
 function readConfiguration(root) {
@@ -309,16 +318,17 @@ function verifyPackagedExport(file, webExport, report, env, execute) {
   }
 }
 
-export function buildApk({ root = repository, execute = run, inspect = inspectPrerequisites, npm = npmCli,
+export function buildApk({ root = repository, execute = run, inspect = inspectBuildPrerequisites, npm = npmCli,
   localDebug = false, release = false, updateFrom, processEnvironment = process.env } = {}) {
   if ([localDebug, release, updateFrom].filter(Boolean).length !== 1) throw new Error(buildUsage);
+  if (!localDebug) requirePrivateReleaseProcesses();
   const previousPath = updateFrom && previousApkPath(root, updateFrom);
   const output = artifactDirectory(root, localDebug);
   // Invalidate the published pair before any operation can fail. Never hand off
   // yesterday's APK as the output of a failed attempt.
   invalidateArtifacts(output);
   readConfiguration(root);
-  const report = inspect({ root, env: withoutSigningEnvironment(processEnvironment) });
+  const report = inspect({ root, env: withoutReleaseCredentials(processEnvironment) });
   const env = readyEnvironment(report, processEnvironment);
   const previous = previousPath && readPreviousApk(previousPath, report, env, execute);
   const signing = !localDebug && readSigningKey(root, report, env, processEnvironment, execute);

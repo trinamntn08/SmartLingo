@@ -183,6 +183,31 @@ test('invalid provider replies and errors are sanitized, bounded, and cannot ret
   }
 });
 
+test('practice and transcription keep typed adapter failures out of HTTP responses and replays', async () => {
+  const marker = randomUUID();
+  const app = createApp(new SqliteLessonRepository(':memory:'), { practice: {
+    provider: { respond() { throw new PracticeError(401, marker); } },
+    transcriber: { async transcribe() { throw new PracticeError(401, marker); } },
+  } });
+  try {
+    const session = await app.inject({ method: 'POST', url: '/ai/practice/sessions', headers, payload: { context } });
+    const { sessionId } = session.json();
+    for (const [route, payload] of [
+      ['turns', request(sessionId)],
+      ['transcribe', { sessionId, requestId: randomUUID(), mimeType: 'audio/webm', audioBase64: Buffer.from('test clip').toString('base64') }],
+    ] as const) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const response = await app.inject({ method: 'POST', url: `/ai/practice/${route}`, headers, payload });
+        assert.equal(response.body.includes(marker), false);
+        assert.equal(response.statusCode, 502);
+        assert.equal(response.json().code, 'attempt_ended');
+        assert.equal(response.headers['cache-control'], 'no-store');
+      }
+    }
+    assert.equal((await app.inject('/ai/practice/status')).json().usage.usedToday, 2);
+  } finally { await app.close(); }
+});
+
 test('OpenAI wire request keeps credentials in headers, disables storage, supplies no tools and parses structured output', async () => {
   let body: Record<string, unknown> = {};
   const { french, ...details } = reply;

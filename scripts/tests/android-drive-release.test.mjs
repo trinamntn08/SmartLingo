@@ -63,6 +63,13 @@ test('previous APK must be an exact scoped filename with a complete digest', () 
   assert.throws(() => fetchPreviousApk(previousFilename, 'b'.repeat(63), 'ignored.apk', forbidden), /complete SHA-256/);
 });
 
+test('unreadable Drive metadata omits raw diagnostics', () => {
+  const opaqueDiagnostic = 'synthetic diagnostic containing an OAuth value';
+  assert.throws(() => fetchPreviousApk(previousFilename, digest(previousBytes), 'unused.apk', () => opaqueDiagnostic), {
+    message: 'Google Drive previous APK lookup returned unreadable metadata.',
+  });
+});
+
 test('previous APK is written only after digest verification and cannot be overwritten', t => {
   const { previous } = fixture(t);
   fs.unlinkSync(previous);

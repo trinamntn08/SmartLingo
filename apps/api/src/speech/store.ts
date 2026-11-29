@@ -3,7 +3,7 @@ import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { speechInputSchema, type SpeechAsset, type SpeechRequest } from '@smartlingo/domain';
 import { audioHash, identityKey, makeAsset, maxAudioBytes } from './audio';
-import { SpeechError } from './error';
+import { publicSpeechAttemptError, speechAttemptError, SpeechError } from './error';
 import { migrateSpeechDatabase } from './migrations';
 
 const retentionMs = 30 * 24 * 60 * 60_000;
@@ -29,8 +29,9 @@ export class SpeechStore {
   }
   private sweep(now: number): void {
     // Never invalidate another process's unexpired flight at startup.
-    this.db.prepare(`UPDATE speech_requests SET state='failed', error_status=409, error_message=? WHERE state='pending' AND lease_until <= ?`)
-      .run('Speech attempt ended without a confirmed result. Generate again with a new request.', now);
+    const interrupted = speechAttemptError('interrupted');
+    this.db.prepare(`UPDATE speech_requests SET state='failed', error_status=?, error_message=? WHERE state='pending' AND lease_until <= ?`)
+      .run(interrupted.statusCode, interrupted.message, now);
     this.db.prepare('DELETE FROM speech_flight WHERE lease_until <= ?').run(now);
     this.db.prepare(`DELETE FROM speech_requests WHERE state != 'pending' AND created_at < ?`).run(now - retentionMs);
     this.db.prepare('DELETE FROM speech_usage WHERE day < ?').run(this.day(now - retentionMs));
@@ -56,7 +57,7 @@ export class SpeechStore {
       if (previous) {
         if (previous.key !== key) throw new SpeechError(409, 'Request ID was already used with different speech settings.');
         if (previous.state === 'pending') throw new SpeechError(409, 'This speech request is already in progress.');
-        if (previous.state === 'failed') throw new SpeechError(Number(previous.error_status ?? 409), String(previous.error_message ?? 'Speech attempt ended. Generate again with a new request.'), true);
+        if (previous.state === 'failed') throw publicSpeechAttemptError(previous.error_status, previous.error_message);
         const asset = this.asset(key);
         if (!asset) throw new SpeechError(500, 'Saved speech is missing. It was not regenerated.');
         return { asset, cacheHit: previous.cache_hit === 1 };
@@ -82,15 +83,16 @@ export class SpeechStore {
   complete(request: SpeechRequest, asset: SpeechAsset, now: number): void {
     this.transaction(() => {
       const flight = this.db.prepare('SELECT request_id, lease_until FROM speech_flight').get();
-      if (flight?.request_id !== request.requestId || Number(flight.lease_until) <= now) throw new SpeechError(409, 'Speech attempt expired. Generate again with a new request.', true);
+      if (flight?.request_id !== request.requestId || Number(flight.lease_until) <= now) throw speechAttemptError('expired');
       this.db.prepare('INSERT INTO speech_assets VALUES(?,?,?,?,?)').run(asset.key, JSON.stringify(asset.input), Buffer.from(asset.audioBase64, 'base64'), asset.byteLength, asset.sha256);
       this.db.prepare(`UPDATE speech_requests SET state='succeeded' WHERE id=? AND state='pending'`).run(request.requestId);
       this.db.prepare('DELETE FROM speech_flight WHERE request_id=?').run(request.requestId);
     });
   }
   fail(requestId: string, error: SpeechError): void {
+    const failure = publicSpeechAttemptError(error.statusCode, error.message);
     this.transaction(() => {
-      this.db.prepare(`UPDATE speech_requests SET state='failed', error_status=?, error_message=? WHERE id=? AND state='pending'`).run(error.statusCode, error.message, requestId);
+      this.db.prepare(`UPDATE speech_requests SET state='failed', error_status=?, error_message=? WHERE id=? AND state='pending'`).run(failure.statusCode, failure.message, requestId);
       this.db.prepare('DELETE FROM speech_flight WHERE request_id=?').run(requestId);
     });
   }

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { requirePrivateReleaseProcesses, withoutReleaseCredentials } from './lib/release-environment.mjs';
 
 const repository = fileURLToPath(new URL('../', import.meta.url));
 const folderId = '1ixuZ1ZR-NnYeoA15sCN9d4AQCuoLi42_';
@@ -16,8 +17,12 @@ function execute(command, args, options) {
   return execFileSync(command, args, { encoding: 'utf8', windowsHide: true, ...options });
 }
 
+function withoutDriveEnvironment() {
+  return Object.fromEntries(Object.entries(withoutReleaseCredentials(process.env)).filter(([key]) => !/^RCLONE_/i.test(key)));
+}
+
 function drive(run, operation, args, output = 'pipe') {
-  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^RCLONE_/i.test(key)));
+  const env = withoutDriveEnvironment();
   env.RCLONE_CONFIG_SMARTLINGO_DRIVE_TYPE = 'drive';
   const token = process.env.RCLONE_CONFIG_SMARTLINGO_DRIVE_TOKEN;
   if (token) env.RCLONE_CONFIG_SMARTLINGO_DRIVE_TOKEN = token;
@@ -28,6 +33,15 @@ function drive(run, operation, args, output = 'pipe') {
     // Rclone errors can include credential configuration or HTTP request details.
     const status = Number.isInteger(error.status) ? ` (rclone exit ${error.status})` : '';
     throw new Error(`Google Drive ${operation} failed in the dedicated SmartLingo folder${status}. Check the workflow's Drive credentials and folder access.`);
+  }
+}
+
+function driveMetadata(run, operation, args) {
+  const output = drive(run, operation, args);
+  try {
+    return JSON.parse(output);
+  } catch {
+    throw new Error(`Google Drive ${operation} returned unreadable metadata.`);
   }
 }
 
@@ -59,13 +73,14 @@ function hashFile(file, algorithm = 'sha256') {
 }
 
 export function fetchPreviousApk(filename, expectedHash, target, run = execute) {
+  requirePrivateReleaseProcesses();
   if (!/^SmartLingo-[a-z0-9._-]{1,150}\.apk$/i.test(filename ?? '')) {
     throw new Error('Enter the exact SmartLingo APK filename from ggdrive.');
   }
   if (!sha256Pattern.test(expectedHash ?? '')) {
     throw new Error('Enter the complete SHA-256 of the APK installed on your device.');
   }
-  const metadata = JSON.parse(drive(run, 'previous APK lookup', ['lsjson', '--stat', `${remote}${filename}`]));
+  const metadata = driveMetadata(run, 'previous APK lookup', ['lsjson', '--stat', `${remote}${filename}`]);
   if (metadata?.IsDir !== false || metadata.Name !== filename) {
     throw new Error('The previous APK must be a file with the exact supplied filename in ggdrive.');
   }
@@ -78,11 +93,17 @@ export function fetchPreviousApk(filename, expectedHash, target, run = execute) 
 }
 
 function readDeliveryReceipt(root, delivery, run) {
+  requirePrivateReleaseProcesses();
   const directory = path.join(root, 'dist/android');
   const candidate = path.join(directory, 'SmartLingo-preview.apk');
-  const receipt = JSON.parse(fs.readFileSync(path.join(directory, 'SmartLingo-preview.provenance.json'), 'utf8'));
-  const env = { ...process.env };
-  delete env.RCLONE_CONFIG_SMARTLINGO_DRIVE_TOKEN;
+  const content = fs.readFileSync(path.join(directory, 'SmartLingo-preview.provenance.json'), 'utf8');
+  let receipt;
+  try {
+    receipt = JSON.parse(content);
+  } catch {
+    throw new Error('The APK delivery receipt is not valid JSON. Rebuild the signed APK.');
+  }
+  const env = withoutDriveEnvironment();
   const commit = run('git', ['rev-parse', 'HEAD'], { cwd: root, env }).trim();
   const dirty = run('git', ['status', '--porcelain'], { cwd: root, env }).trim();
   if (receipt?.schemaVersion !== 3 || receipt.delivery !== delivery || receipt.dirty !== false ||
@@ -143,7 +164,7 @@ function uploadVerifiedApk(candidate, receipt, run) {
     return hashFile(downloaded, 'md5');
   });
 
-  const metadata = JSON.parse(drive(run, 'metadata lookup', ['lsjson', '--stat', '--hash', destination]));
+  const metadata = driveMetadata(run, 'metadata lookup', ['lsjson', '--stat', '--hash', destination]);
   const remoteMd5 = metadata?.Hashes?.md5 ?? metadata?.Hashes?.MD5;
   if (metadata?.IsDir !== false || metadata.Name !== filename || metadata.Size !== bytes || remoteMd5 !== md5 ||
       !/^[a-z0-9_-]+$/i.test(metadata.ID ?? '')) {

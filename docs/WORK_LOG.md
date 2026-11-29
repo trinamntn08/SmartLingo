@@ -2,6 +2,13 @@
 
 Track every work request here, including status checks, reviews and documentation tasks. Follow [the session workflow](SESSION_WORKFLOW.md#repository-check-and-synchronization-first) before reporting status or editing. Keep one dated entry per task, update it as work progresses, and preserve previous entries. Full implementation evidence belongs in linked plans, decisions and Git history; [the checkpoint](SESSION_CHECKPOINT.md) owns the latest recovery action.
 
+## 2026-11-29 Check what reached main
+
+- Start. At 10:03 CET, Europe/Paris, inspected 23 worktrees and verified all 88 live GitHub branch heads against the fetched refs with no mismatches. The primary checkout `D:/dev/projects/SmartLingo` matched `origin/release/browser-preview-2026-11-29` at `9eb6231ceb2e50889827c1839a255a06c84d89b2` (0/0). The index and tracked worktree were clean. The existing untracked local file was excluded.
+- Main. Live `origin/main` is `018f8ca975cc08542289bba2e75d2696c85c5c8a`. It contains the workflow branch and only advertised pull-request head, `b56c7c16176a9c82e38ccab3e70294d58c39fea1`. Local `main` remains at `1c6e943a3a2f4d9fdbf6886a71ac31c0d3b235ef`.
+- Feature comparison. The browser preview `9eb6231ceb2e50889827c1839a255a06c84d89b2`, shared courses `a70d5e8ed90ec7a21c64335469589c13bb3b8962`, Android 0.2.10 `fa4b7af60fbba91b6bb6a3d4c0a574691675a3b4`, Android 0.2.9 `d9c0fb1a80a79eb11d78526358853df3b9faa8f6`, modular refactor `32e867d14888dfca886a3b1855fdd80b0f910c67`, sidebar `072f5e626ec1c46baee568c2dfb455e1994df67e`, dedicated Drive rule `abc0a327930a8b8bfa095fa70df899e8ff653a9c` and older hosted preview `c88bc4127c6ab857d0d3b2bc85c65e366b4412fe` are outside main's ancestry. The browser preview and main have 88 and eight unique commits respectively, including after patch-equivalence filtering. Direct tree checks found the shared guided catalogue, course study registry, Android application tree and Drive decision on their source branches and absent from main.
+- Outcome. This is a status check. Recorded the evidence on a separate documentation branch. Repository and TypeScript checks passed. The existing local preview responded with build `e788a1fbe28bf679ff3e7f5ca86467979bdd1caaefe71465ae1f786dc1518a83`. No application source or preview changed.
+
 ## 2026-11-29 Build the latest local browser preview
 
 - Start. At 09:52 CET, Europe/Paris, inspected 23 worktrees and matched all 87 fetched refs with the live GitHub branch inventory. The tracked primary worktree matched `origin/docs/pin-smartlingo-ggdrive` at `abc0a327930a8b8bfa095fa70df899e8ff653a9c` (0/0), with an existing untracked local file excluded. Port 8082 was not listening. The dedicated Drive rule and its session notes are recorded on that docs branch.

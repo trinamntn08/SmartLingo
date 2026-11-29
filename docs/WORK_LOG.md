@@ -2,6 +2,15 @@
 
 Track every work request here, including status checks, reviews and documentation tasks. Follow [the session workflow](SESSION_WORKFLOW.md#repository-check-and-synchronization-first) before reporting status or editing. Keep one dated entry per task, update it as work progresses, and preserve previous entries. Full implementation evidence belongs in linked plans, decisions and Git history; [the checkpoint](SESSION_CHECKPOINT.md) owns the latest recovery action.
 
+## 2026-11-29 Merge completed tasks and clean up local files
+
+- Start. At 14:03 CET, Europe/Paris, all 95 fetched branch heads matched GitHub. Inspected six registered worktrees. The primary checkout and upstream matched b85d12e92b796abb6e01bf69d0d5016d2faddcc8 (0/0), with an existing untracked local file. Started docs/task-closeout from the published worktree consolidation at 5443a87ce62388d66c4a7a62568bf6db2fb675c3, one documentation-only commit ahead of live main c541fb6db13fc7856ab644c1c8873cf10a027b84.
+- Relevant work. Cloud workflow commit b56c7c16176a9c82e38ccab3e70294d58c39fea1 is in main. The consolidation checkpoint supplies the current worktree path and cleanup procedure. The earlier local artifact cleanup at eb0533ce51b3816caf9ccbb80163f07c3b015dee and cleanup prompt at 1c5c5d53e88e9fd06da9f79780c3694183518835 supply evidence for generated-file retention. Their branches also carry separate Android changes. The experimental session helper at 8e368857b2f079293c647a390b56b83d56170644 still uses the older path. Keep these separate source changes outside this documentation delivery.
+- Scope. Make validation, GitHub merge to main, verified task worktree removal and disposal of inactive regenerable task files the documented closeout. Apply it to this documentation task while protecting active and unfinished work. Next revise the current instructions and validate the combined documentation change.
+
+- Documentation. Updated the current workflow, AGENTS, contributor guide, Cloud handoff and decision records. Completed tasks now use verified main delivery and remove their clean local worktree after merge. Regenerable task caches, test and simulator files, and build output are cleared after their last use. Pending review evidence, unique artifacts and data retain explicit preservation checks.
+- Validation. Reviewed the combined documentation diff. Repository and TypeScript checks passed, as did all 34 tooling and 326 application tests. The task checkpoint supplies the reviewed source for GitHub delivery. Verify the pull request result on live main, then retire this task checkout and its dependency installation.
+
 ## 2026-11-29 Consolidate local SmartLingo worktrees
 
 - Start. At 12:22 CET, Europe/Paris, verified all 94 live GitHub heads against the fetched refs and inspected 24 registered worktrees. The primary checkout matched origin/feat/github-apk-drive at b85d12e92b796abb6e01bf69d0d5016d2faddcc8 (0/0), with its existing untracked file outside this task. Started chore/consolidate-local-worktrees in the new project-local worktree directory at verified origin/main c541fb6db13fc7856ab644c1c8873cf10a027b84 (0/0 against that base).

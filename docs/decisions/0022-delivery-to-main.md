@@ -11,9 +11,9 @@ The owner reported missing features when starting work. GitHub's default `main` 
 
 Push each completed feature or repository-changing task directly to `main` using a normal push. If work used a topic branch, integrate it locally first. Pull requests, manual checks, reviews, and CI waits are optional. Apply the same workflow to local and Cloud work. Confirm the commit on GitHub and report any push blocker.
 
-## Current delivery
+## Later decisions
 
-The owner restored standing authorization for reviewed and validated task-branch pushes. The separate 2026-11-29 instruction to merge the current work into `main` applies to that integration. Future changes to `main` require explicit authorization. Follow the [checkpoint policy](../SESSION_WORKFLOW.md#automatic-checkpoint-commits) and [authorized main delivery procedure](../SESSION_WORKFLOW.md#delivery-to-main).
+The owner first restored a topic-branch workflow and scoped main merges to explicit requests. Later on 2026-11-29, the owner established verified main delivery and cleanup for completed tasks. See [ADR 0055](0055-task-closeout.md) for the current decision.
 
 ## Original consequences
 

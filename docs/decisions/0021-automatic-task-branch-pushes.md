@@ -15,4 +15,4 @@ Keep unrelated work and other branches untouched. A detached/main checkout needs
 
 ## Consequences
 
-Completed work is normally recoverable from GitHub as well as the local checkout. Failed checks/commits/pushes need an accurate checkpoint and exact next action. This does not grant new feature scope, merging, deployment, curriculum publication, direct updates to main or blanket staging. It does not install a background watcher or make hooks push automatically. Follow [the session workflow](../SESSION_WORKFLOW.md#automatic-checkpoint-commits).
+Completed work is normally recoverable from GitHub as well as the local checkout. Failed checks, commits and pushes need an accurate checkpoint and exact next action. Checkpoint pushes cover the authorised task scope. The later [task closeout decision](0055-task-closeout.md) covers merging to main and local cleanup. Follow [the session workflow](../SESSION_WORKFLOW.md#automatic-checkpoint-commits).

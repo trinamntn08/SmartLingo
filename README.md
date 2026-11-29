@@ -40,9 +40,9 @@ For lesson, notebook, editor/publication, private learning-backup and voice inst
 
 ## Test on Android
 
-Build the private French and Japanese test APK with `npm.cmd run build:apk` after setting up the Android SDK and passing `npm.cmd run android:doctor`. The installer is saved to `dist/android/SmartLingo-preview.apk`. The [Android testing guide](docs/ANDROID_TESTING.md) covers Windows setup, verification, phone installation, backup and device testing.
+After Android SDK setup and `npm.cmd run android:doctor`, build a phone update with `npm.cmd run build:apk -- --update-from PREVIOUS.apk`. The original APK and its signing key are required. Use `npm.cmd run build:apk -- --local-debug` for local testing. The [Android testing guide](docs/ANDROID_TESTING.md) covers signing, the two output locations, installation and recovery.
 
-For Cloud builds and delivery to the dedicated SmartLingo folder, use the [APK and ggdrive runbook](docs/CLOUD_WORKFLOW.md#build-and-upload-the-smartlingo-apk-on-request).
+To build and send an Android update from GitHub without a local computer, set up the [GitHub Actions APK workflow](docs/CLOUD_WORKFLOW.md#build-and-upload-from-github-actions). For a Codex Cloud or local build, use the [APK and ggdrive runbook](docs/CLOUD_WORKFLOW.md#build-and-upload-the-smartlingo-apk-on-request). Both routes use the dedicated SmartLingo APK folder.
 
 ## Test the offline-ready preview
 

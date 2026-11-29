@@ -13,7 +13,8 @@
 - Inspect the working tree before edits. Preserve unrelated work.
 - Check `docs/REPOSITORY_STATE.md` and fetched branch/worktree history before declaring a feature missing. The current learner baseline includes Japanese; Android APK and hosted implementations have separate histories.
 - This repository contains a local learner preview and curriculum API/editor. Check `docs/STATUS.md` for verified behaviour and remaining milestone work; do not claim planned functionality exists.
-- For an APK request, follow the [build and Drive runbook](docs/CLOUD_WORKFLOW.md#build-and-upload-the-smartlingo-apk-on-request). Verify the live build source ref, APK signature and provenance, and Drive read-back before handing off.
+- Run GitHub Actions only when the owner asks. Keep local checks and authorized Git checkpoint pushes part of ordinary work.
+- When the owner asks for an APK delivery, dispatch the GitHub Actions build and monitor it through verified upload to ggdrive. Follow the [build and Drive runbook](docs/CLOUD_WORKFLOW.md#build-and-upload-the-smartlingo-apk-on-request) for release inputs, source, signature, provenance, and Drive read-back.
 - In SmartLingo requests, **ggdrive** means the [dedicated SmartLingo APK folder](https://drive.google.com/drive/folders/1ixuZ1ZR-NnYeoA15sCN9d4AQCuoLi42_). Scope each upload and verification to that folder ID. If access fails, keep the verified artifact for retry and report the error.
 
 ## Product constraints

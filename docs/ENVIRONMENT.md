@@ -24,7 +24,7 @@ The owner confirms republishing the SmartLingo environment and opening it on the
 
 The root package is private to prevent accidental npm publication. Its files allowlist makes the bootstrap tooling package inspectable without bundling learner data, API keys, caches, node_modules, or unverified reference images.
 
-Run `npm run pack:check` to inspect the bootstrap tooling package. `npm run build:web` exports local web assets under `apps/learner/dist`. `npm run build:apk` packages the learner in a private debug APK under `dist/android`. Install the JDK and SDK components listed in the [Android testing guide](ANDROID_TESTING.md) before building the APK. iOS packaging remains planned. Databases, APKs, debug keys and generated artifacts stay outside Git.
+Run `npm run pack:check` to inspect the bootstrap tooling package. `npm run build:web` exports local web assets under `apps/learner/dist`. `npm run build:apk -- --update-from PREVIOUS.apk` uses the original signing key to build a verified in-place update under `dist/android`. `npm run build:apk -- --local-debug` writes a machine-signed test APK to `dist/android/local-debug`. Install the JDK and SDK components listed in the [Android testing guide](ANDROID_TESTING.md) before building. Keep databases, APKs, signing keys and generated artifacts outside Git.
 
 For the static-preview deployment steps and the separate work required for a hosted API, see [Architecture and deployment explained](ARCHITECTURE_EXPLAINED.md#7-deploying-in-stages). The local preview server and loopback API are not a public hosting configuration.
 

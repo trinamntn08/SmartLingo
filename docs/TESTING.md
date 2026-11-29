@@ -30,7 +30,7 @@ git diff --check
 | `test:offline` | Exported-browser journeys across desktop/320px for explicit download, interrupted/corrupt transfer, update, removal, cold learning/report/resource use and stalled-navigation fallback. Uses test-only response controls; the production server has none. |
 | `test:android-contract` | Chromium tests on the export with a simulated Android bridge and ordinary browser regression cases. |
 
-`npm test` runs tooling and application suites. The [GitHub workflow](../.github/workflows/verify.yml) runs those checks plus Chromium and offline journeys on Ubuntu with isolated fixtures, read-only repository permissions and fake providers. It creates no deployment; remote job success must be verified separately.
+`npm test` runs tooling and application suites. When explicitly dispatched, [Verify SmartLingo](../.github/workflows/verify.yml) runs those checks plus Chromium and offline journeys on Ubuntu with isolated fixtures, read-only repository permissions and fake providers. Verify the remote run result separately.
 
 Development browser tests use `localhost:8081` (reusable outside CI) and an isolated in-memory curriculum API at `127.0.0.1:3002`. Only the tested browser is routed to that API. The offline suite starts its own test server on `localhost:8185` and refuses to reuse a listener. The owner review preview uses port 8082.
 

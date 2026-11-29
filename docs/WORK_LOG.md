@@ -2,6 +2,80 @@
 
 Track every work request here, including status checks, reviews and documentation tasks. Follow [the session workflow](SESSION_WORKFLOW.md#repository-check-and-synchronization-first) before reporting status or editing. Keep one dated entry per task, update it as work progresses, and preserve previous entries. Full implementation evidence belongs in linked plans, decisions and Git history; [the checkpoint](SESSION_CHECKPOINT.md) owns the latest recovery action.
 
+## 2026-11-29 Reclaim space from obsolete local artifacts
+
+- Start. At 11:45 CET, Europe/Paris, inspected the primary checkout and 23 registered sibling worktrees. Full fetch matched all 93 live origin branch names and SHAs. The primary `feat/github-apk-drive` was 0 ahead and 0 behind `b85d12e92b796abb6e01bf69d0d5016d2faddcc8`, with an empty index and tracked diff and one existing untracked local file. The isolated notes branch starts from the prior prompt checkpoint `1c5c5d53e88e9fd06da9f79780c3694183518835`, which adds only the two workflow notes. The previous Android cleanup `786219d21c5284ad65652f95db68083f87da1503` is in source ancestry. No separate Cloud cleanup source requires integration.
+- Baseline. C: had 11,640,745,984 bytes free and D: had 4,648,878,080. The primary contained 2,547,973,612 logical bytes across 50,771 files and 5 skipped reparse points. Siblings contained 21,079,532,272 logical bytes across 579,099 files and 90 skipped reparse points. No inventory access errors. The primary listener on 8082 returned HTTP 200 and matched the local 814-entry export `e788a1fbe28bf679ff3e7f5ca86467979bdd1caaefe71465ae1f786dc1518a83`, previously verified from the browser preview lineage at `9eb6231ceb2e50889827c1839a255a06c84d89b2`. That lineage and `a70d5e8ed90ec7a21c64335469589c13bb3b8962` are ancestors of the current checkout. The preview is preserved in place. Port 3001 had no listener. Android tooling and unrelated development processes were active.
+- Scope. Clean verified generated and inactive primary paths only. Protect learner state, the active build, source, APKs, signing materials, dependencies and offline tool caches. Sibling worktrees are report-only. Baseline `npm.cmd run check`, Git diff comparisons and `git diff --check` passed.
+- Before cleanup. Independently reviewed sibling sizes, historical exports and Playwright scratch using the inherited session model. Approved 33 exact paths and 32,191,067 logical bytes across five batches. The passed reports contain only Playwright status and screenshots whose names match tracked test producers. The orphan worker directory is normally deleted by Playwright on worker exit. The historical exports have pinned commits and verified offline dependency inputs. Preserve finalized failure traces, the worker folder with audio, test output mixed with backups, historical recovery trees and exports with original-path consumers. Keep temporary verified rollback copies outside the repository through post-batch checks.
+- Outcome. Removed 30 directories containing 367 generated files and 31,057,059 logical bytes. The five before/after deletion measurements sum to a 31,797,248-byte increase on D:. C: changed by −4,096 bytes during those immediate windows. Rollback copies were hash-verified on C: and removed after validation. At the cleanup boundary, free space was 4,920,528,896 bytes on D: and 11,585,183,744 bytes on C:, including concurrent activity and the temporary documentation checkout.
+- Verification. After each batch, the tracked and staged comparisons and the untracked status matched the primary baseline. `git diff --check` and `npm.cmd run check` passed. The same preview PID served all 814 manifest files with matching sizes and SHA-256 digests after every batch. The manifest, index and service-worker bytes also matched. No preview rebuild, browser-state write, Android build, or API call was needed.
+- Retained. Preserved the three hash-matched test output copies `.tmp/french-compact-offline-final`, `.tmp/navigation-editor-check` and `.tmp/lesson-steps-final-e2e-results` after checking the removed duplicate paths for consumers. Kept the 89,179,695-byte `test-results/.playwright-artifacts-0` with audio and trace evidence, finalized failure traces, current review outputs, test folders mixed with backups, and historical exports with consumers or unverified regeneration. Kept project-local Android tools (734,247,643 bytes), the npm offline cache (521,270,734 bytes), root dependencies (400,203,451 bytes), active browser export (21,672,106 bytes), signed Android artifacts and provenance, learner data, and recovery folders.
+- Tracked observations. Matching Git blobs include mirrored curriculum skill files under `.agents/skills` and `tooling/agents/skills` and two Japanese audio paths with the same bytes. These tracked paths remain intact.
+
+Paths below are relative to `D:/dev/projects/SmartLingo`. Passed Playwright outputs were written by the repository's fixture tests and can be regenerated with the corresponding Playwright case and output directory on an isolated port. The worker scratch directory was generated by Playwright's automatic worker artifact handling and had no active worker or reader. A fixture rerun with tracing can recreate that artifact type. Historical Expo exports were inactive and have exact source commits and locally available lockfile tarballs. Rebuild a historical export in an isolated checkout with `npm.cmd ci --offline` using the retained project cache, then `npm.cmd run export --workspace @smartlingo/learner` with a scratch output directory and the historical offline manifest preparation where applicable. Older test and export timestamps were not reproduced.
+
+| Removed path | Logical bytes | Files | Producer |
+| --- | ---: | ---: | --- |
+| `test-results/.playwright-artifacts-3` | 10,194,145 | 198 | Playwright worker scratch |
+| `.tmp/grammar-e2e-results` | 2,116,331 | 13 | Passed Playwright fixture run |
+| `.tmp/french-word-cards-e2e-results` | 1,926,591 | 13 | Passed Playwright fixture run |
+| `.tmp/listening-test-results` | 1,807,877 | 5 | Passed Playwright fixture run |
+| `.tmp/final-session-export` | 1,428,507 | 7 | Expo export from `35f88535fe7691e393b3940b0a2f229fda36b0d8` |
+| `.tmp/personal-notebook-export` | 1,426,633 | 6 | Expo export from `57a2f258dca91359f2a0de02962ce7f462ebe91b` |
+| `.tmp/duration-export` | 1,423,636 | 6 | Expo export from `90634c208bf775d675ea5371a0cf4a12c9e5e6a0` |
+| `.tmp/metadata-export` | 1,263,598 | 7 | Expo export from `6f6a58f9b4329dddd0db3f26911fdc1cff70122d` |
+| `.tmp/dialogue-export` | 1,262,582 | 7 | Expo export from `785f385d7a91051d072a3fe3058ad622068b35c2` |
+| `.tmp/in-lesson-listening-offline-results` | 974,235 | 11 | Passed Playwright fixture run |
+| `.tmp/lesson-first-offline-final-results` | 959,300 | 11 | Passed Playwright fixture run |
+| `.tmp/preview-2026-11-26-tests` | 715,104 | 5 | Passed Playwright fixture run |
+| `.tmp/five-step-course-final-offline-results` | 642,659 | 7 | Passed Playwright fixture run |
+| `.tmp/lesson-steps-offline-results` | 596,377 | 7 | Passed Playwright fixture run |
+| `.tmp/secondary-editor-results` | 511,940 | 10 | Passed Playwright fixture run |
+| `.tmp/french-compact-offline` | 481,702 | 7 | Passed Playwright fixture run |
+| `.tmp/cloud-preview-test-results` | 407,288 | 3 | Passed Playwright fixture run |
+| `.tmp/next-label-offline-results` | 358,665 | 5 | Passed Playwright fixture run |
+| `.tmp/grammar-offline-results` | 317,911 | 3 | Passed Playwright fixture run |
+| `.tmp/next-label-e2e-results` | 302,201 | 4 | Passed Playwright fixture run |
+| `test-results/offline` | 252,889 | 3 | Passed Playwright fixture run |
+| `test-results/japanese-course-cleanup-offline` | 252,494 | 3 | Passed Playwright fixture run |
+| `test-results/guided-discovery-offline` | 252,029 | 3 | Passed Playwright fixture run |
+| `.tmp/dialogue-browser` | 242,315 | 8 | Passed Playwright fixture run |
+| `.tmp/five-step-course-integrity-results` | 237,393 | 3 | Passed Playwright fixture run |
+| `.tmp/lesson-steps-final-offline-results` | 196,460 | 3 | Passed Playwright fixture run |
+| `.tmp/lesson-steps-editor-results` | 140,366 | 2 | Passed Playwright fixture run |
+| `test-results/japanese-course-cleanup-e2e` | 138,403 | 3 | Passed Playwright fixture run |
+| `test-results/key-phrases-browser` | 124,979 | 2 | Passed Playwright fixture run |
+| `.tmp/navigation-final-offline` | 102,449 | 2 | Passed Playwright fixture run |
+
+Sibling worktrees were inventoried from filesystem metadata and kept intact. Names on D: are below `D:/dev/projects/SmartLingo-sessions`. The detached C: Android tree is below `C:/Users/trina/Documents/Codex/2026-11-28/on-windows-use-rclone-to-open/work`. D: siblings total 20,354,772,196 logical bytes and C: holds 724,760,076 logical bytes.
+
+| Sibling worktree | Files | Logical bytes |
+| --- | ---: | ---: |
+| `android-current-learner-apk` | 28,030 | 5,874,704,813 |
+| `fix-android-apk-upgrade` | 27,998 | 3,313,132,265 |
+| `shared-language-learning` | 27,095 | 1,119,252,237 |
+| `today-study-actions` | 26,469 | 1,063,384,065 |
+| `smartlingo-android-0.2.7 (C:)` | 32,426 | 724,760,076 |
+| `main-merge` | 32,473 | 723,870,995 |
+| `android-phone-redesign` | 29,333 | 698,647,005 |
+| `cloud-workflow` | 34,214 | 603,690,760 |
+| `android-phone-redesign-prompt` | 27,617 | 561,698,901 |
+| `local-beta-preview` | 26,184 | 559,628,094 |
+| `japanese-course-b1` | 26,050 | 554,938,338 |
+| `preview-consolidation` | 26,196 | 552,134,222 |
+| `quick-practice` | 26,173 | 551,673,838 |
+| `browser-back` | 26,036 | 549,842,974 |
+| `generated-photo-library` | 26,011 | 539,622,940 |
+| `android-testing-prompt` | 26,077 | 536,396,350 |
+| `concurrent-sessions` | 25,808 | 535,435,782 |
+| `design-skill-investigation` | 26,023 | 535,201,856 |
+| `japanese-reading-typography` | 25,266 | 460,954,936 |
+| `focused-lesson-validation` | 25,307 | 430,560,363 |
+| `french-dialogue-validation` | 25,145 | 413,199,969 |
+| `sidebar-redesign-prompt` | 2,420 | 163,011,164 |
+| `android-upgrade-prompt` | 748 | 13,790,329 |
+
 ## 2026-11-29 Draft a repository cleanup prompt
 
 - Start. At 11:42 CET, Europe/Paris, inspected 24 worktrees and matched all 92 fetched origin branch names and full SHAs with live GitHub. Local and live `feat/github-apk-drive` matched at `b85d12e92b796abb6e01bf69d0d5016d2faddcc8` (0 ahead, 0 behind), with one pre-existing untracked local file preserved. Used this synchronized baseline for the documentation checkpoint in an isolated worktree.

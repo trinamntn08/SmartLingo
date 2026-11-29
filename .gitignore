@@ -30,6 +30,9 @@ apps/android/android/capacitor-cordova-android-plugins/
 .[eE][nN][vV].*
 !.env.example
 !.env.*.example
+[Ss][Ee][Cc][Rr][Ee][Tt][Ss].[Jj][Ss][Oo][Nn]
+[Cc][Rr][Ee][Dd][Ee][Nn][Tt][Ii][Aa][Ll][Ss].[Jj][Ss][Oo][Nn]
+[Rr][Cc][Ll][Oo][Nn][Ee].[Cc][Oo][Nn][Ff]
 *.pem
 *.key
 *.p12

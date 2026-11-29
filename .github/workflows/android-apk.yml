@@ -22,6 +22,7 @@ concurrency:
 env:
   CI: 'true'
   EXPO_NO_TELEMETRY: '1'
+  NODE_DEBUG: ''
 
 defaults:
   run:
@@ -94,6 +95,7 @@ jobs:
           RCLONE_CONFIG_SMARTLINGO_DRIVE_TYPE: drive
           RCLONE_CONFIG_SMARTLINGO_DRIVE_TOKEN: ${{ secrets.RCLONE_CONFIG_SMARTLINGO_DRIVE_TOKEN }}
         run: |
+          set +x
           : "${RCLONE_CONFIG_SMARTLINGO_DRIVE_TOKEN:?Set the Drive token in the smartlingo-apk environment}"
           node scripts/android-drive-release.mjs fetch "$PREVIOUS_APK" "$PREVIOUS_SHA256" "$RUNNER_TEMP/smartlingo-previous.apk"
       - name: Build and verify the signed APK
@@ -105,23 +107,27 @@ jobs:
           SMARTLINGO_ANDROID_STORE_PASSWORD: ${{ secrets.SMARTLINGO_ANDROID_STORE_PASSWORD }}
           SMARTLINGO_ANDROID_KEY_PASSWORD: ${{ secrets.SMARTLINGO_ANDROID_KEY_PASSWORD }}
         run: |
+          set +x
           : "${SMARTLINGO_ANDROID_KEYSTORE_B64:?Set the signing keystore in the smartlingo-apk environment}"
           : "${SMARTLINGO_ANDROID_KEY_ALIAS:?Set the signing key alias in the smartlingo-apk environment}"
           : "${SMARTLINGO_ANDROID_STORE_PASSWORD:?Set the keystore password in the smartlingo-apk environment}"
           umask 077
-          SMARTLINGO_ANDROID_KEYSTORE="$(mktemp "$RUNNER_TEMP/smartlingo-keystore.XXXXXXXX")"
-          export SMARTLINGO_ANDROID_KEYSTORE
-          trap 'rm -f -- "$SMARTLINGO_ANDROID_KEYSTORE"' EXIT
-          printf '%s' "$SMARTLINGO_ANDROID_KEYSTORE_B64" | base64 --decode > "$SMARTLINGO_ANDROID_KEYSTORE"
-          unset SMARTLINGO_ANDROID_KEYSTORE_B64
-          if [[ -z "$SMARTLINGO_ANDROID_KEY_PASSWORD" ]]; then
-            unset SMARTLINGO_ANDROID_KEY_PASSWORD
-          fi
+          keystore_b64="$SMARTLINGO_ANDROID_KEYSTORE_B64"
+          key_alias="$SMARTLINGO_ANDROID_KEY_ALIAS"
+          store_password="$SMARTLINGO_ANDROID_STORE_PASSWORD"
+          key_password="${SMARTLINGO_ANDROID_KEY_PASSWORD:-$store_password}"
+          unset SMARTLINGO_ANDROID_KEYSTORE_B64 SMARTLINGO_ANDROID_KEY_ALIAS SMARTLINGO_ANDROID_STORE_PASSWORD SMARTLINGO_ANDROID_KEY_PASSWORD
+          keystore="$(mktemp "$RUNNER_TEMP/smartlingo-keystore.XXXXXXXX")"
+          trap 'rm -f -- "$keystore"' EXIT
+          printf '%s' "$keystore_b64" | base64 --decode > "$keystore"
+          unset keystore_b64
           build_args=(--release)
           if [[ "$UPDATE_REQUESTED" == 'true' ]]; then
             build_args=(--update-from "$RUNNER_TEMP/smartlingo-previous.apk")
           fi
-          npm run build:apk -- "${build_args[@]}"
+          SMARTLINGO_ANDROID_KEYSTORE="$keystore" SMARTLINGO_ANDROID_KEY_ALIAS="$key_alias" \
+            SMARTLINGO_ANDROID_STORE_PASSWORD="$store_password" SMARTLINGO_ANDROID_KEY_PASSWORD="$key_password" \
+            node scripts/android-apk.mjs build "${build_args[@]}"
       - name: Upload the APK to ggdrive and verify the downloaded copy
         id: drive_delivery
         env:
@@ -129,12 +135,15 @@ jobs:
           RCLONE_CONFIG_SMARTLINGO_DRIVE_TYPE: drive
           RCLONE_CONFIG_SMARTLINGO_DRIVE_TOKEN: ${{ secrets.RCLONE_CONFIG_SMARTLINGO_DRIVE_TOKEN }}
         run: |
+          set +x
           : "${RCLONE_CONFIG_SMARTLINGO_DRIVE_TOKEN:?Set the Drive token in the smartlingo-apk environment}"
           upload_args=(--folder-summary)
           if [[ "$UPDATE_REQUESTED" == 'true' ]]; then
             upload_args=("$RUNNER_TEMP/smartlingo-previous.apk" "${upload_args[@]}")
           fi
-          node scripts/android-drive-release.mjs upload "${upload_args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+          summary="$(node scripts/android-drive-release.mjs upload "${upload_args[@]}")"
+          printf '%s\n' "$summary"
+          printf '%s\n' "$summary" >> "$GITHUB_STEP_SUMMARY"
       - name: Encrypt the verified APK for recovery
         id: encrypt_recovery
         if: ${{ failure() && steps.apk_build.outcome == 'success' && steps.drive_delivery.outcome == 'failure' }}

@@ -128,6 +128,8 @@ In the SmartLingo repository, open **Settings → Environments → New environme
 
 Enter the values directly in GitHub's secret fields. Keep the keystore and its encrypted backup outside the repository. Base64 is the transfer format for the keystore bytes. [GitHub binary secret setup](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets#storing-base64-binary-blobs-as-secrets) · [SmartLingo signing setup](ANDROID_TESTING.md#build-an-update-for-an-existing-installation)
 
+The credential-bearing workflow steps clear Node subprocess diagnostics and disable Bash tracing. Use the [direct Android command](ANDROID_TESTING.md#build-an-update-for-an-existing-installation) for a local signed build. Keep OAuth JSON and keystores outside the source checkout.
+
 Install `age` and run `age-keygen -o '<private-key-path-outside-the-repository>'` on a trusted computer. In the same GitHub environment, add the displayed `age1...` public key as the **Environment variable** `SMARTLINGO_APK_RECOVERY_RECIPIENT`. Keep the private key file and its backup offline. The workflow uses the public key to encrypt a recovery bundle if Drive delivery fails. [age installation and key setup](https://github.com/FiloSottile/age#installation)
 
 ### Run the build and get the APK

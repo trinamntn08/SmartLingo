@@ -2,6 +2,14 @@
 
 Track every work request here, including status checks, reviews and documentation tasks. Follow [the session workflow](SESSION_WORKFLOW.md#repository-check-and-synchronization-first) before reporting status or editing. Keep one dated entry per task, update it as work progresses, and preserve previous entries. Full implementation evidence belongs in linked plans, decisions and Git history; [the checkpoint](SESSION_CHECKPOINT.md) owns the latest recovery action.
 
+## 2026-11-29 Verify Drive rotation status
+
+- At 18:07 CET in Europe/Paris, all 104 live GitHub heads matched the fetched inventory. Inspected six registered worktrees. The clean primary checkout matched its upstream at `8f8fbee05843db3fabbe795edde131bf640b332a` (0/0). Started `docs/verify-drive-rotation-status` from live main `7d58bb2d656835e2d9bdb31f51c659a8811970e3`.
+- Main includes the credential audit at `61628f40d3da8bf2073dd209931a16220e274632`, the direct APK workflow at `55fbf4be2fa1168137382a6aa222621d3f87ecf9` and the rotation record at `e15459e34362aa24ebcd14bb47730e717b009ed0`. The historical hosted export `c88bc4127c6ab857d0d3b2bc85c65e366b4412fe` remains separate. No newer relevant Cloud implementation appeared.
+- The owner requested the status after rotation. Authenticated GitHub metadata confirmed the release environment secret still has its verified update timestamp, 18:01:37 CET. The APK workflow has one successful run, `46275632820`, from before the rotation. The dedicated-folder upload permission was verified when the secret was replaced. The next explicitly requested release can verify end-to-end use of the replacement.
+- The historical access token's recorded expiry had passed when checked locally. Google had already returned `invalid_token` for the exposed refresh token. The expiry check read the audited object in memory and reported a boolean only.
+- Repository, TypeScript and whitespace checks passed in the isolated checkout. This commit contains the documentation checkpoint. Verify delivery and remove the temporary status checkout.
+
 ## 2026-11-29 Rotate the SmartLingo Drive authorization
 
 - At 17:55 CET in Europe/Paris, all 103 GitHub heads matched the fetched inventory. The primary checkout was clean and matched its upstream at `8f8fbee05843db3fabbe795edde131bf640b332a` (0/0). Inspected six registered worktrees and started `docs/drive-credential-rotation` from live main `ea6e1e9e2733ee8883d1bd963773245a9e733384`. Main contains the credential audit and current APK workflow. The historical hosted export `c88bc4127c6ab857d0d3b2bc85c65e366b4412fe` stays separate.

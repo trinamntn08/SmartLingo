@@ -40,7 +40,7 @@ The readiness check on 2026-11-14 found `codex-cli 0.167.0-alpha.4.1` on PATH. `
 
 Follow [the session workflow](SESSION_WORKFLOW.md) and maintain [the checkpoint](SESSION_CHECKPOINT.md) while working. Check usage when the client exposes it, preserve progress before limits, and resume only already authorised tasks. Hooks do not schedule a future run or replenish allowance. Automatic resuming requires a confirmed scheduler with repository access; it is not configured by this repository.
 
-The primary agent creates and pushes reviewed, validated checkpoints, then integrates completed tasks into `main` and verifies the resulting commit there. The advisory Stop hook only reports repository check results. [Delivery workflow](SESSION_WORKFLOW.md#delivery-to-main)
+The primary agent commits completed work and pushes it directly to `main`. The advisory Stop hook reports repository check results independently. [Delivery workflow](SESSION_WORKFLOW.md#delivery-to-main)
 
 - SessionStart: return concise context pointing at product plan and current status. Handle startup/resume/clear/compact/fork.
 - Stop: run lightweight repository checks and return an advisory warning on failure. Do not block/continue the conversation, edit files, spend credits, auto-commit, or auto-push.

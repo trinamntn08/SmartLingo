@@ -4,10 +4,9 @@ Updated 2026-11-29 (Europe/Paris).
 
 ## Completed
 
-- The owner requested a documentation update so completed features and tasks reach `main`. The workflow now requires a PR targeting `main`, completion of required checks and reviews, and verification of the integrated commit. [Delivery workflow](SESSION_WORKFLOW.md#delivery-to-main) · [ADR 0022](decisions/0022-delivery-to-main.md)
-- Fetched `main` at `1c6e943` and fast-forwarded the clean checkout to `chore/cloud-workflow` at `d7ad551` before editing. GitHub confirmed PR #1 is still a draft against the original scaffold.
-- `npm run check`, `npm test` (18 tooling and 190 application tests) and `git diff --check` passed for the documentation update.
+- The owner confirmed that completed features and tasks should be pushed straight to `main`. Use a normal push after committing or merging locally. Pull requests, manual checks, reviews, and CI waits are optional. [Delivery workflow](SESSION_WORKFLOW.md#delivery-to-main) · [ADR 0022](decisions/0022-delivery-to-main.md)
+- Fetched `main` at `1c6e943` and confirmed it is an ancestor of the current app branch at `b56c7c1`. This checkpoint includes the workflow update and carries the app history to `main` in the same fast-forward push.
 
 ## Handoff
 
-The commit containing this note is the documentation checkpoint for `chore/cloud-workflow`. Integration into `main` requires reviewing and merging the existing app PR, which contains the app history outside this documentation request. Once it lands, fetch `origin/main` for new app tasks and verify each later integration there. [App PR](https://github.com/trinamntn08/SmartLingo/pull/1)
+Fetch the latest `origin/main` for new app tasks. Separate existing work outside the app branch remains available on its original branches. [Cloud workflow](CLOUD_WORKFLOW.md#source-baseline)

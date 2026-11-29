@@ -15,10 +15,10 @@
 | [Environment](ENVIRONMENT.md) | Local/Cloud dependencies, runtime versions, and packaging boundaries |
 | [Bootstrap decision](decisions/0001-project-tooling.md) | Why the repository uses this setup |
 | [Implementation standards decision](decisions/0002-implementation-standards.md) | Owner requirement for clean, modular, extensible code |
-| [Checkpoint commits decision](decisions/0003-checkpoint-commits.md) | Standing authorisation to commit each completed, reviewed, validated step locally |
+| [Checkpoint commits decision](decisions/0003-checkpoint-commits.md) | Standing authorisation to commit each completed step locally |
 | [GitHub and Cloud decision](decisions/0020-github-cloud-workflow.md) | Remote branch/PR work, separate publication and owner-confirmed phone access |
-| [Automatic task branch pushes](decisions/0021-automatic-task-branch-pushes.md) | Owner authorisation to commit/push completed verified work and read back the remote head |
-| [Delivery to main](decisions/0022-delivery-to-main.md) | Required integration of completed features and tasks into main |
+| [Automatic task branch pushes](decisions/0021-automatic-task-branch-pushes.md) | Earlier topic-branch workflow, superseded by direct delivery |
+| [Direct delivery to main](decisions/0022-delivery-to-main.md) | Direct pushes of completed features and tasks to main |
 | [Local preview foundation](decisions/0004-local-preview-foundation.md) | Bundled drafts, persistence adapters, local read-only API |
 | [Local editor publication](decisions/0005-local-editor-publication.md) | Draft revisions, preview receipts, local request guards, publication cache |
 | [Learner backup](decisions/0006-learner-backup.md) | Versioned private snapshots and atomic merge restore |

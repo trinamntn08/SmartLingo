@@ -7,40 +7,22 @@ Owner preference recorded: 2026-11-14. Use the included Plus allowance efficient
 1. Read STATUS.md and SESSION_CHECKPOINT.md, inspect Git status, then read only the relevant plan sections and source files. Preserve unrelated and uncommitted work.
 2. Select one small, complete step within the owner's existing request. Record acceptance criteria and exact next actions before substantial implementation. A backlog entry alone is not permission to start a new feature.
 3. If the client exposes usage limits, check at session start, before substantial work/delegation, and before handoff. Record the observation time, remaining allowance for each available window, and reset times with timezone. Missing data means unavailable, not zero or unlimited. Do not repeatedly retry a failed usage tool in the same session.
-4. Use targeted searches, bounded output, batched independent reads, and concise updates. Reuse verified findings. Delegate only substantial independent tasks with exclusive ownership; extra agents also consume allowance. Run appropriate checks once after a coherent change, repeating only for new changes or unresolved failures.
+4. Use targeted searches, bounded output, batched independent reads, and concise updates. Reuse verified findings. Delegate only substantial independent tasks with exclusive ownership.
 5. Update SESSION_CHECKPOINT.md after each meaningful completed step, before risky or long work, before compaction when signalled, and before stopping. Keep it short and replace stale details. Update STATUS.md for milestones and meaningful blockers; record material decisions in decisions/.
-6. Commit and push each completed, reviewed, validated step. Deliver the completed task to `main` and verify it there before reporting completion. Follow [delivery to main](#delivery-to-main).
+6. Commit completed steps. When the task is done, push directly to `main` and confirm the commit reached GitHub. [Delivery to main](#delivery-to-main)
 
 ## Automatic checkpoint commits
 
-Owner instruction, recorded 2026-11-14: automatically commit after each completed step so there is a recoverable Git checkpoint. This is standing authorisation for the primary agent to make local commits during authorised work without repeated confirmation. A step is a small, coherent, reviewable outcome with acceptance criteria; it is not each individual edit, command, or subagent response.
-
-The owner added automatic topic-branch pushes on 2026-11-16 and reaffirmed the Cloud handoff on 2026-11-23. Push reviewed, validated checkpoint commits to the owner-selected origin without asking again. See [ADR 0021](decisions/0021-automatic-task-branch-pushes.md).
-
-Include written verification and handoff notes in the checkpoint commit for every task that changes the repository. For a read-only task, report the findings and checks in the reply.
-
-For each completed step:
-
-1. Review the entire proposed change, including new files, for correctness, relevant failure paths, architecture standards, scope, and sensitive data. Resolve applicable findings. Use an independent read-only reviewer for substantial work with separable review scope; keep small sequential edits in the primary agent.
-2. Run the documented checks and relevant application verification. Do not commit a known failing step as though complete, disable hooks, or replace meaningful checks with placeholders.
-3. Update SESSION_CHECKPOINT.md with the completed outcome, actual validation, remaining limitations, and exact next step. Update STATUS.md and decision records when warranted. Include these task-related notes in the same checkpoint commit.
-4. Inspect the index, stage only deliberate task paths, then inspect the complete staged diff. Preserve unrelated or pre-staged owner work; exclude it from the checkpoint commit. Never use blanket staging when unrelated changes may exist.
-5. Run `npm run check:staged` (`npm.cmd run check:staged` on Windows) and `git diff --cached --check` on the final staged content. Create a focused commit with a descriptive subject, then verify `git log -1` and `git status --short`. Report the actual hash and any remaining uncommitted work. Do not create an empty commit when the step changes nothing.
-6. Inspect the live origin head for the assigned task branch, then push that branch normally. Create or use a named topic branch if the checkout is detached or on `main`. Preserve unrelated remote commits and reconcile conflicts within task scope. Never force-push or push all branches.
-7. Read back the live remote ref with `git ls-remote --exit-code --heads origin refs/heads/<task-branch>` and compare it with `git rev-parse HEAD`. After they match, report the GitHub branch link, verified commit SHA and checks in the final handoff. Include any remaining local or remote mismatch in the handoff.
-
-If a step is interrupted, validation fails, or Git cannot commit/push, preserve the work and record the blocker, actual command result, and exact recovery action in the checkpoint. Fix failures within scope where possible. Do not claim a successful commit until Git confirms it, or a remote backup until its ref is verified. A failed push can leave a valid local checkpoint that still needs uploading.
-
-The agent performs these commits and pushes while actively working. Hook checks still run normally. See [ADR 0003](decisions/0003-checkpoint-commits.md) for the local checkpoint decision.
+Make a focused Git checkpoint after each completed step without asking again. Update `docs/SESSION_CHECKPOINT.md` with the outcome and any remaining work. Stage task paths deliberately, preserve unrelated edits and commit with a descriptive subject. Configured Git hooks run at commit time. If work is interrupted, record the recovery step. [ADR 0003](decisions/0003-checkpoint-commits.md)
 
 ## Delivery to main
 
-The owner requires every completed feature and repository-changing task to reach GitHub's `main`, for both local and Cloud work. Standing authorisation covers integrating the authorised, validated changes without asking again. [ADR 0022](decisions/0022-delivery-to-main.md)
+Push every completed feature and repository-changing task directly to GitHub's `main`, for both local and Cloud work. Standing authorisation covers local merges and normal pushes. Pull requests, manual checks, reviews, and CI waits are optional. [ADR 0022](decisions/0022-delivery-to-main.md)
 
-1. Fetch `origin/main` before starting new work. If the task depends on app changes still in the initial app PR, follow the [baseline transition](CLOUD_WORKFLOW.md#source-baseline).
-2. After local checks pass and the topic branch is pushed, open or update a pull request targeting `main`. Review the full PR diff to confirm its scope, especially when the topic branch started from a different base.
-3. Merge once required checks and reviews pass. Fetch `origin/main` again and confirm the integrated commit is on it. For a squash or rebase merge, use the resulting commit recorded by GitHub. For example, check ancestry with `git merge-base --is-ancestor <integrated-sha> origin/main`.
-4. Report the PR, verified commit on `main`, and checks. A topic-branch push or open PR means delivery is pending. When access, checks, conflicts, a prerequisite, or a required review blocks integration, preserve the checkpoint and report the exact blocker and next action.
+1. Fetch `origin/main` before starting and use it as the base.
+2. Once the task is complete, commit it and fetch `origin/main` again. Integrate any newer remote commits locally while preserving their history. Integrate the task branch locally if needed.
+3. Push the integrated commit directly with `git push origin HEAD:refs/heads/main` from the checkout containing that commit. If Git rejects a concurrent update, fetch and integrate the new remote tip before retrying. Never force-push.
+4. Confirm the commit reached `origin/main` and report its SHA. If a conflict, push permission, or repository rule prevents delivery, preserve the commit and report the exact blocker.
 
 Deployment and curriculum publication require separate authorisation. Keep unrelated branch history outside the task.
 

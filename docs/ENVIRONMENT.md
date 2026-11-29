@@ -18,7 +18,7 @@ This is dependency separation, not an operating-system sandbox. A container can 
 
 Codex Cloud uses a separate managed computer and a workspace for each task. It uses the same committed runtime versions, lockfile and test commands; no copy of the owner's Windows environment, browser learning data or local database is required. Ordinary lessons and fake-provider tests need no permanent AI credential. Install dependencies in the Cloud checkout with `npm ci`, Git hooks with `npm run setup`, and Chromium/OS dependencies with `npx playwright install --with-deps chromium`.
 
-The owner confirms republishing the SmartLingo environment and opening it on the phone. Verify the app baseline in a fresh task and use `origin/main` once the app PR lands. Republish when changing the reusable setup and preserve existing task edits. [Cloud guide](CLOUD_WORKFLOW.md#source-baseline)
+The owner confirms republishing the SmartLingo environment and opening it on the phone. Use the latest `origin/main` in new tasks. Republish when changing the reusable setup and preserve existing task edits. [Cloud guide](CLOUD_WORKFLOW.md#source-baseline)
 
 ## Packaging
 

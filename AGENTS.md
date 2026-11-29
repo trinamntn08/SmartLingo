@@ -21,9 +21,8 @@
 1. Identify the smallest complete user journey and state acceptance criteria.
 2. Inspect existing code and nearest scoped `AGENTS.md`; consult official docs for changing APIs.
 3. Implement within the assigned ownership boundaries. Avoid unrelated refactors.
-4. Run `npm run check`, plus meaningful application checks once those exist.
-5. Record the outcome, checks and remaining work in `docs/SESSION_CHECKPOINT.md`. Update `docs/STATUS.md` for milestones and record decisions when warranted.
-6. Commit and push reviewed checkpoints. Before reporting a feature or task complete, integrate the validated work into GitHub's `main` and verify it there. Report the checks and the commit on `main`, or preserve the work and report the exact integration blocker. [Delivery workflow](docs/SESSION_WORKFLOW.md#delivery-to-main)
+4. Record the outcome and remaining work in `docs/SESSION_CHECKPOINT.md`. Update `docs/STATUS.md` for milestones and record decisions when warranted.
+5. As soon as a feature or task is complete, commit it and push directly to GitHub's `main`. Merge the task branch locally first if needed. Pull requests, manual checks, reviews, and CI waits are optional. Confirm the commit reached `main` and report it or the exact push blocker. [Delivery workflow](docs/SESSION_WORKFLOW.md#delivery-to-main)
 - Implement authorised work without repeated confirmation. Ask only about genuinely blocking choices.
 - Do not invent successful checks or use placeholder test scripts that always succeed.
 - Use `rg` first when installed; otherwise use PowerShell or Git search.
@@ -63,10 +62,9 @@ Repository skills are in `.agents/skills/`:
 Read the selected skill before following it. These are project workflows, not globally installed personal skills.
 
 ## Git and completion
-- Start new tasks from the latest fetched `origin/main`. Use topic branches such as `feat/restaurant-lesson`, `fix/audio-replay`, or `chore/tooling`. See [the app baseline transition](docs/CLOUD_WORKFLOW.md#source-baseline) for work that depends on the pending app PR.
+- Start new tasks from the latest fetched `origin/main`. Use a topic branch or isolated worktree when needed to keep concurrent tasks separate.
 - Stage deliberate paths. Do not stage secrets, learner databases, recordings, or generated caches.
-- Standing owner authorisation covers focused commits, task-branch pushes, and delivery of validated task changes to `main` without repeated confirmation. Follow required GitHub reviews and checks. Deployment and curriculum publication require separate authorisation.
-- If checks, committing, pushing or merging fail, preserve the work, record the failure and next action in `docs/SESSION_CHECKPOINT.md`, and report the blocker. Report checkpoint, branch upload and integration status accurately. Never bypass checks, create empty checkpoints, or force-push.
+- Standing owner authorisation covers focused commits, local merges, and direct pushes of completed tasks to `main` without repeated confirmation. Deployment and curriculum publication require separate authorisation.
+- If committing, merging or pushing fails, preserve the work, record the failure and next action in `docs/SESSION_CHECKPOINT.md`, and report the blocker. Never create empty checkpoints or force-push.
 - Owner-selected remote: `https://github.com/trinamntn08/SmartLingo.git`. Inspect remote history before integrating; never force-push or create a replacement repository.
-- Run `git diff --check` and the documented checks before handing off.
 - Current tooling commands are in `README.md`; planned commands must be labelled as planned.

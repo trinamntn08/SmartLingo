@@ -125,19 +125,18 @@ sequenceDiagram
   participant Cloud as Codex Cloud
   participant GitHub as GitHub and Actions
   Phone->>Cloud: Describe one change
-  Cloud->>Cloud: Edit files and run checks
-  Cloud->>GitHub: Push branch and open PR targeting main
-  GitHub->>GitHub: Run CI checks
-  Cloud->>GitHub: Merge after required checks and reviews
-  GitHub-->>Cloud: Confirm integrated commit on main
+  Cloud->>Cloud: Implement and commit the change
+  Cloud->>GitHub: Push completed work directly to main
+  GitHub-->>Cloud: Confirm commit on main
+  GitHub->>GitHub: Run CI independently
   Cloud-->>Phone: Report verified delivery
 ```
 
 **Read the diagram:** Cloud is the development computer; GitHub is the shared source/history; CI is the automated check runner. Deployment places a selected build on a service that learners can visit. A running development task is not the app's permanent hosting service.
 
-The existing app will reach `main` through [PR #1](https://github.com/trinamntn08/SmartLingo/pull/1). Check the current app baseline before starting work while that PR is pending. The owner confirms republishing the Cloud environment and opening it on the phone. [Cloud workflow](CLOUD_WORKFLOW.md#source-baseline)
+Use the latest `origin/main` as the app baseline. The owner confirms republishing the Cloud environment and opening it on the phone. [Cloud workflow](CLOUD_WORKFLOW.md#source-baseline)
 
-Start a remote task by reading `AGENTS.md` and the checkpoint, inspecting the working tree and creating a topic branch. Run the relevant checks and push the reviewed checkpoint. Merge the completed task into `main` after required checks and reviews pass, then verify the integrated commit there. [Delivery workflow](SESSION_WORKFLOW.md#delivery-to-main)
+Start a remote task by reading `AGENTS.md` and the checkpoint and fetching `origin/main`. Commit completed changes and push directly to `main`. If you used a topic branch, integrate it locally first. GitHub Actions runs independently of delivery. [Delivery workflow](SESSION_WORKFLOW.md#delivery-to-main)
 
 ### Five different actions called publishing
 

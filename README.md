@@ -154,7 +154,7 @@ See [verification](docs/TESTING.md) for test scope and device limitations.
 
 ## Working with Codex
 
-For remote work from a phone, use the published SmartLingo Cloud environment and check which branch contains the app. The app is in [PR #1](https://github.com/trinamntn08/SmartLingo/pull/1) until it reaches `main`. A fresh Cloud task still needs the [source and runtime acceptance check](docs/CLOUD_WORKFLOW.md#phone-acceptance-task).
+For remote work from a phone, use the published SmartLingo Cloud environment and the latest `origin/main`. [Cloud workflow](docs/CLOUD_WORKFLOW.md)
 
 Open this folder as the project and read [the setup guide](docs/CODEX_SETUP.md). Root AGENTS.md, roles, skills, and lifecycle hook definitions are now installed. The copies under [tooling](tooling/README.md) are retained as installation/validation sources. Runtime loading and hook trust must be checked in the Codex client.
 
@@ -164,6 +164,6 @@ Run `npm run setup:codex:plan` to check matching installed files. Use manual che
 
 For this initial repository, `npm run setup:finish` performs that installation, checks/tests, and the initial local commit together. Preview with `npm run setup:finish:plan`. It refuses existing history, conflicting config, or pre-staged changes and never pushes.
 
-The initial setup commit already exists. During authorised work, the agent commits and pushes reviewed, validated checkpoints. A completed feature or task must reach GitHub's `main`, with the integrated commit verified before handoff. [Delivery workflow](docs/SESSION_WORKFLOW.md#delivery-to-main)
+The initial setup commit already exists. The agent commits completed features and tasks and pushes directly to GitHub's `main` without waiting for a pull request, manual checks, review or CI. [Delivery workflow](docs/SESSION_WORKFLOW.md#delivery-to-main)
 
 Origin is configured for the owner-selected [SmartLingo repository](https://github.com/trinamntn08/SmartLingo). Consult the [checkpoint](docs/SESSION_CHECKPOINT.md) for the latest live-remote verification; cached refs alone do not prove a successful push. No public deployment is configured. Reference image rights are unverified; keep them as local design inputs until resolved.

@@ -1,7 +1,7 @@
 # ADR 0003: Automatic local checkpoint commits
 
 Date: 2026-11-14
-Status: accepted (explicit owner instruction); remote task-branch pushes added by ADR 0021 on 2026-11-16
+Status: accepted for local checkpoints. See ADR 0022 for the current delivery workflow.
 
 ## Context
 
@@ -9,9 +9,9 @@ The owner requested automatic commits after each step, a review of the preparati
 
 ## Decision
 
-The primary agent creates a focused local commit after each small, coherent step is complete, reviewed, and validated, without asking for permission again. Include the task's checkpoint/status updates, deliberately stage task paths, review the staged diff, run staged checks, commit, and verify the result. Report the actual hash.
+The primary agent creates a focused local commit after each small, coherent step is complete, without asking for permission again. Include the task's checkpoint notes and stage task paths deliberately. Report the resulting commit.
 
-Follow the [session workflow](../SESSION_WORKFLOW.md#automatic-checkpoint-commits). Keep unrelated work out of the commit. On interruption or failed checks/commit, preserve changes and record recovery instructions rather than claiming a successful checkpoint.
+Preserve unrelated work. On interruption or commit failure, keep the changes and record how to resume. [Session workflow](../SESSION_WORKFLOW.md#automatic-checkpoint-commits)
 
 The agent creates checkpoints while actively working. Later decisions added automatic branch pushes and delivery to `main`. [ADR 0021](0021-automatic-task-branch-pushes.md) · [ADR 0022](0022-delivery-to-main.md)
 
@@ -23,4 +23,4 @@ The agent creates checkpoints while actively working. Later decisions added auto
 
 ## Consequences
 
-Break authorised implementation into reviewable steps with acceptance criteria and one checkpoint commit per completed step. Validation failures prevent a step from being recorded as complete. Local commits support recovery; the current workflow also pushes the assigned task branch after checks and verifies its remote head under ADR 0021.
+Break authorised implementation into coherent steps with acceptance criteria and a checkpoint commit for each completed step. Push the completed task directly to `main`. [ADR 0022](0022-delivery-to-main.md)

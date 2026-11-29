@@ -19,29 +19,22 @@ Accept this setup when the current source is on GitHub without rewriting history
 | Cloud environment | Owner confirms it was updated and republished |
 | Phone access | Owner confirms opening the republished environment under Codex on the phone |
 | Command-level acceptance | Still to record: correct fetched source, runtime versions and successful checks from a new phone-started Cloud task |
-| Default branch | `main` remains the old scaffold; [PR #1](https://github.com/trinamntn08/SmartLingo/pull/1) is open, draft and mergeable, not merged |
 
 Ordinary source work uses the Cloud checkout and GitHub. The curriculum expansion verified Cloud push access on 2026-11-23. The separate phone setup check verifies the checkout and runtime from a fresh task. [Verified feature branch](https://github.com/trinamntn08/SmartLingo/tree/feat/french-topics-japanese-course)
 
 ## Source baseline
 
-GitHub `main` was verified at `1c6e943a3a2f4d9fdbf6886a71ac31c0d3b235ef` on 2026-11-29. The learner checkpoint `d5a56eda48751fc8889d2c38b2b4828f52ee31fc` is its descendant, 27 commits ahead. Branch `chore/cloud-workflow` includes that history and the remote workflow preparation.
-
-Check [PR #1](https://github.com/trinamntn08/SmartLingo/pull/1) and fetch the live refs. While the PR is pending, use `origin/chore/cloud-workflow` to inspect or test the existing app. An app-dependent task can use an isolated topic branch from that baseline, but delivery to `main` remains pending until the prerequisite app changes land. Review the scope before integrating any existing branch. Once the app PR lands, use the latest `origin/main` for setup, acceptance checks, and new tasks.
-
-The branch is uploaded and [draft PR #1](https://github.com/trinamntn08/SmartLingo/pull/1) is open. Preparation checkpoint `1c5b5d4` is verified on GitHub. The setup report supplied by the owner initially showed only 16 tooling tests and no application: that is the old baseline. If an environment has already been published from that baseline, choose **Edit**, prepare the current branch using the brief below, verify the actual app checks, then **Republish** before starting a new task.
-
-Application fix checkpoint `5d80acb` passes [Linux verification](https://github.com/trinamntn08/SmartLingo/actions/runs/43945569030), and the latest reviewed upload `4d6a4a1` passes the full run linked above. Use the latest fetched remote branch including this fix. A greetings-only ancestor check is insufficient: old preparation `1c5b5d4` includes greetings but lacks the focus fix.
+Fetch and use the latest `origin/main` for setup, read-only acceptance checks, and new source tasks. The app history from `chore/cloud-workflow` includes the learner checkpoint `d5a56ed`, the narrow-screen focus fix `5d80acb`, and the Cloud preparation. Use the instructions below if a saved Cloud environment still fetches the older tooling scaffold. [App history](https://github.com/trinamntn08/SmartLingo/pull/1)
 
 | Branch | Purpose and integration state |
 | --- | --- |
-| `main` at `1c6e943` | Default branch, old tooling scaffold; do not use as the app baseline yet |
-| `chore/cloud-workflow` | Tested learner, focus fix and Cloud documentation in PR #1 |
+| `main` | Default branch and app baseline |
+| `chore/cloud-workflow` | Original branch for the app and Cloud preparation |
 | `chore/a1-a2-curriculum-review` at `8ba59ae` | Uploaded research/candidate drafts and validator, not integrated into the app branch or published curriculum |
 | `chore/concurrent-sessions` at `8e36885` | Uploaded local worktree tooling, not integrated into the app branch; its commands are not available here yet |
 | Other uploaded branches | Preserved feature/history checkpoints; uploading them does not combine their changes |
 
-Before any later handoff, inspect the live branches and pull requests again. Saved environment files are not a substitute for a pushed commit. Never force-push, replace this repository, or overwrite another task's branch. Keep separate tasks on separate branches and inspect their current remote heads before updating them.
+Use the direct-push workflow for completed tasks. Preserve other contributors' commits when integrating concurrent work. [Delivery to main](SESSION_WORKFLOW.md#delivery-to-main)
 
 ## Create the reusable environment
 
@@ -52,11 +45,10 @@ Give the setup conversation this brief:
 ```text
 Prepare a reusable Codex Cloud environment named SmartLingo for
 https://github.com/trinamntn08/SmartLingo.git.
-Fetch origin and use the app baseline from docs/CLOUD_WORKFLOW.md's Source
-baseline section. Use origin/main once the app PR is merged. Inspect and
-preserve existing work before updating. Report the branch, HEAD and fetched
-remote tip. Require HEAD to match the fetched tip and verify it includes
-the narrow-screen focus fix from 5d80acb.
+Fetch origin and use the latest origin/main. Inspect and preserve existing
+work before updating. Report the branch, HEAD and fetched remote tip.
+Require HEAD to match the fetched tip and include the narrow-screen focus
+fix from 5d80acb.
 Read AGENTS.md, docs/STATUS.md, docs/SESSION_CHECKPOINT.md and
 docs/SESSION_WORKFLOW.md. Inspect the working tree before changing anything.
 Use Node 24.19.0 and npm 11.17.0 as required by the repository.
@@ -87,8 +79,8 @@ On the phone open **Codex**, select the published SmartLingo environment, and se
 
 ```text
 Verify SmartLingo in this new Cloud task without editing source files.
-Fetch origin and inspect the working tree. Use the latest fetched app baseline
-from the Source baseline section, preserving existing work.
+Fetch origin and inspect the working tree. Use the latest origin/main,
+preserving existing work.
 If this task has existing edits or commits, preserve them and report the
 blocker rather than resetting, overwriting or claiming a fresh acceptance run.
 Report branch, HEAD, the remote baseline SHA and git status.
@@ -101,19 +93,18 @@ Report actual results. Do not call paid providers, edit/publish curriculum,
 push changes, merge branches or deploy anything for this read-only check.
 ```
 
-Reopen the same task to continue its existing work across devices. Start a new task and topic branch for independent work. Task history and local learner browser storage are separate. A source checkout does not restore notebook entries or local editor publications.
+Reopen the same task to continue its existing work across devices. Start a new task for independent work. Task history and local learner browser storage are separate. A source checkout does not restore notebook entries or local editor publications.
 
-For every Cloud task with repository changes, record the outcome, actual checks and remaining work in `docs/SESSION_CHECKPOINT.md`. Push the checkpoint and deliver the completed task to `main`. If integration is blocked, preserve the checkpoint and report the pending delivery, exact blocker and next action. [Delivery workflow](SESSION_WORKFLOW.md#delivery-to-main)
+For every Cloud task with repository changes, record the outcome and remaining work in `docs/SESSION_CHECKPOINT.md`, commit it with the task and push directly to `main`. If delivery is blocked, preserve the commit and report the blocker. [Delivery workflow](SESSION_WORKFLOW.md#delivery-to-main)
 
 After the acceptance report passes, no further repository setup is required for ordinary Cloud work. Use this task brief for a real change:
 
 ```text
 Work in the SmartLingo Cloud environment. Read AGENTS.md and the checkpoint.
-Fetch origin/main and check the app baseline in docs/CLOUD_WORKFLOW.md.
-Create a topic branch, implement [requested outcome], and run relevant checks.
-Commit and push the work, use a PR targeting main, and merge after required
-checks and reviews pass. Verify the resulting commit on origin/main and
-report it, or report what blocks integration.
+Fetch and start from origin/main. Implement [requested outcome] and commit
+completed changes. Merge locally if you used a topic branch, push directly
+to main, and report the commit on origin/main or the exact push blocker.
+Pull requests, manual checks, reviews, and CI waits are optional.
 ```
 
 ## GitHub verification
@@ -122,7 +113,7 @@ report it, or report what blocks integration.
 
 Actions have read-only repository permissions and do not receive provider secrets or publish anything. Failed browser diagnostics contain isolated test fixtures and expire after seven days. No deployment or public preview URL is created. Green checks become evidence only after the remote jobs actually finish; branch protection is not configured by adding a workflow file.
 
-If setup is interrupted, consult [the checkpoint](SESSION_CHECKPOINT.md) and the pull request's checks before continuing. A Cloud task can work while the PC is asleep, but quota recovery, scheduled continuation, and indefinite background work are not established by this setup.
+If setup is interrupted, consult [the checkpoint](SESSION_CHECKPOINT.md) before continuing. A Cloud task can work while the PC is asleep. Automatic quota recovery and scheduled continuation require their own setup.
 
 ## Official references
 

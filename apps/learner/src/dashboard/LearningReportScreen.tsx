@@ -1,5 +1,6 @@
 import { Text, View, useWindowDimensions } from 'react-native';
 import { languageNames, type LearningReport, type TargetLanguage } from '@smartlingo/domain';
+import { isAndroidApp } from '../platform/runtime';
 import { Button } from '../ui/controls';
 import { Disclosure } from '../ui/Disclosure';
 import { designTokens, styles as s } from '../ui/theme';
@@ -10,6 +11,7 @@ export function LearningReportScreen({ language, state, onTopic, onExplore, onRe
   language: TargetLanguage; state: ReportState; onTopic: (topic: string) => void; onExplore: () => void; onReview: () => void;
 }) {
   const compact = useWindowDimensions().width < designTokens.layout.compactBreakpoint;
+  const collapseTopics = compact && isAndroidApp();
   const report = state.report;
   const refresh = <Button compact disabled={state.loading} onPress={() => void state.refresh()}>Refresh report</Button>;
   return <View style={[t.page, compact && { gap: 14 }]}>
@@ -21,7 +23,7 @@ export function LearningReportScreen({ language, state, onTopic, onExplore, onRe
       <View style={s.row}><Button quiet={report.actionsThisWeek > 0} primary={report.actionsThisWeek === 0} compact onPress={onExplore}>Find your next lesson</Button>
         {!!report.savedWords && <Button quiet compact onPress={onReview}>Review saved words</Button>}
       </View>
-      {compact ? <Disclosure title="Topic progress" compact icon="chart">
+      {collapseTopics ? <Disclosure title="Topic progress" compact icon="chart">
         <TopicProgress topics={report.topics} onTopic={onTopic} onExplore={onExplore} compact />
       </Disclosure> : <TopicProgress topics={report.topics} onTopic={onTopic} onExplore={onExplore} />}
       <Disclosure title="What counts here?" compact>

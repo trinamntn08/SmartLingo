@@ -65,7 +65,8 @@ export function LearnerApp({ active, onOpenEditor }: LearnerAppProps) {
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const { width } = useWindowDimensions();
   const compact = width < designTokens.layout.compactBreakpoint;
-  const compactReader = compact && (route.kind === 'course' || !!lesson);
+  const compactAndroid = compact && isAndroidApp();
+  const compactReader = compactAndroid && (route.kind === 'course' || !!lesson);
   const mobileNav = width < designTokens.layout.fullNavBreakpoint;
   const wasInCatalogue = useRef(false);
   useLayoutEffect(() => {
@@ -208,7 +209,8 @@ export function LearnerApp({ active, onOpenEditor }: LearnerAppProps) {
         <BrandHome onPress={chooseHome} />
         {language && !choosing && !mobileNav && <LearnerNavigation language={language} selected={tab} disabled={switchingBlocked} onSelect={navigate} hrefFor={item => routeHref(tabRoute(item, language))} mobile={false} />}
         {language && !choosing && <View style={{ flexShrink: 1, minWidth: 0 }}>
-          <Button compact quiet={compact} iconOnly={compact} icon="globe" trailingIcon={compact ? undefined : 'chevron-down'} label="Change language"
+          <Button compact quiet={compactAndroid} iconOnly={compactAndroid} icon={compact && !compactAndroid ? undefined : 'globe'}
+            trailingIcon={compactAndroid ? undefined : 'chevron-down'} label="Change language"
             disabled={switchingBlocked} onPress={changeLanguage}>{languageNames[language]}</Button>
         </View>}
       </View>

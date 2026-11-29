@@ -44,6 +44,7 @@ interface LessonSelection {
 export function OpenCoursePanel({ course, route, recommendedDay, learning, model, lessons }: CourseProps) {
   const { width, height } = useWindowDimensions();
   const compact = width < designTokens.layout.compactBreakpoint;
+  const compactAndroid = compact && isAndroidApp();
   const sidebarMinimumHeight = course.language === 'ja-JP' ? 720 : 640;
   const sidebar = Platform.OS === 'web' && width >= 900 && height >= sidebarMinimumHeight
     ? (width >= designTokens.layout.fullNavBreakpoint ? 'wide' : 'medium') : undefined;
@@ -143,15 +144,15 @@ export function OpenCoursePanel({ course, route, recommendedDay, learning, model
 
   return <View testID="open-course-panel" style={[layout.panel, compact && layout.compactPanel]}>
     <View style={[s.row, layout.header]}>
-      {!compact && <View style={layout.context}>
+      {!compactAndroid && <View style={layout.context}>
         <Text accessibilityRole="header" style={[s.heading, { fontSize: 21 }]}>{course.title}</Text>
         {course.language === 'fr-FR' && <Text style={s.muted}>{sidebar ? 'Draft preview'
           : `${course.days.length} guided ${course.days.length === 1 ? 'lesson' : 'lessons'} · Draft preview`}</Text>}
       </View>}
       <View style={[s.row, layout.navigation, compact && layout.compactNavigation]}>
-        <Button compact quiet icon="arrow-left" iconOnly={compact} label={compact && outlineOpen ? 'Close course outline' : 'Close course'}
-          href={routeHref(compact && outlineOpen ? lessonRoute : learn)} disabled={disabled}
-          onPress={compact && outlineOpen ? toggleOutline : close}>Close course</Button>
+        <Button compact quiet icon="arrow-left" iconOnly={compactAndroid} label={compactAndroid && outlineOpen ? 'Close course outline' : 'Close course'}
+          href={routeHref(compactAndroid && outlineOpen ? lessonRoute : learn)} disabled={disabled}
+          onPress={compactAndroid && outlineOpen ? toggleOutline : close}>Close course</Button>
         {!sidebar && <Button compact nativeID={outlineButtonId} label="Course outline" expanded={outlineOpen}
           controls={outlineOpen ? outlineId : undefined} selected={compact && outlineOpen}
           icon={compact ? 'menu' : undefined} trailingIcon={compact ? undefined : outlineOpen ? 'chevron-up' : 'chevron-down'}

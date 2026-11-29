@@ -1,9 +1,8 @@
-import { openKeyPhrases, openTopic, openProfileSection } from './learner-journeys';
+import { openKanaFromToday, openKeyPhrases, openTopic, openProfileSection, studyKeyPhrasesAndOpenMatch } from './learner-journeys';
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { japaneseAlphabetLessons, japaneseLessons, type JapaneseAlphabetLesson } from '@smartlingo/content';
 import type { LearningEvent } from '@smartlingo/domain';
-import audioClips from '../../apps/learner/public/japanese-audio/manifest.json';
 
 const first = japaneseAlphabetLessons[0]!;
 const second = japaneseAlphabetLessons[1]!;
@@ -32,17 +31,15 @@ async function events(page: Page): Promise<LearningEvent[]> {
 
 async function tryRow(page: Page, row: JapaneseAlphabetLesson, wrongFirst = false) {
   const alphabet = page.getByTestId('japanese-alphabet');
-  await alphabet.getByRole('button', { name: 'Practice', exact: true }).click();
+  await alphabet.getByRole('button', { name: 'Recognition practice', exact: true }).click();
   const practice = alphabet.getByTestId('kana-recognition');
+  await expect(practice.getByRole('heading')).toBeFocused();
   for (const [index, character] of row.characters.entries()) {
     await expect(practice.getByRole('heading')).toHaveText('Which kana matches the sound?');
     if (index === 0) {
-      const clip = audioClips[character.audioText as keyof typeof audioClips];
-      const played = page.waitForResponse(response => response.url().endsWith(`/japanese-audio/${clip.file}`));
       await practice.getByRole('button', { name: 'Play sound', exact: true }).click();
-      const response = await played;
-      expect(response.ok()).toBe(true);
-      expect(response.headers()['content-type']).toContain('audio/mpeg');
+      await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem('kana-audio') ?? '{}')))
+        .toEqual({ text: character.audioText, language: 'ja-JP' });
     } else {
       await practice.getByRole('button', { name: 'Show reading', exact: true }).click();
       await expect(practice.getByRole('heading')).toContainText(character.romaji);
@@ -59,43 +56,78 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/127.0.0.1:3001/**', route => route.abort());
   await page.addInitScript(() => {
     localStorage.setItem('smartlingo.target-language.v1', 'ja-JP');
-    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: undefined });
+    localStorage.setItem('smartlingo.japanese-audio-source.v1', JSON.stringify({ version: 1, source: 'device' }));
+    const voices = ['en-GB', 'fr-FR', 'ja-JP'].map(lang => ({ name: `Test ${lang}`, voiceURI: `test.${lang}`, lang, localService: true, default: lang === 'en-GB' }));
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { configurable: true, value: class { constructor(public text: string) {} } });
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+      getVoices: () => voices, cancel() {}, addEventListener() {}, removeEventListener() {},
+      speak(utterance: SpeechSynthesisUtterance) {
+        sessionStorage.setItem('kana-audio', JSON.stringify({ text: utterance.text, language: utterance.lang }));
+        setTimeout(() => utterance.onend?.({} as SpeechSynthesisEvent), 10);
+      },
+    } });
   });
 });
 
-test('Japanese starts with hiragana, saves studied rows and restores them alongside existing vocabulary history', async ({ page, browser, baseURL }, info) => {
+test('Japanese Learn lists searchable kana topics and keeps the guided lesson as Today’s recommendation', async ({ page }) => {
+  await page.goto('/today/ja');
+  await page.getByTestId('today-next-step').getByRole('button', { name: 'Start lesson' }).click();
+  await button(page, 'Next').click();
+  await expect(page).toHaveURL(/\/lesson-vocabulary$/);
+  await button(page, 'Learn').click();
+  await expect(page).toHaveURL('/learn/ja');
+  await expect(button(page, 'Topic Hiragana')).toBeVisible();
+  await expect(button(page, 'Topic Katakana')).toBeVisible();
+  const search = page.getByRole('textbox', { name: 'Search lessons', exact: true });
+  await search.fill('Katakana');
+  await expect(button(page, 'Topic Hiragana')).toHaveCount(0);
+  await button(page, 'Foundations level').click();
+  await button(page, 'Topic Katakana').click();
+  await expect(page).toHaveURL('/learn/ja/topics/Katakana');
+  await expect(page.getByRole('heading', { name: 'Katakana', exact: true })).toBeVisible();
+  const katakana = japaneseAlphabetLessons.find(lesson => lesson.script === 'katakana')!;
+  await button(page, `Open ${katakana.title}`).click();
+  await expect(page).toHaveURL(`/learn/ja/letters/${katakana.id}/study`);
+  await button(page, 'Back to Katakana').click();
+  await expect(page).toHaveURL('/learn/ja/topics/Katakana');
+  await page.goto('/learn/ja/topics/katakana');
+  await expect(button(page, `Open ${katakana.title}`)).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Lesson levels', exact: true })).toHaveCount(0);
+  await button(page, 'Today').click();
+  const resume = page.getByTestId('today-next-step').getByRole('button', { name: 'Continue lesson' });
+  await resume.click();
+  await expect(page).toHaveURL(/\/course\/ja\/.*\/lesson-vocabulary$/);
+});
+
+test('Hiragana lessons save studied rows and restore them alongside existing vocabulary history', async ({ page, browser, baseURL }, info) => {
   test.setTimeout(90000);
   await page.goto('/');
-  await expect(page.getByTestId('today-next-step').getByRole('heading', { name: 'Vowels', exact: true })).toBeVisible();
-  await button(page, 'Start Hiragana').click();
+  await openKanaFromToday(page, 'Hiragana', first.title);
   const alphabet = page.getByTestId('japanese-alphabet');
   await expect(alphabet.getByRole('combobox')).toHaveCount(0);
-  await expect(alphabet.getByRole('heading', { name: 'Vowels', exact: true })).toBeVisible();
+  await expect(alphabet.getByRole('heading', { name: first.title, exact: true })).toBeVisible();
   await revealRows(page);
   await expect(alphabet.getByTestId(`kana-row-${first.id}`)).toHaveAttribute('aria-selected', 'true');
   for (const character of first.characters) {
     await expect(alphabet.getByText(character.kana, { exact: true })).toBeVisible();
     await expect(alphabet.getByText(character.romaji, { exact: true })).toBeVisible();
   }
-  const clipResponse = page.waitForResponse(response => response.url().includes('/japanese-audio/') && response.request().resourceType() === 'media' && response.ok());
-  await alphabet.getByRole('button', { name: `Listen to ${first.characters[0]!.kana}`, exact: true }).click();
-  const clip = await clipResponse;
-  expect(clip.headers()['content-type']).toContain('audio/mpeg');
-  expect(clip.url()).toContain(audioClips[first.characters[0]!.audioText as keyof typeof audioClips].file);
+  await alphabet.getByText(first.characters[0]!.kana, { exact: true }).click();
+  await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem('kana-audio') ?? '{}'))).toEqual({ text: first.characters[0]!.audioText, language: 'ja-JP' });
   // Vocabulary remains available before any character practice or saved row.
+  await button(page, 'Lessons').click();
   const oldLesson = japaneseLessons[0]!;
   await openTopic(page, oldLesson.topic);
   await button(page, `Open ${oldLesson.subtitle}`).click();
   await openKeyPhrases(page);
   await button(page, `Save ${oldLesson.vocabulary[0]!.target}`).click();
-  await expect(button(page, `Save ${oldLesson.vocabulary[0]!.target}`)).toBeDisabled();
-  await button(page, 'Try meaning practice').click();
+  await expect(button(page, `Unsave ${oldLesson.vocabulary[0]!.target}`)).toHaveAttribute('aria-pressed', 'true');
+  await studyKeyPhrasesAndOpenMatch(page);
   await expect(page.getByTestId('lesson-step-picture')).toHaveAttribute('aria-current', 'step');
   const oldEvents = await events(page);
   expect(oldEvents).toHaveLength(1);
-  await button(page, 'Learn').click();
-  await button(page, 'Japanese letters').click();
-  await expect(alphabet.getByRole('heading', { name: 'Vowels', exact: true })).toBeVisible();
+  await button(page, 'Today').click();
+  await openKanaFromToday(page, 'Hiragana', first.title);
   await tryRow(page, first, true);
   await alphabet.getByRole('button', { name: 'Mark row studied', exact: true }).click();
   await revealRows(page);
@@ -110,22 +142,18 @@ test('Japanese starts with hiragana, saves studied rows and restores them alongs
   expect(saved.filter(event => event.lessonId === first.id)).toEqual([expect.objectContaining({ revision: 1, itemId: `${first.id}.completion`, activity: 'completion', result: 'completed', hints: 0 })]);
   for (let step = 0; step <= first.characters.length; step++) await page.goBack();
   await expect(page).toHaveURL(url => url.pathname === `/learn/ja/letters/${first.id}/study`);
-  await expect(alphabet.getByRole('heading', { name: 'Vowels', exact: true })).toBeVisible();
+  await expect(alphabet.getByRole('heading', { name: first.title, exact: true })).toBeVisible();
   expect(await events(page)).toEqual(saved);
   for (let step = 0; step <= first.characters.length; step++) await page.goForward();
-  await expect(alphabet.getByRole('heading', { name: 'K row', exact: true })).toBeVisible();
+  await expect(alphabet.getByRole('heading', { name: second.title, exact: true })).toBeVisible();
   await page.reload();
   await revealRows(page);
   await expect(alphabet.getByTestId(`kana-row-${second.id}`)).toHaveAttribute('aria-selected', 'true');
   await revealRows(page);
-  const studyUrl = page.url();
-  const katakana = alphabet.getByRole('button', { name: 'Katakana', exact: true });
-  await katakana.focus();
-  await katakana.press('Enter');
-  await expect(katakana).toHaveAttribute('aria-selected', 'true');
-  await expect(page).toHaveURL(studyUrl);
+  await alphabet.getByRole('button', { name: /Katakana$/, exact: false }).click();
+  await expect(alphabet.getByRole('heading', { name: japaneseAlphabetLessons[10]!.title, exact: true })).toBeVisible();
   await alphabet.getByTestId(`kana-row-${japaneseAlphabetLessons[19]!.id}`).click();
-  await expect(alphabet.getByRole('heading', { name: 'Wa, o and nasal n', exact: true })).toBeVisible();
+  await expect(alphabet.getByRole('heading', { name: japaneseAlphabetLessons[19]!.title, exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: info.outputPath('japanese-letters.png'), fullPage: false });
   await button(page, 'Profile').click();
@@ -145,7 +173,7 @@ test('Japanese starts with hiragana, saves studied rows and restores them alongs
     await button(restored, 'Reload learning').click();
     await expect(restored).toHaveURL(/\/profile\/ja$/);
     await button(restored, 'Today').click();
-    await button(restored, 'Continue Japanese letters').click();
+    await openKanaFromToday(restored, 'Hiragana', second.title);
     await revealRows(restored);
     await expect(restored.getByTestId(`kana-row-${second.id}`)).toHaveAttribute('aria-selected', 'true');
     expect(await events(restored)).toEqual(expect.arrayContaining(saved));
@@ -154,42 +182,9 @@ test('Japanese starts with hiragana, saves studied rows and restores them alongs
   } finally { await fresh.close(); }
 });
 
-test('tapping a vowel or its reading plays the sound and Practice fits the phone', async ({ page }) => {
-  await page.goto(`/learn/ja/letters/${first.id}/study`);
-  const alphabet = page.getByTestId('japanese-alphabet');
-  const grid = alphabet.getByTestId('kana-grid');
-  const practice = alphabet.getByRole('button', { name: 'Practice', exact: true });
-  for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 430, height: 932 }]) {
-    await page.setViewportSize(viewport);
-    await expect(alphabet.getByRole('heading', { name: 'Vowels', exact: true })).toBeInViewport({ ratio: 1 });
-    for (const character of first.characters) {
-      await expect(grid.getByText(character.kana, { exact: true })).toBeInViewport({ ratio: 1 });
-      await expect(grid.getByRole('button', { name: `Listen to ${character.kana}`, exact: true })).toBeInViewport({ ratio: 1 });
-    }
-    await expect(practice).toHaveCount(1);
-    await expect(practice).toBeInViewport({ ratio: 1 });
-    expect(await grid.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
-  }
-  await expect(grid.getByRole('button')).toHaveCount(first.characters.length);
-  await expect(grid.locator('svg')).toHaveCount(0);
-  for (const [index, character] of first.characters.entries()) {
-    const clip = audioClips[character.audioText as keyof typeof audioClips];
-    const media = page.waitForResponse(response => response.url().endsWith(`/japanese-audio/${clip.file}`));
-    await grid.getByText(index % 2 ? character.romaji : character.kana, { exact: true }).click();
-    expect((await media).ok()).toBe(true);
-  }
-  const tip = alphabet.getByRole('button', { name: 'Pronunciation tip', exact: true });
-  await expect(tip).toHaveAttribute('aria-expanded', 'false');
-  await tip.click();
-  await expect(alphabet.getByText(/Keep each vowel short and steady/)).toBeVisible();
-  await tip.click();
-  await practice.click();
-  await expect(alphabet.getByTestId('kana-recognition')).toBeVisible();
-});
-
 test('visual kana rows support keyboard choices at 320px without a dropdown or study lock', async ({ page }, info) => {
   await page.setViewportSize({ width: 320, height: 740 });
-  await page.goto('/'); await button(page, 'Start Hiragana').click();
+  await page.goto('/'); await openKanaFromToday(page, 'Hiragana', first.title);
   const alphabet = page.getByTestId('japanese-alphabet');
   await expect(alphabet.getByRole('combobox')).toHaveCount(0);
   await revealRows(page);
@@ -201,16 +196,21 @@ test('visual kana rows support keyboard choices at 320px without a dropdown or s
   await expect(next).toHaveAccessibleName(/Explore row.*Not studied$/);
   await expect(current).toHaveAttribute('aria-selected', 'true');
   await expect(current).toContainText('Current row');
+  await expect(current).toContainText('Not studied');
+  await expect(next).toContainText('Explore row');
   await current.focus(); await page.keyboard.press('Tab');
   await expect(next).toBeFocused(); await page.keyboard.press('Enter');
-  await expect(alphabet.getByRole('heading', { name: 'K row', exact: true })).toBeVisible();
-  await revealRows(page);
   await expect(next).toHaveAttribute('aria-selected', 'true');
   await expect(current).toHaveAttribute('aria-selected', 'false');
   await expect(current).toHaveAccessibleName(/Suggested next.*Not studied$/);
   await expect(next).toHaveAccessibleName(/Current row.*Not studied$/);
-  await expect(alphabet.getByRole('heading', { name: 'K row', exact: true })).toBeVisible();
+  const heading = alphabet.getByRole('heading', { name: second.title, exact: true });
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+  await page.keyboard.press('Tab');
+  await expect(button(page, `Listen to ${second.characters[0]!.kana}`)).toBeFocused();
   await expect(next).toContainText('Current row');
+  await expect(next).toContainText('Not studied');
   expect(await events(page)).toHaveLength(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: info.outputPath('kana-visual-path-320px.png'), fullPage: false });
@@ -218,8 +218,9 @@ test('visual kana rows support keyboard choices at 320px without a dropdown or s
 
 test('failed alphabet saving keeps the current row and retries the same event once', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
-  await page.goto('/'); await button(page, 'Learn').click();
-  await button(page, 'Japanese letters').click();
+  await page.goto('/');
+  await openTopic(page, 'Hiragana');
+  await button(page, `Open ${first.title}`).click();
   await expect(page.getByTestId('japanese-alphabet')).toBeVisible();
   await revealRows(page);
   await tryRow(page, first);
@@ -238,7 +239,7 @@ test('failed alphabet saving keeps the current row and retries the same event on
   await expect(page.getByText('Simulated alphabet save failure', { exact: true })).toBeVisible();
   await revealRows(page);
   await expect(page.getByTestId(`kana-row-${first.id}`)).toHaveAttribute('aria-selected', 'true');
-  await expect(button(page, 'Topics')).toBeDisabled(); expect(await events(page)).toHaveLength(0);
+  await expect(button(page, 'Lessons')).toBeDisabled(); expect(await events(page)).toHaveLength(0);
   await button(page, 'Retry save').click();
   await revealRows(page);
   await expect(page.getByTestId(`kana-row-${second.id}`)).toHaveAttribute('aria-selected', 'true');
@@ -256,66 +257,33 @@ test('French keeps its vocabulary default without a Japanese alphabet entry', as
   await expect(page.getByRole('textbox', { name: 'Search lessons', exact: true })).toBeVisible();
 });
 
-test('kana word recall preserves script distinctions, resumes stable tasks and gates new timing groups', async ({ page }) => {
-  const lesson = japaneseAlphabetLessons.find(item => item.id === 'ja.alphabet.hiragana.pattern.small-tsu')!;
-  await page.goto(`/learn/ja/letters/${lesson.id}/words`);
-  const alphabet = page.getByTestId('japanese-alphabet');
-  const save = alphabet.getByRole('button', { name: 'Mark row studied', exact: true });
-  await expect(save).toBeDisabled();
-  const reading = alphabet.getByTestId(`${lesson.id}.read`);
-  await reading.getByRole('button', { name: 'postage stamp', exact: true }).click();
-  await expect(alphabet.getByText('1 of 3 tasks saved.', { exact: true })).toBeVisible();
-  const typed = alphabet.getByTestId(`${lesson.id}.type`);
-  const answer = typed.getByRole('textbox', { name: 'Type your answer', exact: true });
-  await answer.fill('kitte'); await typed.getByRole('button', { name: 'Check answer', exact: true }).click();
-  await expect(typed.getByText(/Use your Japanese keyboard/)).toBeVisible();
-  await expect(alphabet.getByText('1 of 3 tasks saved.', { exact: true })).toBeVisible();
-  await answer.fill('きつて'); await typed.getByRole('button', { name: 'Check answer', exact: true }).click();
-  await expect(save).toBeDisabled();
-  await answer.fill('きって');
-  await answer.dispatchEvent('compositionstart'); await answer.press('Enter');
-  await expect(alphabet.getByText('1 of 3 tasks saved.', { exact: true })).toBeVisible();
-  await answer.dispatchEvent('compositionend'); await answer.press('Enter');
-  await expect(alphabet.getByText('2 of 3 tasks saved.', { exact: true })).toBeVisible();
-  await page.reload();
-  await expect(alphabet.getByRole('heading', { name: 'Word recall', exact: true })).toBeVisible();
-  await expect(alphabet.getByText('2 of 3 tasks saved.', { exact: true })).toBeVisible();
-  await expect(save).toBeDisabled();
-  const listening = alphabet.getByTestId(`${lesson.id}.listen`);
-  await listening.getByRole('button', { name: 'Show transcript', exact: true }).click();
-  await listening.getByRole('button', { name: 'きって · postage stamp · 3 beats', exact: true }).click();
-  await expect(alphabet.getByText('3 of 3 tasks saved.', { exact: true })).toBeVisible();
-  await expect(save).toBeEnabled();
-  const saved = await events(page);
-  expect(saved.filter(event => event.itemId === `${lesson.id}.listen`)).toEqual([expect.objectContaining({ result: 'correct', hints: 1 })]);
-  expect(saved.filter(event => event.itemId === `${lesson.id}.type`).sort((a, b) => a.occurredAt.localeCompare(b.occurredAt)).map(event => event.result)).toEqual(['incorrect', 'incorrect', 'correct']);
-  await save.click();
-  await expect.poll(async () => (await events(page)).some(event => event.itemId === `${lesson.id}.completion`)).toBe(true);
-});
-
-test('cumulative kana checkpoint requires reading, typed recall and an explicit spoken self-review', async ({ page }) => {
-  const lesson = japaneseAlphabetLessons.find(item => item.id === 'ja.alphabet.katakana.checkpoint')!;
-  await page.setViewportSize({ width: 320, height: 740 });
-  await page.goto(`/learn/ja/letters/${lesson.id}/words`);
-  const alphabet = page.getByTestId('japanese-alphabet');
-  const save = alphabet.getByRole('button', { name: 'Mark row studied', exact: true });
-  await expect(save).toBeDisabled();
-  for (const task of lesson.practice ?? []) {
-    const panel = alphabet.getByTestId(task.id);
-    if (task.mode === 'choice') await panel.getByRole('button', { name: task.answer, exact: true }).click();
-    else if (task.mode === 'text') {
-      await panel.getByRole('textbox', { name: 'Type your answer', exact: true }).fill(task.answers[0]!);
-      await panel.getByRole('button', { name: 'Check answer', exact: true }).click();
-    } else {
-      await expect(save).toBeDisabled();
-      await panel.getByRole('button', { name: 'Show model and checklist', exact: true }).click();
-      await panel.getByRole('button', { name: 'Mark self-review complete', exact: true }).click();
-    }
-    await expect(panel.getByText(task.feedback, { exact: true })).toBeVisible();
-    await expect.poll(async () => (await events(page)).filter(event => event.lessonId === lesson.id && event.result === 'correct').length).toBe((lesson.practice ?? []).indexOf(task) + 1);
-  }
-  await expect(save).toBeEnabled();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await save.click();
-  await expect.poll(async () => (await events(page)).some(event => event.itemId === `${lesson.id}.completion`)).toBe(true);
+test('a voiced kana pattern resumes word recall and saves only after checking both tasks', async ({ page }) => {
+  const pattern = japaneseAlphabetLessons.find(row => row.id === 'ja.alphabet.hiragana.pattern.g')!;
+  const [reading, spelling] = pattern.practice!;
+  if (reading?.mode !== 'choice' || spelling?.mode !== 'text') throw new Error('The pattern needs choice and script recall tasks.');
+  await page.goto(`/learn/ja/letters/${pattern.id}/study`);
+  await expect(page.getByRole('heading', { name: pattern.title, exact: true })).toBeVisible();
+  await expect(page.getByText('かぎ', { exact: true })).toBeVisible();
+  await button(page, 'Word recall').click();
+  await expect(page.getByRole('heading', { name: 'Word recall', exact: true })).toBeFocused();
+  await expect(button(page, 'Mark row studied')).toBeDisabled();
+  await page.getByTestId(reading.id).getByRole('button', { name: reading.answer, exact: true }).click();
+  await expect(page.getByText('1 of 2 tasks saved.', { exact: true })).toBeVisible();
+  await page.goto('/learn/ja/topics/Hiragana');
+  const resumeCard = page.getByTestId(`topic-lesson-${pattern.id}`);
+  await expect(resumeCard.getByText('Up next', { exact: true })).toBeVisible();
+  await expect(resumeCard.getByRole('button', { name: `Open ${pattern.title}` })).toHaveAttribute('href', `/learn/ja/letters/${pattern.id}/words`);
+  await page.goto('/learn/ja/letters');
+  await expect(page).toHaveURL(`/learn/ja/letters/${pattern.id}/words`);
+  await expect(page.getByText('1 of 2 tasks saved.', { exact: true })).toBeVisible();
+  const answer = page.getByTestId(spelling.id).getByRole('textbox', { name: 'Type your answer', exact: true });
+  await answer.fill('カギ');
+  await button(page, 'Check answer').click();
+  await expect(page.getByText(`${spelling.retry} ${spelling.feedback}`, { exact: true })).toBeVisible();
+  await expect(button(page, 'Mark row studied')).toBeDisabled();
+  await answer.fill(spelling.answers[0]!);
+  await button(page, 'Check answer').click();
+  await expect(page.getByText('2 of 2 tasks saved.', { exact: true })).toBeVisible();
+  await button(page, 'Mark row studied').click();
+  await expect(page).toHaveURL('/learn/ja/letters/ja.alphabet.hiragana.pattern.z/study');
 });

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { TargetLanguage } from '@smartlingo/domain';
+import { isAndroidApp } from '../platform/runtime';
 import { Icon, type IconName } from '../ui/Icon';
 import { colors, designTokens } from '../ui/theme';
 import { routePress } from '../ui/routePress';
@@ -33,10 +34,11 @@ function SkipLink({ target, label }: { target: string; label: string }) {
 export function LearnerNavigation({ language, selected, disabled, onSelect, hrefFor, mobile }: {
   language: TargetLanguage; selected: LearnerTab; disabled: boolean; onSelect: (tab: LearnerTab) => void; hrefFor?: (tab: LearnerTab) => string; mobile: boolean;
 }) {
-  const tabs = language === 'fr-FR' && !mobile ? learnerTabs : japaneseTabs;
+  const compactAndroid = mobile && isAndroidApp();
+  const tabs = language === 'fr-FR' && !compactAndroid ? learnerTabs : japaneseTabs;
   return <View role="navigation" accessibilityLabel="Learning navigation" nativeID={learnerNavigationId} tabIndex={-1}
     style={{ flexDirection: 'row', gap: mobile ? 2 : 6, maxWidth: '100%', minWidth: 0, ...(mobile ? { width: '100%' } : {}) }}>
-    {tabs.map(tab => <NavigationItem key={tab} tab={tab} selected={selected === tab || (mobile && tab === 'Learn' && selected === 'Slang')} disabled={disabled} onPress={() => onSelect(tab)} href={hrefFor?.(tab)} mobile={mobile} />)}
+    {tabs.map(tab => <NavigationItem key={tab} tab={tab} selected={selected === tab || (compactAndroid && tab === 'Learn' && selected === 'Slang')} disabled={disabled} onPress={() => onSelect(tab)} href={hrefFor?.(tab)} mobile={mobile} />)}
   </View>;
 }
 

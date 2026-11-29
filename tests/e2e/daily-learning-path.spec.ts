@@ -16,18 +16,21 @@ test('Today and Learn share the guided lesson, resume point and next lesson', as
   await expect(launch(page)).toHaveAttribute('href', path(first.id));
   await button(page, 'Learn').click();
   await expect(launch(page)).toHaveAttribute('href', path(first.id));
-  await expect(button(page, (page.viewportSize()?.width ?? 600) < 600 ? 'Topics' : 'Lessons')).toBeVisible();
+  await expect(button(page, 'Lessons')).toBeVisible();
   await launch(page).click();
   await expect(button(page, 'Learn')).toHaveAttribute('aria-selected', 'true');
-  await button(page, 'Continue to key phrases').click();
+  await button(page, 'Next').click();
   await expect(panel(page).getByRole('heading', { name: 'Key phrases', exact: true })).toBeVisible();
+  await button(page, 'Next').click();
+  await expect(panel(page).getByTestId('grammar-note')).toBeVisible();
+  await expect(page).toHaveURL(/\/lesson-grammar$/);
   const savedStep = page.url();
   await button(page, 'Today').click();
   await expect(launch(page)).toHaveAccessibleName('Continue lesson');
   await launch(page).click();
   await expect(page).toHaveURL(savedStep);
-  await button(page, 'Continue to listening').click();
-  await button(page, 'Skip listening').click();
+  await button(page, 'Next').click();
+  await button(page, 'Next').click();
   const lesson = buildCourseLesson(openCoursePilot, first);
   const answer = lesson.vocabulary.find(entry => entry.id === lesson.pictureActivity.entryId)!;
   await button(page, answer.target).click();
@@ -36,17 +39,15 @@ test('Today and Learn share the guided lesson, resume point and next lesson', as
   const sentence = panel(page).getByRole('heading', { name: 'Build a sentence', exact: true });
   await expect(sentence).toBeVisible();
   const sentenceUrl = page.url();
-  await page.getByTestId('daily-related-practice').getByRole('button', { name: 'Say hello and goodbye', exact: true }).click();
-  await expect(page).toHaveURL(/\/lesson\/fr\/fr\.greetings\.hello-goodbye\/dialogue\?course=/);
-
+  await expect(page.getByRole('heading', { name: 'Related practice', exact: true })).toHaveCount(0);
+  const bookmark = new URLSearchParams({ course: openCoursePilot.id, day: first.id, section: 'lesson-sentence' });
   const copied = await context.newPage();
-  await copied.goto(page.url());
+  await copied.goto(`/lesson/fr/fr.greetings.hello-goodbye/dialogue?${bookmark}`);
+  await expect(copied).toHaveURL(/\/lesson\/fr\/fr\.greetings\.hello-goodbye\/dialogue\?course=/);
   await button(copied, 'Back to guided lesson').click();
   await expect(copied).toHaveURL(sentenceUrl);
   await copied.close();
 
-  await button(page, 'Back to guided lesson').click();
-  await expect(page).toHaveURL(sentenceUrl);
   await expect(sentence).toBeVisible();
   const completed = panel(page).getByRole('heading', { name: 'Lesson complete', exact: true });
   await expect(completed).toHaveCount(0);
@@ -64,14 +65,27 @@ test('Today and Learn share the guided lesson, resume point and next lesson', as
   await expect(page).toHaveURL('/learn/fr');
 });
 
+test('solving the sentence early leaves the answer and the lesson steps available', async ({ page }) => {
+  const lesson = buildCourseLesson(openCoursePilot, second);
+  await page.goto(`${path(second.id)}/lesson-sentence`);
+  await buildAcceptedSentence(page, lesson);
+  await expect(panel(page).getByText(lesson.sentenceActivity.answers[0], { exact: true })).toBeVisible();
+  await expect(panel(page).getByText('Sentence solved', { exact: true })).toHaveCount(0);
+  await expect(panel(page).getByText(lesson.sentenceActivity.explanation, { exact: true })).toHaveCount(0);
+  await expect(panel(page).getByRole('button', { name: 'Review key phrases', exact: true })).toHaveCount(0);
+  await expect(panel(page).getByRole('heading', { name: 'Related practice', exact: true })).toHaveCount(0);
+  await expect(panel(page).getByRole('navigation', { name: 'Lesson steps' })
+    .getByRole('link', { name: 'Key phrases', exact: true })).toBeVisible();
+});
+
 test('a failed course save can be retried after Back leaves a reloaded course', async ({ context, page }) => {
   await context.route('**/127.0.0.1:3001/**', route => route.abort());
   await page.goto('/languages');
   await button(page, 'Learn French').click();
   await launch(page).click();
-  await expect(button(page, 'Continue to key phrases')).toBeEnabled();
+  await expect(button(page, 'Next')).toBeEnabled();
   await page.reload();
-  await expect(button(page, 'Continue to key phrases')).toBeEnabled();
+  await expect(button(page, 'Next')).toBeEnabled();
   await page.evaluate(() => {
     const add = IDBObjectStore.prototype.add;
     let fail = true;
@@ -83,7 +97,7 @@ test('a failed course save can be retried after Back leaves a reloaded course', 
       return add.call(this, value, key);
     };
   });
-  await button(page, 'Continue to key phrases').click();
+  await button(page, 'Next').click();
   await expect(button(page, 'Retry course save')).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL('/today/fr');

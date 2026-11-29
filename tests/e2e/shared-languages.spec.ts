@@ -2,15 +2,15 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { japaneseLessons, lessons } from '@smartlingo/content';
 import { type Lesson } from '@smartlingo/domain';
-import { buildAcceptedSentence, openKeyPhrases, openLanguageChooser, openPhoneReview, openTopic, openProfileSection } from './learner-journeys';
+import { buildAcceptedSentence, openKeyPhrases, openTopic, openProfileSection, studyKeyPhrasesAndOpenMatch } from './learner-journeys';
 
 // Exercise the real first-run homepage; older regressions explicitly select French in config.
 test.use({ storageState: { cookies: [], origins: [] } });
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 async function choose(page: Page, name: string) {
   // Reload learning navigates; wait for the next app render before choosing a route.
-  await expect(button(page, 'Profile').or(button(page, `Learn ${name}`))).toBeVisible();
-  if (await button(page, 'Profile').isVisible()) await openLanguageChooser(page);
+  await expect(button(page, 'Change language').or(button(page, `Learn ${name}`))).toBeVisible();
+  if (await button(page, 'Change language').isVisible()) await button(page, 'Change language').click();
   await button(page, `Learn ${name}`).click();
   await expect(button(page, 'Learn')).toBeVisible();
 }
@@ -41,15 +41,15 @@ test('French and Japanese follow the same complete lesson and notebook journey, 
     const card = page.getByTestId(`vocabulary-${word.id}`);
     await expect(card.getByRole('heading', { name: word.target, exact: true })).toBeVisible();
     await expect(card.getByText(word.meaning, { exact: true })).toBeVisible();
-    await expect(page.getByTestId(`example-${word.id}`).getByText(word.exampleMeaning, { exact: true })).toBeVisible();
+    await expect(card.getByText(word.exampleMeaning, { exact: true })).toBeVisible();
     await expect(card.getByRole('button', { name: `Listen to ${word.target}`, exact: true })).toBeVisible();
     if (word.reading) await expect(card.getByText(word.reading, { exact: true }).first()).toBeVisible();
     await button(page, `Save ${word.target}`).click();
-    await expect(button(page, `Save ${word.target}`)).toBeDisabled();
+    await expect(button(page, `Unsave ${word.target}`)).toHaveAttribute('aria-pressed', 'true');
     await card.scrollIntoViewIfNeeded();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: info.outputPath(`${name.toLowerCase()}-shared-words.png`), fullPage: true });
-    await page.getByRole('button', { name: /Try meaning practice|Try picture practice/ }).click();
+    await studyKeyPhrasesAndOpenMatch(page);
     const correct = lesson.vocabulary.find(entry => entry.id === lesson.pictureActivity.entryId)!;
     await button(page, correct.target).click();
     await page.getByRole('button', { name: 'Next', exact: true }).click();
@@ -63,17 +63,15 @@ test('French and Japanese follow the same complete lesson and notebook journey, 
     await notebook.getByRole('textbox', { name: 'English meaning', exact: true }).fill(`My ${name} note`);
     await notebook.getByRole('button', { name: 'Save changes', exact: true }).click();
     await expect(notebook.getByText(`My ${name} note`, { exact: true })).toBeVisible();
-    await openPhoneReview(page);
     await button(page, 'Reveal meaning').click();
     await button(page, 'Remembered').click();
     await expect(page.getByText(/You’re up to date for today/)).toBeVisible();
   }
-  if ((page.viewportSize()?.width ?? 600) < 600) await button(page, 'Show notebook').click();
   await page.reload();
   await expect(page.getByTestId('notebook-entries')).toBeVisible();
   await button(page, 'Today').click();
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
-  await expect(page).toHaveURL(/\/today\/ja$/u);
+  await expect(button(page, 'Change language')).toContainText('Japanese');
   await open(page, japaneseLessons[0]);
   await expect(page.getByText('Lesson complete', { exact: true })).toBeVisible();
   await button(page, 'Profile').click();
@@ -98,7 +96,6 @@ test('French and Japanese follow the same complete lesson and notebook journey, 
     for (const name of ['Japanese', 'French']) {
       await choose(restored, name); await button(restored, 'Review').click();
       await expect(restored.getByTestId('notebook-entries').getByText(`My ${name} note`, { exact: true })).toBeVisible();
-      await openPhoneReview(restored);
       await expect(restored.getByText(/You’re up to date for today/)).toBeVisible();
     }
   } finally { await fresh.close(); }
@@ -124,7 +121,6 @@ test('Japanese personal vocabulary, kana search, provider isolation and recovera
       return original.apply(this, args);
     };
   });
-  await openPhoneReview(page);
   await button(page, 'Reveal meaning').click(); await button(page, 'Remembered').click();
   await expect(button(page, 'Retry rating save')).toBeVisible();
   await expect(button(page, 'Change language')).toBeDisabled();

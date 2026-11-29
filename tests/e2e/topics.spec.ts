@@ -1,6 +1,6 @@
-import { guidedLessonButton, openKeyPhrases, openLessonFromTopics, openTopic, openTopicVocabulary, showTopicFilters } from './learner-journeys';
+import { expectGrammarNote, guidedLessonButton, openGrammar, openKeyPhrases, openLessonFromTopics, openTopic, openTopicVocabulary, studyKeyPhrasesAndOpenMatch } from './learner-journeys';
 import { test, expect } from '@playwright/test';
-import { lessons } from '@smartlingo/content';
+import { getLearnerGrammar, lessons } from '@smartlingo/content';
 import { groupLessonTopics, matchesVocabulary, normalizeAnswer } from '@smartlingo/domain';
 
 const topics = groupLessonTopics(lessons);
@@ -13,7 +13,16 @@ test('the visual library returns from a lesson to the same filtered topic and sc
   await page.goto('/');
   const button = (name: string) => page.getByRole('button', { name, exact: true });
   await button('Learn').click();
-  await button(narrow ? 'Topic Restaurant' : 'Browse topic Restaurant').press('Enter');
+  const topicSelector = button('Topics');
+  if (narrow) {
+    await topicSelector.press('Enter');
+    await expect(topicSelector).toHaveAttribute('aria-expanded', 'true');
+  }
+  await button('Browse topic Restaurant').press('Enter');
+  if (narrow) {
+    await expect(topicSelector).toHaveAttribute('aria-expanded', 'false');
+    await expect(topicSelector).toBeFocused();
+  }
   if (!narrow) {
     const cover = page.getByAltText(/^Topic context:/);
     await expect(cover).toBeVisible();
@@ -22,7 +31,6 @@ test('the visual library returns from a lesson to the same filtered topic and sc
   }
   const search = page.getByRole('textbox', { name: 'Search lessons' });
   await search.fill('coffee');
-  await showTopicFilters(page);
   await button('A1 level').click();
   await openTopicVocabulary(page);
   const openLesson = button('Open At the restaurant');
@@ -52,24 +60,25 @@ test('foundations and A2 experience lessons expose translated study material and
   for (const [slug, level] of [['essentials', 'foundation'], ['past', 'A2']] as const) {
     const lesson = lessons.find(item => item.id.startsWith(`fr.${slug}.`) && item.level === level)!;
     await openTopic(page, lesson.topic);
-    await showTopicFilters(page);
     await page.getByRole('button', { name: level === 'foundation' ? 'Foundations level' : 'A2 level', exact: true }).click();
     await page.getByRole('button', { name: `Open ${lesson.subtitle}`, exact: true }).click();
     await expect(page.getByText(lesson.dialogue[0].meaning, { exact: true })).toBeVisible();
     const grammar = page.getByTestId('grammar-note');
-    await expect(grammar.getByRole('heading', { name: lesson.grammar.title, exact: true })).toBeVisible();
+    await expect(grammar).toHaveCount(0);
+    await openKeyPhrases(page);
+    await expect(grammar).toHaveCount(0);
+    await openGrammar(page);
+    const brief = getLearnerGrammar(lesson);
+    await expect(grammar.getByRole('heading', { name: brief.title, exact: true })).toBeVisible();
+    await expectGrammarNote(grammar, brief);
     if (slug === 'essentials') {
-      await expect(grammar.getByText('Vous pouvez répéter ?', { exact: true })).toBeVisible();
-      await expect(grammar.getByText('Can you repeat that?', { exact: true })).toBeVisible();
-      await expect(grammar.getByText('Vous pouvez + a verb', { exact: true })).toBeVisible();
-      await expect(grammar.getByText('Use the dictionary form of the verb.', { exact: true })).toBeVisible();
+      await expect(grammar).toContainText('Vous pouvez');
+      await expect(grammar).toContainText('répéter');
+      await expect(grammar.getByTestId('grammar-target').first()).toHaveText('Vous pouvez répéter ?');
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await grammar.screenshot({ path: info.outputPath('grammar-card.png') });
-      await openKeyPhrases(page);
-      await page.getByRole('button', { name: /Try meaning practice/ }).click();
+      await page.getByRole('navigation', { name: 'Lesson steps' }).getByRole('link', { name: 'Match meanings', exact: true }).click();
       await expect(page.getByText(lesson.pictureActivity.prompt, { exact: true })).toBeVisible();
-    } else {
-      await expect(grammar.getByTestId('grammar-explanation')).toHaveText(lesson.grammar.explanation, { useInnerText: true });
     }
   }
 });
@@ -78,7 +87,7 @@ test('topic words are directly readable, searchable and save to the notebook wit
   await page.route('**/127.0.0.1:3001/**', route => route.abort());
   await page.goto('/');
   await page.getByRole('button', { name: 'Learn', exact: true }).click();
-  await expect(page.getByRole('button', { name: /^Topic / })).toHaveCount(topics.length);
+  await expect(page.getByText(`${topics.length} everyday topics · ${[...new Set(lessons.map(lesson => lesson.level === 'foundation' ? 'Foundations' : lesson.level))].join(' / ')}`, { exact: true })).toBeVisible();
   const search = page.getByRole('textbox', { name: 'Search lessons', exact: true });
   await search.fill('appointment');
   await page.getByRole('button', { name: 'Topic Health and appointments', exact: true }).click();
@@ -102,7 +111,6 @@ test('topic words are directly readable, searchable and save to the notebook wit
   await search.fill('no-such-word');
   await expect(page.getByText('No matches.', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Clear search and filters', exact: true }).click();
-  await showTopicFilters(page);
   await page.getByRole('button', { name: 'A2 level', exact: true }).click();
   const a2Lessons = lessons.filter(lesson => lesson.topic === 'Health and appointments' && lesson.level === 'A2');
   await expect(page.getByRole('button', { name: /^Open / })).toHaveCount(a2Lessons.length);
@@ -110,6 +118,15 @@ test('topic words are directly readable, searchable and save to the notebook wit
   await page.getByRole('button', { name: 'Review', exact: true }).click();
   await expect(page.getByText('un rendez-vous', { exact: true }).first()).toBeVisible();
   await expect(page.getByText('an appointment', { exact: true })).toBeVisible();
+  await page.goBack();
+  await openTopicVocabulary(page);
+  const unsave = page.getByRole('button', { name: 'Unsave un rendez-vous', exact: true });
+  await expect(unsave).toHaveAttribute('aria-pressed', 'true');
+  await unsave.press('Space');
+  await expect(page.getByRole('button', { name: 'Save un rendez-vous', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  await page.reload();
+  await page.getByRole('button', { name: 'Review', exact: true }).click();
+  await expect(page.getByText('un rendez-vous', { exact: true })).toHaveCount(0);
 });
 
 test('new A2 meaning and sentence practice work at 320px and survive reload', async ({ page }, info) => {
@@ -121,7 +138,6 @@ test('new A2 meaning and sentence practice work at 320px and survive reload', as
   await page.goto('/');
   await page.getByRole('button', { name: 'Learn', exact: true }).click();
   await page.getByRole('button', { name: 'Topic Services and paperwork', exact: true }).click();
-  await showTopicFilters(page);
   await page.getByRole('button', { name: 'A2 level', exact: true }).click();
   await page.getByRole('button', { name: `Open ${lesson.subtitle}`, exact: true }).click();
   await openKeyPhrases(page);
@@ -131,7 +147,7 @@ test('new A2 meaning and sentence practice work at 320px and survive reload', as
   await page.screenshot({ path: info.outputPath('narrow-new-lesson.png'), fullPage: true });
   await expect(page.getByRole('heading', { name: lesson.vocabulary[5].target, exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /Next word/ })).toHaveCount(0);
-  await page.getByRole('button', { name: /Try meaning practice/ }).click();
+  await studyKeyPhrasesAndOpenMatch(page);
   const target = lesson.vocabulary.find(entry => entry.id === lesson.pictureActivity.entryId)!;
   await expect(page.getByText(target.meaning, { exact: true })).toBeVisible();
   await page.getByRole('button', { name: target.target, exact: true }).click();
@@ -190,7 +206,6 @@ test('320px catalogue reaches topics and topic changes clear stale search and le
   await page.getByRole('button', { name: 'Learn', exact: true }).click();
   const search = page.getByRole('textbox', { name: 'Search lessons', exact: true });
   await search.fill('bakery');
-  await showTopicFilters(page);
   await page.getByRole('button', { name: 'A2 level', exact: true }).click();
   await page.getByRole('button', { name: 'All levels', exact: true }).click();
   await search.fill('');
@@ -199,7 +214,6 @@ test('320px catalogue reaches topics and topic changes clear stale search and le
   await expect(groceries).toBeInViewport();
   await groceries.click();
   await search.fill('bakery');
-  await showTopicFilters(page);
   await page.getByRole('button', { name: 'A2 level', exact: true }).click();
   await page.getByRole('button', { name: 'All topics', exact: true }).click();
   await groceries.click();

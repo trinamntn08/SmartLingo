@@ -1,4 +1,4 @@
-import { openKeyPhrases, openTopic } from './learner-journeys';
+import { openKeyPhrases, openTopic, studyKeyPhrasesAndOpenMatch } from './learner-journeys';
 import { expect, test } from '@playwright/test';
 import { japaneseLessons } from '@smartlingo/content';
 
@@ -50,7 +50,7 @@ test('Back and Forward restore shell screens and a bookmarked lesson keeps its l
     const lesson = japaneseLessons[0]!;
     await tab.goto('/lesson/ja/' + lesson.id + '/dialogue');
     await expect(tab.getByRole('heading', { name: 'Read a conversation' })).toBeVisible();
-    await expect(tab.locator('[lang="ja-JP"]').first()).toBeVisible();
+    await expect(tab.getByRole('button', { name: 'Change language' })).toContainText('Japanese');
     expect(await tab.evaluate(() => localStorage.getItem('smartlingo.target-language.v1'))).toBe('fr-FR');
   } finally { await tab.close(); }
 });
@@ -66,7 +66,7 @@ test('browser Back keeps a failed learning save on screen for dismissal or retry
       return add.apply(this, args);
     };
   });
-  await page.getByRole('button', { name: 'Try picture practice', exact: true }).click();
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
   const dismiss = page.getByRole('button', { name: 'Dismiss and continue', exact: true });
   await expect(dismiss).toBeVisible();
   const failedPlace = page.url();
@@ -114,7 +114,7 @@ test('hash navigation cancels hidden learner speech and preserves the mounted le
   await page.getByRole('button', { name: /Return to learning/ }).click();
   await expect(page.getByRole('heading', { name: lesson.subtitle, exact: true })).toBeVisible();
 
-  await page.getByRole('button', { name: /Try meaning practice|Try picture practice/ }).click();
+  await studyKeyPhrasesAndOpenMatch(page);
   // This unsaved activity is distinct from the persisted dialogue resume point.
   const activity = page.getByRole('heading', { name: lesson.pictureActivity.prompt, exact: true });
   await expect(activity).toBeVisible();

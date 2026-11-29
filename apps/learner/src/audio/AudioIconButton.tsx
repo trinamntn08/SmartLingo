@@ -12,8 +12,8 @@ export function AudioIconButton({ playing, label, stopLabel = 'Stop audio', onPr
     style={({ pressed }) => ({
       alignSelf: 'flex-start', alignItems: 'center', justifyContent: 'center',
       minWidth: designTokens.control.minimumTarget, minHeight: designTokens.control.minimumTarget,
-      borderRadius: designTokens.control.minimumTarget / 2, borderWidth: 2, borderColor: focused ? colors.focusRing : 'transparent',
-      backgroundColor: pressed || playing ? colors.green : 'transparent',
+      borderRadius: designTokens.radius.sm, borderWidth: 2, borderColor: focused ? colors.focusRing : 'transparent',
+      backgroundColor: pressed || playing ? colors.sand : colors.sageTint,
     })}>
     <Icon name={playing ? 'stop' : 'speaker'} color={colors.audioIcon} size={designTokens.control.audioIconSize} />
   </Pressable>;

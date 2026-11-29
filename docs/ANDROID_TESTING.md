@@ -16,7 +16,7 @@ Open PowerShell at the root of the SmartLingo worktree that includes `apps/andro
 For a fresh checkout, clone the Android task branch into a new folder after installing Git.
 
 ```powershell
-git clone --branch build/android-refactor-0.2.9 https://github.com/trinamntn08/SmartLingo.git SmartLingo-Android
+git clone --branch build/android-latest-0.2.10 https://github.com/trinamntn08/SmartLingo.git SmartLingo-Android
 Set-Location -LiteralPath '.\SmartLingo-Android'
 ```
 
@@ -65,7 +65,7 @@ if ($LASTEXITCODE -ne 0) { throw 'APK signature verification failed.' }
 & (Join-Path $env:ANDROID_HOME 'build-tools\35.0.0\aapt.exe') dump permissions $apk.Path
 ```
 
-The application ID is `com.smartlingo.preview`. This build targets `0.2.9-preview` (version code 11), with minimum API 24 (Android 7) and target API 36. Use a current Android System WebView or Chrome supported by your device. For the verified APK and source commit, see the [work log](WORK_LOG.md#2026-11-28-android-modular-refactor-and-apk-delivery). [APK signature verification](https://developer.android.com/tools/apksigner) · [Capacitor Android support](https://capacitorjs.com/docs/android)
+The application ID is `com.smartlingo.preview`. This build targets `0.2.10-preview` (version code 12), with minimum API 24 (Android 7) and target API 36. Use a current Android System WebView or Chrome supported by your device. For the verified APK and source commit, see the [work log](WORK_LOG.md#2026-11-29-latest-learner-integration-and-android-apk). [APK signature verification](https://developer.android.com/tools/apksigner) · [Capacitor Android support](https://capacitorjs.com/docs/android)
 
 ## 3. Install on your phone
 

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { japaneseCourse } from '@smartlingo/content';
-import { guidedLessonButton, openCourseOutline, openProfileSection } from '../e2e/learner-journeys';
+import { openCourseOutline, openProfileSection, openTodayStudyOptions } from '../e2e/learner-journeys';
 
 test.beforeEach(async ({ request }) => { await request.post('/__test__/mode'); });
 
@@ -22,16 +22,21 @@ test('Japanese B1 study, readings, saved vocabulary and exact cursor cold-start 
   await page.close();
   const cold = await context.newPage();
   await cold.goto(baseURL!);
-  if ((cold.viewportSize()?.width ?? 600) < 600) {
-    await cold.getByRole('button', { name: 'Learn', exact: true }).click();
-    await cold.getByRole('button', { name: 'Topics', exact: true }).click();
-  }
   const panel = cold.getByTestId('open-course-panel');
-  await guidedLessonButton(panel).click();
+  await (await openTodayStudyOptions(cold)).getByRole('link', { name: japaneseCourse.title, exact: true }).click();
   await openCourseOutline(panel);
-  await panel.getByRole('button', { name: 'B1', exact: true }).click();
+  const outline = panel.getByRole('navigation', { name: 'Course outline' });
+  await expect(outline.getByRole('heading', { name: 'Lesson levels', exact: true })).toHaveCount(0);
+  await outline.getByRole('link', { name: 'Browse guided courses', exact: true }).click();
+  await expect(cold).toHaveURL(/\/learn\/ja\?view=courses$/u);
+  const catalogue = cold.getByTestId('guided-course-catalogue');
+  await expect(catalogue.getByRole('link', { name: /^Lesson \d+:/u })).toHaveCount(13);
+  await catalogue.getByRole('link', { name: 'Hiragana', exact: true }).click();
+  await expect(cold).toHaveURL(/\/learn\/ja\/topics\/Hiragana$/u);
+  await cold.goBack();
   const day = japaneseCourse.days.at(-1)!;
-  await panel.getByRole('button', { name: `Choose lesson ${day.dayNumber}: ${day.title}`, exact: true }).click();
+  await catalogue.getByRole('link', { name: `Lesson ${day.dayNumber}: ${day.title}`, exact: true }).click();
+  await expect(panel.getByTestId('dialogue-japanese-transcript').getByText('Bii-shitsu nara niji kara tsukaemasu ne.', { exact: true })).toBeVisible();
   await panel.getByRole('navigation', { name: 'Lesson steps' }).getByRole('link', { name: 'Key phrases', exact: true }).click();
   const path = `/course/ja/${japaneseCourse.id}/${day.id}/lesson-vocabulary`;
   await expect(cold).toHaveURL(url => url.pathname === path);
@@ -39,17 +44,16 @@ test('Japanese B1 study, readings, saved vocabulary and exact cursor cold-start 
   const card = panel.getByTestId(`vocabulary-${word.id}`);
   await expect(card.getByText(word.reading!, { exact: true })).toBeVisible();
   await card.getByRole('button', { name: `Save ${word.target}`, exact: true }).click();
-  await expect(card.getByRole('button', { name: `Save ${word.target}`, exact: true })).toBeDisabled();
+  await expect(card.getByText(`Saved ${word.target} to your notebook.`, { exact: true })).toBeVisible();
   await cold.reload();
   await expect(cold).toHaveURL(url => url.pathname === path);
   await expect(panel.getByTestId('lesson-stage-heading')).toHaveText('Key phrases');
-  await expect(panel.getByRole('button', { name: `Save ${word.target}`, exact: true })).toBeDisabled();
+  await expect(panel.getByRole('button', { name: `Unsave ${word.target}`, exact: true })).toHaveAttribute('aria-pressed', 'true');
   const oldVocabulary = day.blocks.find(block => block.kind === 'vocabulary')!;
   await cold.goto(`/course/ja/${japaneseCourse.id}/${day.id}/${oldVocabulary.id}`);
   await expect(cold).toHaveURL(url => url.pathname === path);
   await expect(panel.getByTestId('lesson-stage-heading')).toHaveText('Key phrases');
-  await panel.getByRole('button', { name: 'Authorship and review', exact: true }).click();
-  await expect(panel.getByText(`Rights: ${japaneseCourse.provenance!.rights}`, { exact: true })).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Authorship and review', exact: true })).toHaveCount(0);
   expect(remoteRequests).toEqual([]);
   expect(await cold.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await cold.screenshot({ path: info.outputPath('japanese-cold-offline.png'), fullPage: true });

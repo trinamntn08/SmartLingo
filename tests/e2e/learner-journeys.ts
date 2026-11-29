@@ -1,12 +1,61 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import type { LearnerGrammarNote } from '@smartlingo/content';
 import { normalizeAnswer, type Lesson } from '@smartlingo/domain';
 
 export function guidedLessonButton(scope: Locator | Page) {
   return scope.getByRole('button', { name: /^(?:Start lesson|Continue lesson|Revisit lesson|Open course)$/ });
 }
 
+export async function openTodayStudyOptions(page: Page) {
+  await expect(page.getByTestId('today-next-step')).toBeVisible();
+  const name = /^Explore (French|Japanese)$/u;
+  const disclosure = page.getByRole('button', { name, expanded: false });
+  if (await disclosure.isVisible()) await disclosure.click();
+  return page.getByRole('navigation', { name });
+}
+
+export async function openTodayCourse(page: Page, title: string) {
+  const name = title.replace(/^French ([A-C][12]):\s*/u, '$1 · ');
+  await (await openTodayStudyOptions(page)).getByRole('link', { name, exact: true }).click();
+}
+
+export async function openKanaTopicFromToday(page: Page, script: 'Hiragana' | 'Katakana') {
+  const writing = page.getByRole('navigation', { name: 'Japanese writing', exact: true });
+  await writing.getByRole('link', { name: script, exact: true }).click();
+}
+
+export async function openKanaFromToday(page: Page, script: 'Hiragana' | 'Katakana', lessonTitle: string) {
+  await openKanaTopicFromToday(page, script);
+  await page.getByRole('button', { name: `Open ${lessonTitle}`, exact: true }).click();
+}
+
 export async function openKeyPhrases(page: Page) {
-  await page.getByRole('button', { name: /^(?:Continue to|Review) key phrases$/ }).click();
+  await page.getByRole('button', { name: /^(?:Review key phrases|Next)$/ }).first().click();
+}
+
+export async function openGrammar(page: Page) {
+  await page.getByRole('navigation', { name: 'Lesson steps' }).getByRole('link', { name: 'Grammar', exact: true }).click();
+}
+
+export async function studyKeyPhrasesAndOpenMatch(page: Page) {
+  await page.getByTestId('lesson-stage').getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(page.getByTestId('lesson-step-grammar')).toHaveAttribute('aria-current', 'step');
+  await page.getByTestId('lesson-step-picture').click();
+}
+
+export async function expectGrammarNote(card: Locator, note: LearnerGrammarNote) {
+  await expect(card.getByRole('heading', { name: note.title, exact: true })).toBeVisible();
+  if (!note.example) {
+    await expect(card.getByTestId('grammar-explanation')).toHaveText(note.explanation);
+    return;
+  }
+  const { detail } = note;
+  const secondExample = detail && typeof detail !== 'string' ? detail : undefined;
+  const examples = secondExample ? [note.example, secondExample] : [note.example];
+  await expect(card.getByTestId('grammar-target')).toHaveText(examples.map(example => example.target));
+  await expect(card.getByTestId('grammar-meaning')).toHaveText(examples.map(example => example.meaning));
+  if (typeof detail === 'string') await expect(card.getByTestId('grammar-detail')).toHaveText(detail);
+  if (secondExample?.label) await expect(card.getByText(secondExample.label, { exact: true })).toBeVisible();
 }
 
 export async function openTopicVocabulary(page: Page) {
@@ -25,34 +74,15 @@ export async function openCourseOutline(panel: Locator) {
   await expect(panel.getByTestId('course-outline')).toBeVisible();
 }
 
-/** Browse a topic through the shared Learn entry. */
+/** Browse a topic through Learn. */
 export async function openTopic(page: Page, name: string) {
   await page.getByRole('button', { name: 'Learn', exact: true }).click();
-  const nameOfMode = (page.viewportSize()?.width ?? 600) < 600 ? 'Topics' : 'Lessons';
-  const lessons = page.getByRole('button', { name: nameOfMode, exact: true });
+  const lessons = page.getByRole('button', { name: 'Lessons', exact: true });
   await lessons.click();
   await expect(lessons).toHaveAttribute('aria-selected', 'true');
   const allTopics = page.getByRole('button', { name: 'All topics', exact: true });
   if (await allTopics.isVisible()) await allTopics.click();
   await page.getByRole('button', { name: `Topic ${name}`, exact: true }).click();
-}
-
-export async function showTopicFilters(page: Page) {
-  const filter = page.getByRole('button', { name: 'Filter lessons', exact: true, expanded: false });
-  if (await filter.isVisible()) await filter.click();
-}
-
-export async function openPhoneReview(page: Page) {
-  if ((page.viewportSize()?.width ?? 600) < 600) {
-    await page.getByRole('button', { name: 'Focus review', exact: true }).click();
-  }
-}
-
-export async function openLanguageChooser(page: Page) {
-  const language = page.getByRole('button', { name: 'Change language', exact: true });
-  const profile = page.getByRole('button', { name: 'Profile', exact: true });
-  if (!await language.isVisible()) await profile.click();
-  await language.click();
 }
 
 export async function openLessonFromTopics(page: Page, lesson: Pick<Lesson, 'topic' | 'subtitle'>) {
@@ -103,6 +133,9 @@ export async function expectDialoguePhoto(scope: Locator, filename: string) {
   await expect.poll(() => photo.locator('img').evaluateAll((images, name) => images.some(image =>
     image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0 && image.src.endsWith(`/learning-scenes/${name}`),
   ), filename)).toBe(true);
+  const photoBox = await photo.boundingBox();
+  const frenchBox = await scope.getByTestId('dialogue-french-transcript').boundingBox();
+  expect(photoBox!.y + photoBox!.height).toBeLessThanOrEqual(frenchBox!.y);
 }
 
 export async function buildAcceptedSentence(page: Page, lesson: Lesson) {

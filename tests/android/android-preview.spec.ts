@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { japaneseAlphabetLessons, japaneseLessons } from '@smartlingo/content';
-import { guidedLessonButton, openKeyPhrases, openLessonFromTopics, openProfileSection } from '../e2e/learner-journeys';
+import { guidedLessonButton, openKanaFromToday, openKeyPhrases, openLessonFromTopics, openProfileSection, openTodayStudyOptions } from '../e2e/learner-journeys';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
@@ -76,9 +76,9 @@ test('French lessons and Japanese kana use native speech, with voice preferences
   await button(page, 'Today').click();
   await button(page, 'Change language').click();
   await button(page, 'Learn Japanese').click();
-  await button(page, 'Learn').click();
-  await button(page, 'Japanese letters').click();
-  const character = japaneseAlphabetLessons[0]!.characters[0]!;
+  const alphabetLesson = japaneseAlphabetLessons[0]!;
+  await openKanaFromToday(page, 'Hiragana', alphabetLesson.title);
+  const character = alphabetLesson.characters[0]!;
   const listen = button(page, `Listen to ${character.kana}`);
   const bundled = page.waitForResponse(response => response.url().includes('/japanese-audio/') && response.request().resourceType() === 'media');
   await page.getByText(character.kana, { exact: true }).click();
@@ -89,8 +89,8 @@ test('French lessons and Japanese kana use native speech, with voice preferences
   await expect(page.getByText(/Current voice: Test voice \(ja-JP\)/)).toBeVisible();
   await page.getByLabel('Japanese voice', { exact: true }).selectOption(JSON.stringify(['android:Test voice', 'Test voice', 'ja-JP']));
   await button(page, 'Speaking speed: Slow').click();
-  await button(page, 'Learn').click();
-  await button(page, 'Japanese letters').click();
+  await button(page, 'Today').click();
+  await openKanaFromToday(page, 'Hiragana', alphabetLesson.title);
   const reference = page.waitForResponse(response => response.url().includes('/japanese-audio/') && response.request().resourceType() === 'media');
   await listen.click();
   expect((await reference).ok()).toBe(true);
@@ -126,6 +126,14 @@ test('Android study, navigation and reload retain the shared learner without des
   await expect(page.getByTestId('language-chooser')).toBeVisible();
   await button(page, 'Learn French').click();
   await expect(page).toHaveURL('/#/today/fr');
+  const browseGuided = (await openTodayStudyOptions(page)).getByRole('link', { name: 'Browse guided courses', exact: true });
+  await browseGuided.click();
+  await expect(page).toHaveURL('/#/learn/fr?view=courses');
+  const guided = page.getByTestId('guided-course-catalogue');
+  await expect(guided.getByRole('heading', { name: 'Guided courses', exact: true })).toBeVisible();
+  await expect(guided.getByRole('link', { name: /^Lesson \d+:/ }).first()).toBeVisible();
+  await button(page, 'Close courses').click();
+  await expect(browseGuided).toBeFocused();
   const launch = guidedLessonButton(page.getByTestId('open-course-panel'));
   await launch.click();
   const photo = page.getByTestId('dialogue-context-photo').locator('img').first();
@@ -134,7 +142,7 @@ test('Android study, navigation and reload retain the shared learner without des
   await expect(page.getByRole('heading', { name: 'Key phrases', exact: true })).toBeVisible();
   const savedStep = page.url();
   await page.goBack();
-  await expect(button(page, 'Continue to key phrases')).toBeVisible();
+  await expect(button(page, 'Next')).toBeVisible();
   await button(page, 'Today').click();
   await page.reload();
   await launch.click();
@@ -154,8 +162,7 @@ test('Android study, navigation and reload retain the shared learner without des
 
   await button(page, 'Change language').click();
   await button(page, 'Learn Japanese').click();
-  await button(page, 'Learn').click();
-  await button(page, 'Japanese letters').click();
+  await page.goto('/#/learn/ja/letters');
   await expect(page.getByTestId('japanese-alphabet')).toBeVisible();
   const lesson = japaneseLessons[0];
   await openLessonFromTopics(page, lesson);
@@ -165,9 +172,17 @@ test('Android study, navigation and reload retain the shared learner without des
   await expect(card.getByText(word.reading!, { exact: true }).first()).toBeVisible();
   const save = button(page, 'Save ' + word.target);
   await save.click();
-  await expect(save).toBeDisabled();
+  const unsave = button(page, 'Unsave ' + word.target);
+  await expect(unsave).toHaveAttribute('aria-pressed', 'true');
   await page.reload();
-  await expect(save).toBeDisabled();
+  await expect(unsave).toHaveAttribute('aria-pressed', 'true');
+  await unsave.click();
+  await expect(save).toHaveAttribute('aria-pressed', 'false');
+  await page.getByTestId('lesson-stage').getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(page.getByTestId('grammar-note')).toBeVisible();
+  await expect(page).toHaveURL(/\/grammar$/u);
+  await page.reload();
+  await expect(page.getByTestId('grammar-note')).toBeVisible();
   await button(page, 'Profile').click();
   await openProfileSection(page, 'Audio & pronunciation');
   await expect(page.getByText(/VOICEVOX/)).toHaveCount(0);
@@ -183,7 +198,7 @@ test('Android export waits for the picker and merges validated v4 learning expli
   await openKeyPhrases(page);
   const saveWord = button(page, 'Save ' + word.target);
   await saveWord.click();
-  await expect(saveWord).toBeDisabled();
+  await expect(button(page, 'Unsave ' + word.target)).toHaveAttribute('aria-pressed', 'true');
   await button(page, 'Profile').click();
   await openProfileSection(page, 'Offline & backups');
   const save = button(page, 'Download learning backup');
@@ -226,13 +241,13 @@ test('Android export waits for the picker and merges validated v4 learning expli
 test('a failed save keeps Android Back on the same step even with forward history', async ({ page }) => {
   await page.goto('/#/today/fr');
   await guidedLessonButton(page.getByTestId('open-course-panel')).click();
-  await expect(button(page, 'Continue to key phrases')).toBeEnabled();
+  await expect(button(page, 'Next')).toBeEnabled();
   const dialogue = page.url();
   await openKeyPhrases(page);
   await expect(page.getByRole('heading', { name: 'Key phrases', exact: true })).toBeVisible();
   const phrases = page.url();
-  await button(page, 'Continue to listening').click();
-  await expect(button(page, 'Skip listening')).toBeVisible();
+  await button(page, 'Next').click();
+  await expect(page.getByTestId('grammar-note')).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(phrases);
   await page.evaluate(() => {
@@ -245,7 +260,7 @@ test('a failed save keeps Android Back on the same step even with forward histor
     window.addEventListener('popstate', () => visits.push(location.href));
     Object.defineProperty(window, 'androidTestBackVisits', { value: visits });
   });
-  await button(page, 'Continue to listening').click();
+  await button(page, 'Next').click();
   await expect(button(page, 'Retry course save')).toBeVisible();
   await page.evaluate(() => history.back());
   const visits = () => page.evaluate(() => (window as unknown as { androidTestBackVisits: string[] }).androidTestBackVisits);

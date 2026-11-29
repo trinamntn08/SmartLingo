@@ -29,7 +29,7 @@ export const courseBlockSchema = z.discriminatedUnion('kind', [
 export type CourseBlock = z.infer<typeof courseBlockSchema>;
 export type CourseChoice = Extract<CourseBlock, { kind: 'choice' }>;
 
-export const courseLessonStages = ['dialogue', 'vocabulary', 'listening', 'picture', 'sentence'] as const;
+export const courseLessonStages = ['dialogue', 'vocabulary', 'grammar', 'listening', 'picture', 'sentence'] as const;
 export type CourseLessonStage = typeof courseLessonStages[number];
 
 export function courseLessonStageId(stage: CourseLessonStage): `lesson-${CourseLessonStage}` {
@@ -251,15 +251,18 @@ export function coursePracticeProgress(course: OpenCourse, day: CourseDay, tasks
   const supportedIds = new Set<string>();
   const attemptedIds = new Set<string>();
   for (const event of orderedEvents(inputs)) {
-    if (event.kind !== 'practice' || event.courseId !== course.id || event.dayId !== day.id
-      || event.courseRevision !== courseDayProgressRevision(course, day) || event.blockId !== courseLessonStageId('sentence')) continue;
-    const task = authored.get(event.taskId);
-    if (!task) continue;
-    // A self-review cannot claim a graded answer, and a graded task cannot claim self-review.
-    if ((task.mode === 'self') !== (event.result === 'self-reviewed')) continue;
-    attemptedIds.add(task.id);
-    if (event.supported) supportedIds.add(task.id);
-    if (event.result === 'correct' || event.result === 'self-reviewed') completedIds.add(task.id);
+    if (event.kind !== 'practice' || !isCoursePracticeAttempt(course, day, authored.get(event.taskId), event)) continue;
+    attemptedIds.add(event.taskId);
+    if (event.supported) supportedIds.add(event.taskId);
+    if (event.result === 'correct' || event.result === 'self-reviewed') completedIds.add(event.taskId);
   }
   return { completedIds, supportedIds, attemptedIds, completed: tasks.length > 0 && tasks.every(task => completedIds.has(task.id)) };
+}
+
+export function isCoursePracticeAttempt(course: OpenCourse, day: CourseDay, task: JapanesePracticeTask | undefined,
+  event: Extract<CourseEvent, { kind: 'practice' }>): boolean {
+  return !!task && task.id === event.taskId && task.id.startsWith(`${day.id}.`)
+    && event.courseId === course.id && event.dayId === day.id
+    && event.courseRevision === courseDayProgressRevision(course, day) && event.blockId === courseLessonStageId('sentence')
+    && (task.mode === 'self') === (event.result === 'self-reviewed');
 }

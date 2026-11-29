@@ -30,6 +30,6 @@ export function alphabetProgress(events: readonly LearningEvent[], now = Date.no
     }
   }
   const continuing = latestPractice && !completedIds.has(latestPractice.lessonId) ? lessonsById.get(latestPractice.lessonId) : undefined;
-  return { completedIds, taskIds, completed: completedIds.size, total: japaneseAlphabetLessons.length,
+  return { completedIds, taskIds, wordResumeId: continuing?.id, completed: completedIds.size, total: japaneseAlphabetLessons.length,
     next: continuing ?? alphabetLearningPath.find(lesson => !completedIds.has(lesson.id)) };
 }

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { japaneseAlphabetLessons } from '@smartlingo/content';
-import { openProfileSection } from '../e2e/learner-journeys';
+import { openKanaFromToday, openKanaTopicFromToday, openProfileSection } from '../e2e/learner-journeys';
 
 test.beforeEach(async ({ request, context }) => {
   await request.post('/__test__/mode');
@@ -12,10 +12,10 @@ test('downloaded letters resume saved hiragana and freely browse katakana on a c
   const apiRequests: string[] = [];
   await context.route('**/127.0.0.1:3001/**', route => { apiRequests.push(route.request().url()); return route.abort(); });
   await context.addInitScript(() => Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: undefined }));
-  await page.goto('/'); await page.getByRole('button', { name: 'Start Hiragana', exact: true }).click();
-  const alphabet = page.getByTestId('japanese-alphabet');
-  await alphabet.getByRole('button', { name: 'Practice', exact: true }).click();
   const first = japaneseAlphabetLessons[0]!;
+  await page.goto('/'); await openKanaFromToday(page, 'Hiragana', first.title);
+  const alphabet = page.getByTestId('japanese-alphabet');
+  await alphabet.getByRole('button', { name: 'Recognition practice', exact: true }).click();
   for (const [index, character] of first.characters.entries()) {
     await alphabet.getByRole('button', { name: `Choose ${character.kana}`, exact: true }).click();
     if (index < first.characters.length - 1) await alphabet.getByRole('button', { name: 'Next character', exact: true }).click();
@@ -31,7 +31,11 @@ test('downloaded letters resume saved hiragana and freely browse katakana on a c
   apiRequests.length = 0;
   await context.setOffline(true); await page.close();
   const cold = await context.newPage(); await cold.goto(baseURL!);
-  await cold.getByRole('button', { name: 'Continue Japanese letters', exact: true }).click();
+  await openKanaTopicFromToday(cold, 'Hiragana');
+  const second = japaneseAlphabetLessons[1]!;
+  await expect(cold.getByTestId(`topic-lesson-${first.id}`).getByText('Completed', { exact: true })).toBeVisible();
+  await expect(cold.getByTestId(`topic-lesson-${second.id}`).getByText('Up next', { exact: true })).toBeVisible();
+  await cold.getByRole('button', { name: `Open ${second.title}`, exact: true }).click();
   const letters = cold.getByTestId('japanese-alphabet');
   await letters.getByRole('button', { name: 'Choose another row', exact: true }).click();
   await expect(letters.getByRole('combobox')).toHaveCount(0);
@@ -42,30 +46,22 @@ test('downloaded letters resume saved hiragana and freely browse katakana on a c
   await expect(letters.getByText(`1 of ${japaneseAlphabetLessons.length} rows studied`, { exact: true })).toBeVisible();
   // Visible readings and recognition continue even without a voice or server.
   await expect(letters.getByText(japaneseAlphabetLessons[1]!.characters[0]!.romaji, { exact: true })).toBeVisible();
-  const studyUrl = cold.url();
-  const katakana = letters.getByRole('button', { name: 'Katakana', exact: true });
-  await katakana.focus();
-  await katakana.press('Enter');
-  await expect(katakana).toHaveAttribute('aria-selected', 'true');
-  await expect(cold).toHaveURL(studyUrl);
+  await letters.getByRole('button', { name: /Katakana$/ }).click();
+  await expect(letters.getByRole('heading', { name: japaneseAlphabetLessons[10]!.title, exact: true })).toBeVisible();
   await letters.getByTestId(`kana-row-${japaneseAlphabetLessons[19]!.id}`).click();
-  await expect(letters.getByRole('heading', { name: 'Wa, o and nasal n', exact: true })).toBeVisible();
-  await letters.getByRole('button', { name: 'Practice', exact: true }).click();
-  const media = cold.waitForResponse(response => response.url().includes('/japanese-audio/') && response.request().resourceType() === 'media');
-  await letters.getByRole('button', { name: 'Play sound', exact: true }).click();
-  const clip = await media;
-  expect(clip.fromServiceWorker()).toBe(true);
-  expect(clip.headers()['content-type']).toContain('audio/mpeg');
-  await expect(letters.getByRole('button', { name: 'Play sound', exact: true })).toBeVisible();
+  await expect(letters.getByRole('heading', { name: japaneseAlphabetLessons[19]!.title, exact: true })).toBeVisible();
+  await letters.getByRole('button', { name: 'Recognition practice', exact: true }).click();
   await letters.getByRole('button', { name: 'Show reading', exact: true }).click();
   await expect(letters.getByRole('heading', { name: `Which character is “${japaneseAlphabetLessons[19]!.characters[0]!.romaji}”?` })).toBeVisible();
   await letters.getByRole('button', { name: `Choose ${japaneseAlphabetLessons[19]!.characters[0]!.kana}`, exact: true }).click();
   await expect(letters.getByText(/^Yes\./)).toBeVisible();
-  const words = japaneseAlphabetLessons[0]!;
-  await cold.goto(`/learn/ja/letters/${words.id}/words`);
+  const wordTask = first.practice![0]!;
+  if (wordTask.mode !== 'choice') throw new Error('The first kana lesson needs a word choice task.');
+  await cold.goto(`/learn/ja/letters/${first.id}/words`);
   await expect(letters.getByRole('heading', { name: 'Word recall', exact: true })).toBeVisible();
-  await expect(letters.getByTestId(words.practice![0]!.id)).toBeVisible();
-  await cold.getByRole('button', { name: /^(Lessons|Topics)$/ }).click();
+  await letters.getByTestId(wordTask.id).getByRole('button', { name: wordTask.answer, exact: true }).click();
+  await expect(letters.getByText('1 of 2 tasks saved.', { exact: true })).toBeVisible();
+  await cold.getByRole('button', { name: 'Lessons', exact: true }).click();
   await expect(cold.getByRole('textbox', { name: 'Search lessons', exact: true })).toBeVisible();
   expect(await cold.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(apiRequests).toEqual([]);

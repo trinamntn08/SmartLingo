@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { courseOutlineUnits, frenchCourses, frenchCourseLessonsByDay, currentJapaneseStudyExplanation, getJapaneseDailyGuide, japaneseCourse, japaneseLessons, languageCurricula } from '@smartlingo/content';
+import { courseOutlineUnits, frenchCourses, frenchCourseLessonsByDay, getJapaneseDailyGuide, getLearnerGrammar,
+  japaneseCourse, japaneseLessons, languageCurricula } from '@smartlingo/content';
 import { checkAnswer, courseDayProgressRevision, lessonSchema, targetLanguages, type CourseEvent } from '@smartlingo/domain';
-import { buildCourseLesson } from '../src/course/courseLessonContent';
+import { buildCourseLesson, buildCourseStudy } from '../src/course/courseLessonContent';
 import { courseRecommendation, latestCourseStudy } from '../src/course/courseRecommendation';
 
 test('every bundled course day has a draft lesson view under its existing progress scope', () => {
@@ -17,7 +18,7 @@ test('every bundled course day has a draft lesson view under its existing progre
     const units = courseOutlineUnits(course);
     assert.deepEqual(units?.flatMap(unit => unit.dayIds), course.days.map(day => day.id));
     for (const day of course.days) {
-      const lesson = buildCourseLesson(course, day);
+      const { lesson, grammarNote } = buildCourseStudy(course, day);
       const dialogue = day.blocks.find(block => block.kind === 'dialogue');
       const study = day.blocks.find(block => block.kind === 'study');
       assert.ok(dialogue && study, day.id);
@@ -31,7 +32,9 @@ test('every bundled course day has a draft lesson view under its existing progre
       assert.equal(lesson.level, day.level);
       assert.deepEqual(lesson.vocabulary, day.vocabulary);
       assert.deepEqual(lesson.dialogue, dialogue.lines);
-      assert.deepEqual(lesson.grammar, { title: study.title, explanation: course.language === 'ja-JP' ? currentJapaneseStudyExplanation(study.explanation) : study.explanation });
+      assert.deepEqual(lesson.grammar, lessonSchema.shape.grammar.parse(grammarNote), day.id);
+      assert.ok(grammarNote.explanation.length < study.explanation.length, day.id);
+      assert.ok(grammarNote.example?.target && grammarNote.example?.meaning, day.id);
       assert.ok(!libraryIds.has(lesson.id), day.id);
     }
   }
@@ -82,19 +85,17 @@ function canAssemble(tokens: readonly string[], answer: string): boolean {
   });
 }
 
-
 test('daily Japanese lesson projection selects daily Can-dos rather than topic practice without changing legacy exercises', () => {
   for (const day of japaneseCourse.days) {
     const lesson = buildCourseLesson(japaneseCourse, day);
     const guide = getJapaneseDailyGuide(day.id)!;
     assert.deepEqual(lesson.japanesePractice?.tasks, [...guide.tasks, ...guide.checkpoint]);
-    assert.equal(lesson.japanesePractice?.checkpoint, true);
+    assert.equal(lesson.japanesePractice?.checkpoint, guide.checkpoint.length > 0);
     assert.equal(lesson.japanesePractice?.prerequisites, guide.preparation);
     assert.equal(lesson.japanesePractice?.revisit, guide.review);
     assert.ok(lesson.japanesePractice?.tasks.every(task => task.id.startsWith(`${day.id}.`)));
   }
 });
-
 
 test('Japanese guided views do not repeat the archived claim that Japanese audio is unavailable', () => {
   const day = japaneseCourse.days[0];
@@ -102,10 +103,22 @@ test('Japanese guided views do not repeat the archived claim that Japanese audio
   assert.match(archived.explanation, /Japanese audio is not available/);
   const lesson = buildCourseLesson(japaneseCourse, day);
   assert.doesNotMatch(lesson.grammar.explanation, /Japanese audio is not available/);
-  assert.match(lesson.grammar.explanation, /speaker buttons for Japanese audio/);
-  assert.equal(currentJapaneseStudyExplanation('Unrelated explanation.'), 'Unrelated explanation.');
 });
 
+test('bundled topic grammar uses shorter study notes and preserves revised or published teacher text', () => {
+  for (const curriculum of Object.values(languageCurricula)) {
+    for (const lesson of curriculum.topicLessons) {
+      const brief = getLearnerGrammar(lesson);
+      assert.ok(lessonSchema.shape.grammar.safeParse(brief).success, lesson.id);
+      assert.ok(brief.explanation.length < lesson.grammar.explanation.length, lesson.id);
+    }
+  }
+  const lesson = languageCurricula['fr-FR'].topicLessons[0]!;
+  const grammar = { ...lesson.grammar, explanation: 'A custom grammar explanation.' };
+  assert.equal(getLearnerGrammar({ ...lesson, grammar }), grammar);
+  assert.equal(getLearnerGrammar({ ...lesson, revision: lesson.revision + 1 }), lesson.grammar);
+  assert.equal(getLearnerGrammar({ ...lesson, status: 'published' }), lesson.grammar);
+});
 
 test('supplementary task history does not activate a course or replace the last intentional lesson visit', () => {
   const first = japaneseCourse.days[0];

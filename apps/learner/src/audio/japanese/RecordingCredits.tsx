@@ -17,6 +17,11 @@ function byAttribution() {
 
 export function RecordingCredits() {
   return <Disclosure title="Japanese recording credits" compact keepMounted={false}>
+    <Text style={s.body}>Synthetic clips use VOICEVOX:四国めたん. Follow the voice and model terms when reusing clips.</Text>
+    <View style={s.row}>
+      <a href="https://zunko.jp/con_ongen_kiyaku.html" target="_blank" rel="noreferrer" style={linkStyle}>Voice terms</a>
+      <a href="https://github.com/VOICEVOX/voicevox_vvm/blob/0.17.1/TERMS.txt" target="_blank" rel="noreferrer" style={linkStyle}>Model terms</a>
+    </View>
     {byAttribution().map(([key, { credit, items }]) =>
       <View key={key} style={{ gap: 4 }}>
         <Text style={s.body}>{credit.author === 'Tofugu and WaniKani'

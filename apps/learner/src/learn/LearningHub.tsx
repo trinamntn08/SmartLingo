@@ -1,9 +1,7 @@
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useId, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { type Lesson, type LessonTopic, type TargetLanguage } from '@smartlingo/domain';
 import { Button } from '../ui/controls';
-import { Icon, type IconName } from '../ui/Icon';
-import { routePress } from '../ui/routePress';
 import { Disclosure } from '../ui/Disclosure';
 import { colors, designTokens, styles as s } from '../ui/theme';
 import { TopicCatalogue, type CatalogueSearch } from '../ui/TopicCatalogue';
@@ -19,17 +17,12 @@ import { routeHref, topicRouteKey } from '../app/routes';
 import { learnRoute } from '../app/useLearnerNavigation';
 import { CourseLaunchCard, type CourseLaunchProps } from '../course/CourseLaunchCard';
 
-export const learnModes = ['Japanese letters', 'Lessons', 'Listening & videos', 'Speaking'] as const;
+export const learnModes = ['Lessons', 'Listening & videos', 'Speaking'] as const;
 export type LearnMode = typeof learnModes[number];
-const studyAction: Record<LearnMode, { icon: IconName; text: string }> = {
-  'Japanese letters': { icon: 'book', text: 'Letters' },
-  Lessons: { icon: 'grid', text: 'Topics' },
-  'Listening & videos': { icon: 'headphones', text: 'Listen' },
-  Speaking: { icon: 'mic', text: 'Speak' },
-};
 
-export function LearningHub({ language, lessons, model, mode, onMode, selectedTopic, onSelectTopic, onOpen, disabled, active, catalogueSearch, topics, topicNavigation, courseLaunch }: {
+export function LearningHub({ language, lessons, model, mode, kanaLesson, onMode, selectedTopic, onSelectTopic, onOpen, disabled, active, catalogueSearch, topics, topicNavigation, courseLaunch }: {
   language: TargetLanguage; lessons: Lesson[]; model: LearningModel; mode: LearnMode; courseLaunch: CourseLaunchProps;
+  kanaLesson: boolean;
   onMode: (mode: LearnMode) => void; selectedTopic: string | null;
   onSelectTopic: (topic: string | null) => void; onOpen: (lesson: Lesson) => void;
   disabled: boolean; active: boolean;
@@ -39,87 +32,65 @@ export function LearningHub({ language, lessons, model, mode, onMode, selectedTo
 }) {
   const studyLessons = selectedTopic ? lessons.filter(lesson => lesson.topic === selectedTopic) : lessons;
   const conversationLessons = studyLessons.filter(lesson => lesson.language === 'fr-FR' && lesson.level !== 'B1');
-  const visibleModes = learnModes.filter(choice => language === 'ja-JP' || choice !== 'Japanese letters');
-  const activeMode = visibleModes.includes(mode) ? mode : 'Lessons';
   const { width } = useWindowDimensions();
   const compact = width < designTokens.layout.compactBreakpoint;
-  const materialFirst = activeMode === 'Japanese letters' || (!!selectedTopic && activeMode === 'Lessons' && compact);
-  const showCourseCard = !selectedTopic && activeMode === 'Lessons';
   const { navigate } = useNavigation();
-  const picker = { kind: 'courses', language } as const;
-  const coursesButton = <Button nativeID="learn-courses-trigger" compact icon="layers" href={routeHref(picker)}
-    disabled={disabled} onPress={() => navigate(picker)}>Courses</Button>;
-  const slangButton = language === 'fr-FR' && width < designTokens.layout.fullNavBreakpoint
-    ? <Button compact quiet icon="grid" href="/slang/fr" disabled={disabled} onPress={() => navigate({ kind: 'slang', language })}>Slang</Button> : null;
+  const catalogueRoute = { kind: 'courses', language } as const;
+  const materialFirst = kanaLesson || (!!selectedTopic && mode === 'Lessons' && compact);
+  const showCourseCard = !kanaLesson && !selectedTopic && mode === 'Lessons';
+  const courseCard = showCourseCard && (compact ? <CompactCourseEntry {...courseLaunch} /> : <CourseLaunchCard {...courseLaunch} />);
+  const courseShortcut = !showCourseCard && <Button compact icon="calendar" href={courseLaunch.href}
+    disabled={courseLaunch.disabled || courseLaunch.loading} onPress={courseLaunch.onOpen}>Course</Button>;
   const hrefForMode = (choice: LearnMode) => routeHref(learnRoute(choice, language, selectedTopic ? topicRouteKey(selectedTopic) : undefined));
-  const sectionNavigation = compact ? <View role="navigation" accessibilityLabel="Learning sections" style={phone.actions}>
-    {visibleModes.map(choice => <PhoneStudyAction key={choice} {...studyAction[choice]} label={choice === 'Lessons' ? 'Topics' : choice}
-      selected={choice === activeMode} disabled={disabled} href={hrefForMode(choice)} onOpen={() => onMode(choice)} />)}
-    {language === 'fr-FR' && <PhoneStudyAction text="Slang" label="Slang" icon="book" href="/slang/fr"
-      disabled={disabled} onOpen={() => navigate({ kind: 'slang', language })} />}
-  </View> : <View style={{ gap: 10, paddingBottom: 12, borderBottomWidth: 1, borderColor: colors.line }}>
-      <View accessibilityLabel="Learning sections" style={s.row}>
-        {visibleModes.map(choice => <Button compact quiet key={choice} selected={choice === activeMode} disabled={disabled} onPress={() => onMode(choice)} href={hrefForMode(choice)}>{choice}</Button>)}
-        {coursesButton}
-        {slangButton}
-      </View>
-      {!!selectedTopic && activeMode !== 'Lessons' && activeMode !== 'Japanese letters' && <View style={s.row}>
-        <Text style={s.muted}>{selectedTopic}</Text><Button compact quiet disabled={disabled} onPress={() => onSelectTopic(null)}>All topics</Button>
-      </View>}
-    </View>;
-  return <View style={{ gap: compact ? 12 : 16, minWidth: 0 }}>
-    {showCourseCard && compact && <View style={phone.headingRow}>
-      <Text accessibilityRole="header" aria-level={1} style={[s.title, phone.title]}>Learn</Text>
-      {coursesButton}
+  const sectionNavigation = <View style={[hub.sectionNavigation, materialFirst && hub.trailingNavigation]}>
+    <View role="navigation" accessibilityLabel="Learning sections" style={hub.modes}>
+      {learnModes.map(choice => <Button compact quiet key={choice} selected={choice === mode} disabled={disabled} onPress={() => onMode(choice)} href={hrefForMode(choice)}>{choice}</Button>)}
+      {courseShortcut}
+      <Button nativeID="learn-courses-trigger" compact quiet icon="layers" href={routeHref(catalogueRoute)}
+        disabled={disabled} onPress={() => navigate(catalogueRoute)}>Courses</Button>
+      {language === 'fr-FR' && isAndroidApp() && width < designTokens.layout.fullNavBreakpoint && <Button compact quiet icon="grid" href="/slang/fr"
+        disabled={disabled} onPress={() => navigate({ kind: 'slang', language })}>Slang</Button>}
+    </View>
+    {!!selectedTopic && mode !== 'Lessons' && <View style={hub.modes}>
+      <Text style={s.muted}>{selectedTopic}</Text><Button compact quiet disabled={disabled} onPress={() => onSelectTopic(null)}>All topics</Button>
     </View>}
-    {compact && !showCourseCard && !materialFirst && <View style={phone.headingRow}>{coursesButton}</View>}
+  </View>;
+  return <View style={hub.page}>
+    {courseCard}
     {!materialFirst && sectionNavigation}
-    {compact && !!selectedTopic && activeMode !== 'Lessons' && activeMode !== 'Japanese letters' && <View style={s.row}>
-      <Text style={s.muted}>{selectedTopic}</Text>
-      <Button compact quiet disabled={disabled} onPress={() => onSelectTopic(null)}>All topics</Button>
-    </View>}
     {topicNavigation}
-    {activeMode === 'Japanese letters' && language === 'ja-JP' ? <JapaneseAlphabet model={model} />
-      : activeMode === 'Lessons' ? <TopicCatalogue key={language} language={language} lessons={lessons} topics={topics} model={model}
+    {kanaLesson ? <JapaneseAlphabet model={model} />
+      : mode === 'Lessons' ? <TopicCatalogue key={language} language={language} lessons={lessons} topics={topics} model={model}
         onOpen={onOpen} selectedTopic={selectedTopic} onSelectTopic={onSelectTopic} search={catalogueSearch} disabled={disabled} />
-      : activeMode === 'Listening & videos' ? <ListeningSection key={`${language}:${selectedTopic ?? 'all'}`}
+      : mode === 'Listening & videos' ? <ListeningSection key={`${language}:${selectedTopic ?? 'all'}`}
         lessons={studyLessons} language={language} active={active} /> : <>
         <GuidedSpeaking key={`${language}:${selectedTopic ?? 'all'}`} lessons={studyLessons} />
-        {!isAndroidApp() && active && conversationLessons.length > 0 && <Disclosure title="Optional AI conversation" keepMounted={false}>
+        {!isAndroidApp() && active && conversationLessons.length > 0 && <Disclosure title="Optional AI conversation" description="Try a temporary French exchange with English feedback." keepMounted={false}>
           <FrenchPractice lessons={conversationLessons} model={model} active={active} />
         </Disclosure>}
       </>}
-    {materialFirst && <View style={{ gap: 8, paddingTop: 12, borderTopWidth: 1, borderColor: colors.line }}>
-      {sectionNavigation}
-      {compact && <View style={s.row}>{coursesButton}</View>}
-    </View>}
-    {showCourseCard && <CourseLaunchCard {...courseLaunch} concise />}
+    {materialFirst && sectionNavigation}
   </View>;
 }
 
-function PhoneStudyAction({ text, label, icon, href, selected, disabled, onOpen }: {
-  text: string; label: string; icon: IconName; href: string; selected?: boolean; disabled: boolean; onOpen: () => void;
-}) {
-  const [focused, setFocused] = useState(false);
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected, disabled }}
-    aria-selected={selected} aria-current={selected ? 'page' : undefined} disabled={disabled} {...routePress(disabled ? undefined : href, onOpen)}
-    onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-    style={({ pressed }) => [phone.action, selected && phone.selected, focused && phone.focus,
-      { opacity: disabled ? designTokens.opacity.disabled : pressed ? designTokens.opacity.pressed : 1 }]}>
-    <Icon name={icon} size={21} color={colors.primary} />
-    <Text style={phone.actionText}>{text}</Text>
-  </Pressable>;
+function CompactCourseEntry({ course, day, status, loading, disabled, href, onOpen }: CourseLaunchProps) {
+  return <View style={[s.card, hub.courseEntry]} testID="open-course-panel">
+    <Text style={hub.courseTitle}>{course.title}</Text>
+    <Text style={s.body}>{loading ? 'Loading course progress…' : `Lesson ${day.dayNumber}: ${day.title}`}</Text>
+    {status === 'unavailable' && <Text accessibilityLiveRegion="polite" style={s.muted}>Saved course progress is unavailable. You can still study.</Text>}
+    <View style={hub.modes}>
+      <Button compact primary href={href} disabled={loading || disabled} onPress={onOpen}>Open course</Button>
+    </View>
+  </View>;
 }
 
-const phone = StyleSheet.create({
-  headingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  title: { fontSize: 32, lineHeight: 39, flexShrink: 1, minWidth: 0 },
-  actions: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
-  action: { flex: 1, minWidth: 57, minHeight: 48, borderRadius: 8,
-    backgroundColor: colors.card, gap: 4, padding: 5, alignItems: 'center', justifyContent: 'center' },
-  selected: { backgroundColor: colors.sageTint },
-  focus: { outlineColor: colors.focusRing, outlineStyle: 'solid', outlineWidth: designTokens.focus.outlineWidth },
-  actionText: { ...designTokens.typography.caption, color: colors.ink, fontWeight: '600', textAlign: 'center' },
+const hub = StyleSheet.create({
+  page: { gap: 20, minWidth: 0 },
+  sectionNavigation: { gap: 4, paddingBottom: 8, borderBottomWidth: 1, borderColor: colors.line },
+  trailingNavigation: { paddingBottom: 0, paddingTop: 8, borderBottomWidth: 0, borderTopWidth: 1 },
+  modes: { ...s.row, gap: 4 },
+  courseEntry: { padding: 12, gap: 4 },
+  courseTitle: { ...designTokens.typography.smallLabel, color: colors.primary },
 });
 
 function ListeningSection({ lessons, language, active }: { lessons: Lesson[]; language: TargetLanguage; active: boolean }) {

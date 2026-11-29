@@ -1,15 +1,19 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { completedJapanesePracticeIds, lessonProgress, type JapanesePracticeResult, type JapanesePracticeTask, type LearningEvent, type Lesson } from '@smartlingo/domain';
+import { getLearnerGrammar, type LearnerGrammarNote } from '@smartlingo/content';
 import { Button } from './controls';
 import { colors, designTokens as tokens, styles as s } from './theme';
 import type { LessonLearning } from './learningCapabilities';
 import { LessonConversation, LessonWords } from './LessonStudy';
+import { GrammarNote } from './GrammarNote';
 import { PictureActivity, SentenceActivity } from './LessonPractice';
 import { ListeningQuestionPlayer } from '../listening/ListeningQuestionPlayer';
 import { buildLessonListeningQuestion } from '../listening/lessonQuestions';
 import type { ListeningQuestion } from '../listening/comprehension';
+import { ContextImage } from './ContextImage';
 import type { ContextPhoto } from './contextPhotos';
+import { getLessonDialoguePhoto } from './dialoguePhotos';
 import { routePress } from './routePress';
 import { useNavigation, useVisitState } from '../app/WebNavigation';
 import { JapaneseLessonPractice } from '../japanese/JapaneseLessonPractice';
@@ -26,7 +30,7 @@ interface LessonSequence {
   total: number;
   previous?: Lesson;
   next?: Lesson;
-  open: (lesson: Lesson) => void;
+  open: (lesson: Lesson, stage?: LessonStage) => void;
 }
 
 interface LessonLink {
@@ -44,7 +48,7 @@ interface CourseLessonSession {
   stageHref: (step: LessonStage) => string;
   changeStage: (step: LessonStage, snapshot: Record<string, unknown>) => void;
   studyDialogue: (snapshot: Record<string, unknown>) => void;
-  studyWords: (next: 'listening' | 'picture', snapshot: Record<string, unknown>) => void;
+  studyWords: (snapshot: Record<string, unknown>) => void;
   record: (activity: LearningEvent['activity'], itemId: string, result: LearningEvent['result'], hints: number, after?: () => void) => void;
   nextLesson?: LessonLink;
   dialoguePhoto?: ContextPhoto;
@@ -53,11 +57,13 @@ interface CourseLessonSession {
   onPracticeResult?: (task: JapanesePracticeTask, result: JapanesePracticeResult, assisted: boolean) => void;
 }
 
-export function LessonScreen({ lesson, model, onExit, studyDayHref, sequence, routed = false, courseSession, timeEstimate, extraPractice }: {
+export function LessonScreen({ lesson, model, onExit, studyDayHref, sequence, routed = false, courseSession, timeEstimate, extraDialogue, extraPractice, grammarNote }: {
   lesson: Lesson; model: LessonLearning; onExit: () => void; studyDayHref?: string; sequence?: LessonSequence; routed?: boolean;
   courseSession?: CourseLessonSession;
   timeEstimate?: string;
+  extraDialogue?: ReactNode;
   extraPractice?: ReactNode;
+  grammarNote?: LearnerGrammarNote;
 }) {
   const { route, navigate, read } = useNavigation();
   const [focusRoutedStage, setFocusRoutedStage] = useVisitState<LessonStage | null>(focusStageKey, null);
@@ -78,14 +84,15 @@ export function LessonScreen({ lesson, model, onExit, studyDayHref, sequence, ro
   const focusLocalStage = useRef<LessonStage | null>(null);
   const restoringScroll = useRef(Number(read('learner.scroll') ?? 0) > 0);
   const compact = useWindowDimensions().width < tokens.layout.compactBreakpoint;
-  const phone = compact && usesVisitState;
+  const compactCourse = compact && !!courseSession;
   const lessonStatus = lesson.status === 'draft' ? 'Draft' : 'Published';
   const lessonMeta = compact ? `${lesson.level} · ${lessonStatus}` : `${lesson.level} · ${lesson.topic} · ${lessonStatus}`;
   const meaningMatch = lesson.pictureActivity.mode === 'meaning';
   const courseListeningQuestion = courseSession?.listeningQuestion;
   const listeningQuestion = useMemo(() => courseListeningQuestion ?? buildLessonListeningQuestion(lesson), [lesson, courseListeningQuestion]);
+  const afterGrammar = listeningQuestion ? 'listening' : 'picture';
   const { heading } = stageLabels(stage, meaningMatch);
-  const practiceLabel = meaningMatch ? 'Try meaning practice' : 'Try picture practice';
+  const scene = stage === 'dialogue' ? courseSession?.dialoguePhoto ?? getLessonDialoguePhoto(lesson.id) : undefined;
   const canComplete = wordsStudied && progress.pictureDone && !progress.completed;
   const skipStudiedPhrases = wordsStudied && !courseSession;
   const exitBlocked = model.busy || !!model.saveError || !!courseSession?.disabled;
@@ -145,14 +152,14 @@ export function LessonScreen({ lesson, model, onExit, studyDayHref, sequence, ro
   const exitHref = courseSession?.exitHref ?? studyDayHref ?? topicHref;
   const returnLabel = courseSession ? 'Exit lesson' : studyDayHref ? 'Back to guided lesson' : undefined;
 
-  function lessonLink(target: Lesson | undefined) {
+  function lessonLink(target: Lesson | undefined, stage?: LessonStage) {
     if (!sequence || !target) return undefined;
-    const href = routeHref({ kind: 'lesson', language: target.language === 'ja-JP' ? 'ja-JP' : 'fr-FR', lessonId: target.id });
-    return { title: target.subtitle, href, onOpen: () => sequence.open(target) };
+    const href = routeHref({ kind: 'lesson', language: target.language === 'ja-JP' ? 'ja-JP' : 'fr-FR', lessonId: target.id, stage });
+    return { title: target.subtitle, href, onOpen: () => sequence.open(target, stage) };
   }
 
   const previousLesson = lessonLink(sequence?.previous);
-  const nextLesson = progress.completed ? courseSession?.nextLesson ?? lessonLink(sequence?.next) : undefined;
+  const nextLesson = progress.completed ? courseSession?.nextLesson ?? lessonLink(sequence?.next, 'dialogue') : undefined;
 
   function entry(activity: LearningEvent['activity'], itemId: string, result: LearningEvent['result'], hints: number): LearningEvent {
     return { id: crypto.randomUUID(), lessonId: lesson.id, revision: lesson.revision, itemId, activity, result, hints,
@@ -172,115 +179,122 @@ export function LessonScreen({ lesson, model, onExit, studyDayHref, sequence, ro
     }
   }
 
-  function reviewVocabulary(next: 'listening' | 'picture') {
-    if (browseOnly || wordsStudied) setStage(next);
-    else if (courseSession) courseSession.studyWords(next, { [focusStageKey]: next });
-    else record('vocabulary', lesson.id, 'viewed', 0, () => setStage(next, true));
+  function continueFromVocabulary() {
+    if (browseOnly || wordsStudied) setStage('grammar');
+    else if (courseSession) courseSession.studyWords({ [focusStageKey]: 'grammar' });
+    else record('vocabulary', lesson.id, 'viewed', 0, () => setStage('grammar', true));
   }
 
   function recordPractice(task: JapanesePracticeTask, result: JapanesePracticeResult, assisted: boolean) {
     if (courseSession) {
       courseSession.onPracticeResult?.(task, result, assisted);
-    } else {
+    } else if (!exerciseBlocked && !browseOnly) {
       record('practice', task.id, result === 'self-reviewed' ? 'viewed' : result, Number(assisted));
     }
   }
 
   const practical = lesson.japanesePractice;
   const completedPracticeIds = courseSession?.practiceCompletedIds ?? completedJapanesePracticeIds(lesson, model.events);
-  const reviewStage = progress.completed || !wordsStudied ? 'vocabulary' : 'picture';
-  const reviewLabel = progress.completed ? 'Revisit the words' : !wordsStudied ? 'Review key phrases' : meaningMatch ? 'Match the meanings' : 'Match the picture';
 
   return <View style={[layout.page, compact && layout.compactPage]}>
     {!courseSession && <View style={[s.row, layout.breadcrumb]}>
-      <Button compact quiet icon="arrow-left" iconOnly={phone} label={returnLabel ?? 'All lessons'}
-        href={exitHref} disabled={exitBlocked} onPress={onExit}>{returnLabel ?? 'All lessons'}</Button>
-      {!phone && <Text style={[s.muted, layout.meta]}>{lessonMeta}</Text>}
+      <Button compact quiet icon="arrow-left" href={exitHref} disabled={exitBlocked} onPress={onExit}>{returnLabel ?? 'All lessons'}</Button>
+      <Text style={[s.muted, layout.meta]}>{lessonMeta}</Text>
     </View>}
-    <View style={layout.intro}>
+    <View style={[layout.intro, compact && layout.compactIntro]}>
       {sequence && <View style={[s.row, { justifyContent: 'space-between', gap: 8 }]}>
-        <Text style={phone ? layout.stepCount : s.eyebrow}>Lesson {sequence.position} of {sequence.total}</Text>
+        <Text style={s.eyebrow}>Lesson {sequence.position} of {sequence.total}</Text>
         {previousLesson && <Button compact quiet icon="arrow-left" label={`Previous lesson: ${previousLesson.title}`}
-          href={previousLesson.href} onPress={previousLesson.onOpen} disabled={exitBlocked}>{phone ? 'Previous' : 'Previous lesson'}</Button>}
+          href={previousLesson.href} onPress={previousLesson.onOpen} disabled={exitBlocked}>Previous lesson</Button>}
       </View>}
       {courseSession && !compact && <Text style={s.eyebrow}>{lesson.level === 'foundation' ? 'Foundations' : lesson.level}</Text>}
-      <Text nativeID={titleId} accessibilityRole="header"
-        style={[s.title, compact && s.compactTitle, phone && layout.phoneTitle]}>{lesson.subtitle}</Text>
-      {stage === 'dialogue' && <Text style={[s.body, layout.outcome, compact && s.muted, phone && layout.phoneOutcome]}>{lesson.outcome}</Text>}
-      {timeEstimate && !phone && <Text style={[s.muted, layout.meta]}>{timeEstimate}</Text>}
-      <LessonProgress stage={stage} compact={compact} phone={phone} meaningMatch={meaningMatch}
-        recorded={browseOnly || phone ? undefined : recordedItems} total={lesson.vocabulary.length + 2}
+      <Text nativeID={titleId} accessibilityRole="header" aria-level={1}
+        style={[s.title, compact && s.compactTitle, compactCourse && layout.compactCourseTitle]}>{lesson.subtitle}</Text>
+      <Text style={[s.body, layout.outcome, compact && s.muted, compactCourse && layout.compactCourseOutcome]}>{lesson.outcome}</Text>
+      {timeEstimate && <Text style={[s.muted, layout.meta]}>{timeEstimate}</Text>}
+      <LessonProgress stage={stage} compact={compact} meaningMatch={meaningMatch}
+        recorded={browseOnly ? undefined : recordedItems} total={lesson.vocabulary.length + 2}
         disabled={exitBlocked} hrefForStep={stageHref} onStep={setStage} />
     </View>
-    <View testID="lesson-stage" style={[layout.stage, phone && layout.phoneStage]}>
+    <View testID="lesson-stage" style={layout.stage}>
       <Text key={stage} nativeID={headingId} testID="lesson-stage-heading" accessibilityRole="header"
-        {...(Platform.OS === 'web' ? { 'aria-level': 2 } : {})} style={[s.heading, layout.stageHeading, phone && tokens.typography.compactHeading]}>{heading}</Text>
+        aria-level={2} style={layout.stageHeading}>{heading}</Text>
+      {scene && <View testID="dialogue-context-photo" style={[layout.scene, compact && layout.compactScene]}>
+        <ContextImage photo={scene} style={layout.sceneImage} />
+      </View>}
       {stage === 'dialogue' && <>
         {practical?.prerequisites && <Text style={s.muted}>{practical.prerequisites}</Text>}
-        <LessonConversation lesson={lesson} photo={courseSession?.dialoguePhoto} phone={phone} />
-        <View style={phone ? layout.phoneActions : [s.row, layout.actions]}>
+        <LessonConversation lesson={lesson} />
+        <StudyActions sticky={!compactCourse}>
+          {skipStudiedPhrases && <Button quiet href={stageHref('vocabulary')} disabled={exitBlocked} onPress={() => setStage('vocabulary')}>Review key phrases</Button>}
           {skipStudiedPhrases
-          ? <Button primary
-            href={stageHref(listeningQuestion ? 'listening' : 'picture')} disabled={exitBlocked}
-            onPress={() => setStage(listeningQuestion ? 'listening' : 'picture')}>{listeningQuestion ? 'Start listening' : practiceLabel}</Button>
-          : <Button primary label="Continue to key phrases"
-            href={stageHref('vocabulary')} disabled={exitBlocked}
-            onPress={() => courseSession ? courseSession.studyDialogue({ [focusStageKey]: 'vocabulary' }) : setStage('vocabulary')}>
-            {phone ? 'Continue' : 'Continue to key phrases'}
-          </Button>}
-        </View>
+            ? <Button primary trailingIcon="arrow-right" href={stageHref('grammar')} disabled={exitBlocked}
+              onPress={() => setStage('grammar')}>Next</Button>
+            : <Button primary trailingIcon="arrow-right" href={stageHref('vocabulary')} disabled={exitBlocked}
+              onPress={() => courseSession ? courseSession.studyDialogue({ [focusStageKey]: 'vocabulary' }) : setStage('vocabulary')}>Next</Button>}
+        </StudyActions>
+        {extraDialogue}
       </>}
-      {stage === 'vocabulary' && <LessonWords lesson={lesson} model={model} guided={!!courseSession}>
-        <View style={phone ? layout.phoneActions : [s.row, layout.actions]}>
-          {listeningQuestion
-          ? <Button primary label="Continue to listening"
-            disabled={exerciseBlocked && !browseOnly} onPress={() => reviewVocabulary('listening')}>
-            {phone ? 'Continue' : 'Continue to listening'}
-          </Button>
-          : <Button primary disabled={exerciseBlocked && !browseOnly}
-            onPress={() => reviewVocabulary('picture')}>{practiceLabel}</Button>}
-          {listeningQuestion && <Button quiet label={practiceLabel} disabled={exerciseBlocked && !browseOnly}
-            onPress={() => reviewVocabulary('picture')}>{phone ? (meaningMatch ? 'Meaning practice' : 'Picture practice') : practiceLabel}</Button>}
-        </View>
-      </LessonWords>}
+      {stage === 'vocabulary' && <>
+        <LessonWords lesson={lesson} model={model} guided={!!courseSession} />
+        <StudyActions sticky={!compact}>
+          <Button primary trailingIcon="arrow-right" disabled={exerciseBlocked && !browseOnly}
+            onPress={continueFromVocabulary}>Next</Button>
+        </StudyActions>
+      </>}
+      {stage === 'grammar' && <>
+        <GrammarNote note={grammarNote ?? (routed ? getLearnerGrammar(lesson) : lesson.grammar)} compact={compact}
+          language={lesson.language === 'ja-JP' ? 'ja-JP' : 'fr-FR'} />
+        <StudyActions sticky={!compactCourse}>
+          <Button primary trailingIcon="arrow-right" href={stageHref(afterGrammar)} disabled={exitBlocked}
+            onPress={() => setStage(afterGrammar)}>Next</Button>
+        </StudyActions>
+      </>}
       {stage === 'listening' && (listeningQuestion
         ? <ListeningQuestionPlayer question={listeningQuestion} revision={lesson.revision} compact={compact}
-          continuation={{ label: 'Continue to matching', skipLabel: 'Skip listening', href: stageHref('picture'),
+          continuation={{ label: 'Next', skipLabel: 'Next', href: stageHref('picture'),
             onPress: () => setStage('picture'), disabled: exitBlocked }} />
         : <View style={s.notice}>
           <Text style={s.body}>Listening practice is unavailable for this lesson.</Text>
-          <Button primary href={stageHref('picture')} disabled={exitBlocked} onPress={() => setStage('picture')}>Continue to matching</Button>
+          <Button primary href={stageHref('picture')} disabled={exitBlocked} onPress={() => setStage('picture')}>Next</Button>
         </View>)}
-      {stage === 'picture' && <PictureActivity lesson={lesson} routed={usesVisitState} disabled={exerciseBlocked} browseOnly={browseOnly} phone={phone}
+      {stage === 'picture' && <PictureActivity lesson={lesson} routed={usesVisitState} disabled={exerciseBlocked} browseOnly={browseOnly}
         done={progress.pictureDone} record={record} nextHref={stageHref('sentence')} onNext={() => setStage('sentence')} />}
-      {stage === 'sentence' && <SentenceActivity lesson={lesson} routed={usesVisitState} disabled={exerciseBlocked} browseOnly={browseOnly} phone={phone}
+      {stage === 'sentence' && <SentenceActivity lesson={lesson} routed={usesVisitState} disabled={exerciseBlocked} browseOnly={browseOnly}
         done={progress.sentenceDone || (!courseSession && progress.completed)} completed={progress.completed} canComplete={canComplete && progress.sentenceDone}
         record={record} nextHref={exitHref} onNext={onExit} returnLabel={returnLabel} nextLesson={nextLesson} extraPractice={practical
           ? <JapaneseLessonPractice practice={practical} completedIds={completedPracticeIds}
-            disabled={exerciseBlocked} browseOnly={browseOnly} onResult={recordPractice} />
+            disabled={exerciseBlocked} browseOnly={browseOnly} guided={!!courseSession} onResult={recordPractice} />
           : extraPractice}
-        onComplete={() => record('completion', lesson.id, 'completed', 0, () => setReturnAfterCompletion(true))}
-        reviewLabel={reviewLabel} onReview={() => setStage(reviewStage)} />}
+        onComplete={() => record('completion', lesson.id, 'completed', 0, () => setReturnAfterCompletion(true))} />}
     </View>
   </View>;
+}
+
+function StudyActions({ children, sticky = true }: { children: ReactNode; sticky?: boolean }) {
+  const row = <View style={[s.row, layout.actions]}>{children}</View>;
+  if (Platform.OS !== 'web' || !sticky) return row;
+  return <div style={{ position: 'sticky', bottom: 0, zIndex: 1,
+    paddingBlock: 8, backgroundColor: colors.paper, borderTop: '1px solid ' + colors.line }}>{row}</div>;
 }
 
 function stageLabels(stage: LessonStage, meaningMatch: boolean) {
   switch (stage) {
     case 'vocabulary': return { label: 'Key phrases', short: 'Phrases', heading: 'Key phrases' };
     case 'dialogue': return { label: 'Read dialogue', short: 'Read', heading: 'Read a conversation' };
+    case 'grammar': return { label: 'Grammar', short: 'Grammar', heading: 'Grammar' };
     case 'listening': return { label: 'Listen', short: 'Listen', heading: 'Listening practice' };
     case 'picture': return { label: meaningMatch ? 'Match meanings' : 'Match a picture', short: 'Match', heading: meaningMatch ? 'Match the meaning' : 'Match a picture' };
     case 'sentence': return { label: 'Build a sentence', short: 'Build', heading: 'Build a sentence' };
   }
 }
 
-function LessonProgress({ stage, compact, phone, meaningMatch, recorded, total, disabled, hrefForStep, onStep }: {
-  stage: LessonStage; compact: boolean; phone: boolean; meaningMatch: boolean; recorded?: number; total: number;
+function LessonProgress({ stage, compact, meaningMatch, recorded, total, disabled, hrefForStep, onStep }: {
+  stage: LessonStage; compact: boolean; meaningMatch: boolean; recorded?: number; total: number;
   disabled: boolean; hrefForStep: (step: LessonStage) => string | undefined; onStep: (step: LessonStage) => void;
 }) {
   const current = lessonStages.indexOf(stage);
-  return <View style={[layout.progress, compact && layout.compactProgress, phone && layout.phoneProgress]}>
+  return <View style={[layout.progress, compact && layout.compactProgress]}>
     <View style={layout.progressLabels}>
       <Text style={layout.stepCount}>Step {current + 1} of {lessonStages.length}</Text>
       {recorded !== undefined && <Text style={layout.recorded}>
@@ -291,19 +305,19 @@ function LessonProgress({ stage, compact, phone, meaningMatch, recorded, total, 
       aria-valuemin={0} aria-valuemax={total} aria-valuenow={recorded} style={[s.progressTrack, layout.progressTrack]}>
       <View style={[s.progressFill, { width: `${recorded / total * 100}%` }]} />
     </View>}
-    <View role="navigation" accessibilityLabel="Lesson steps" style={[layout.steps, phone && layout.phoneSteps]}>
+    <View role="navigation" accessibilityLabel="Lesson steps" style={[layout.steps, compact && layout.compactSteps]}>
       {lessonStages.map((step, index) => {
         const { label, short } = stageLabels(step, meaningMatch);
         return <LessonStep key={step} step={step} number={index + 1} label={label} text={compact ? short : label}
-          current={step === stage} compact={compact} phone={phone} disabled={disabled} href={hrefForStep(step)} onPress={() => onStep(step)} />;
+          current={step === stage} compact={compact} disabled={disabled} href={hrefForStep(step)} onPress={() => onStep(step)} />;
       })}
     </View>
   </View>;
 }
 
-function LessonStep({ step, number, label, text, current, compact, phone, disabled, href, onPress }: {
+function LessonStep({ step, number, label, text, current, compact, disabled, href, onPress }: {
   step: LessonStage; number: number; label: string; text: string; current: boolean;
-  compact: boolean; phone: boolean; disabled: boolean; href?: string; onPress: () => void;
+  compact: boolean; disabled: boolean; href?: string; onPress: () => void;
 }) {
   const [focused, setFocused] = useState(false);
   const [hovered, setHovered] = useState(false);
@@ -311,58 +325,52 @@ function LessonStep({ step, number, label, text, current, compact, phone, disabl
     aria-current={current ? 'step' : undefined} disabled={disabled} accessibilityState={{ disabled }}
     {...routePress(disabled ? undefined : href, onPress)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
     onHoverIn={() => setHovered(true)} onHoverOut={() => setHovered(false)}
-    style={({ pressed }) => [layout.segment, compact && layout.compactSegment, phone && layout.phoneSegment,
-      hovered && !disabled && layout.hoverSegment, current && layout.activeSegment, focused && layout.focusSegment,
-      pressed && layout.pressedSegment, disabled && layout.disabledSegment]}>
-    {phone ? <Text aria-hidden style={[layout.phoneNumber, current && layout.activeLabel]}>{number}</Text> : <>
-      <View aria-hidden style={[layout.stepNumber, current && layout.activeNumber]}>
-        <Text style={[layout.numberText, current && layout.activeNumberText]}>{number}</Text>
-      </View>
-      <Text style={[layout.stepLabel, compact && layout.compactLabel, current && layout.activeLabel]}>{text}</Text>
-    </>}
+    style={({ pressed }) => [layout.segment, compact && layout.compactSegment, hovered && !disabled && layout.hoverSegment,
+      current && layout.activeSegment, pressed && layout.pressedSegment, disabled && layout.disabledSegment]}>
+    <View aria-hidden style={layout.stepNumber}>
+      <Text style={[layout.numberText, current && layout.activeNumberText]}>{number}</Text>
+    </View>
+    <Text style={[layout.stepLabel, compact && layout.compactLabel, current && layout.activeLabel, focused && layout.focusLabel]}>{text}</Text>
   </Pressable>;
 }
 
 const layout = StyleSheet.create({
-  page: { width: '100%', maxWidth: 900, alignSelf: 'center', minWidth: 0, gap: 16 },
-  compactPage: { gap: 12 },
+  page: { width: '100%', maxWidth: 960, alignSelf: 'center', minWidth: 0, gap: 24 },
+  compactPage: { gap: 16 },
   breadcrumb: { gap: 8 },
   meta: { flexShrink: 1, minWidth: 0 },
-  intro: { minWidth: 0, gap: 8 },
-  phoneTitle: { fontSize: 28, lineHeight: 34, outlineWidth: 0 },
-  phoneOutcome: { fontSize: 16, lineHeight: 23 },
+  intro: { gap: 8, minWidth: 0, paddingTop: 4 },
+  compactIntro: { gap: 4 },
+  compactCourseTitle: { fontSize: 28, lineHeight: 36 },
+  compactCourseOutcome: { fontSize: 16, lineHeight: 24 },
   outcome: { color: colors.muted, maxWidth: 690 },
-  stage: { minWidth: 0, gap: 14 },
-  phoneStage: { gap: 10 },
-  stageHeading: { alignSelf: 'flex-start', outlineColor: colors.focusRing, outlineOffset: 2 },
-  actions: { gap: 8 },
-  phoneActions: { gap: 4 },
-  progress: { gap: 8, marginTop: 4, paddingTop: 12, borderTopWidth: 1, borderColor: colors.line },
-  compactProgress: { gap: 6, marginTop: 2, paddingTop: 8 },
-  phoneProgress: { marginTop: 0, paddingTop: 4, borderTopWidth: 0 },
+  stage: { minWidth: 0, gap: 16 },
+  stageHeading: { position: 'absolute', top: 0, left: 0, width: 1, height: 1, opacity: 0, overflow: 'hidden' },
+  scene: { width: 200, aspectRatio: 2 },
+  compactScene: { width: 112 },
+  sceneImage: { flex: 1, borderRadius: tokens.radius.md },
+  actions: { justifyContent: 'flex-end', gap: 8 },
+  progress: { gap: 8, marginTop: 8 },
+  compactProgress: { marginTop: 4 },
   progressLabels: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12, rowGap: 2 },
-  stepCount: { ...tokens.typography.smallLabel, color: colors.ink },
-  recorded: { ...tokens.typography.caption, color: colors.muted },
+  stepCount: { ...tokens.typography.smallLabel, color: colors.ink, fontVariant: ['tabular-nums'] },
+  recorded: { ...tokens.typography.caption, color: colors.muted, fontVariant: ['tabular-nums'] },
   progressTrack: { height: 4 },
-  steps: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: tokens.radius.md, backgroundColor: colors.paper },
-  phoneSteps: { flexWrap: 'wrap', padding: 0 },
+  steps: { flexDirection: 'row', gap: 4, borderBottomWidth: 1, borderColor: colors.line },
+  compactSteps: { gap: 2 },
   segment: { flex: 1, minWidth: 0, minHeight: tokens.control.minimumTarget, flexDirection: 'row', alignItems: 'center',
-    justifyContent: 'center', gap: 8, paddingHorizontal: 6, paddingVertical: 6,
-    borderRadius: tokens.radius.sm, borderWidth: 1, borderColor: 'transparent' },
-  compactSegment: { flexDirection: 'column', gap: 3, paddingHorizontal: 2, paddingVertical: 4 },
-  phoneSegment: { minWidth: 48, minHeight: 48, backgroundColor: colors.sand, borderColor: colors.line },
-  phoneNumber: { ...tokens.typography.label, color: colors.primary },
-  hoverSegment: { backgroundColor: colors.card, borderColor: colors.line },
-  activeSegment: { backgroundColor: colors.goldTint, borderColor: colors.yellow },
-  focusSegment: { outlineColor: colors.focusRing, outlineWidth: tokens.focus.outlineWidth, outlineStyle: 'solid', outlineOffset: 1 },
+    justifyContent: 'center', gap: 8, paddingHorizontal: 4, paddingVertical: 8,
+    outlineStyle: 'solid', outlineWidth: 0, borderBottomWidth: 3, borderBottomColor: 'transparent' },
+  compactSegment: { flexDirection: 'column', gap: 0, paddingHorizontal: 0, paddingVertical: 4 },
+  hoverSegment: { backgroundColor: colors.sand },
+  activeSegment: { backgroundColor: colors.card, borderBottomColor: colors.yellow },
+  focusLabel: { color: colors.ink, textDecorationLine: 'underline' },
   pressedSegment: { opacity: tokens.opacity.pressed },
   disabledSegment: { opacity: tokens.opacity.disabled },
-  stepNumber: { width: 22, height: 22, flexShrink: 0, alignItems: 'center', justifyContent: 'center',
-    borderRadius: 11, backgroundColor: colors.green },
-  activeNumber: { backgroundColor: colors.primary },
-  numberText: { ...tokens.typography.smallLabel, fontSize: 12, lineHeight: 16, color: colors.primary },
-  activeNumberText: { color: colors.onPrimary },
-  stepLabel: { ...tokens.typography.smallLabel, flexShrink: 1, fontSize: 13, lineHeight: 17, textAlign: 'center', color: colors.muted },
-  compactLabel: { fontSize: 11, lineHeight: 14 },
-  activeLabel: { color: colors.ink, fontWeight: '700' },
+  stepNumber: { minWidth: 12, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
+  numberText: { ...tokens.typography.caption, fontSize: 12, lineHeight: 16, color: colors.muted, fontVariant: ['tabular-nums'] },
+  activeNumberText: { color: colors.ink },
+  stepLabel: { ...tokens.typography.smallLabel, flexShrink: 1, fontSize: 13, lineHeight: 16, textAlign: 'center', color: colors.muted },
+  compactLabel: { fontSize: 11 },
+  activeLabel: { color: colors.ink, fontWeight: '600' },
 });

@@ -1,6 +1,6 @@
-import { guidedLessonButton, buildAcceptedSentence, openKeyPhrases, openLessonFromTopics, openPhoneReview, openProfileSection, openRestaurant, openTopic, openTopicVocabulary } from '../e2e/learner-journeys';
+import { expectGrammarNote, guidedLessonButton, buildAcceptedSentence, openGrammar, openKeyPhrases, openLessonFromTopics, openProfileSection, openRestaurant, openTopic, openTopicVocabulary, studyKeyPhrasesAndOpenMatch } from '../e2e/learner-journeys';
 import { expect, test, type Page } from '@playwright/test';
-import { getFrenchTopicPractice, lessons, restaurantLesson } from '@smartlingo/content';
+import { getFrenchTopicPractice, getLearnerGrammar, lessons, restaurantLesson } from '@smartlingo/content';
 
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
 
@@ -39,21 +39,25 @@ test('a fresh offline download starts greetings and saves study, practice and no
   const cold = await context.newPage();
   await cold.goto('/');
   await openLessonFromTopics(cold, opening);
-  await expect(cold.getByTestId('grammar-explanation')).toHaveText(opening.grammar.explanation, { useInnerText: true });
+  await expect(cold.getByTestId('grammar-note')).toHaveCount(0);
   await cold.reload();
   await expect(cold.getByText(opening.dialogue[0].meaning, { exact: true }).first()).toBeVisible();
-  await openKeyPhrases(cold);
+  await openGrammar(cold);
+  await expect(cold).toHaveURL(/\/grammar$/);
+  await cold.reload();
+  await expectGrammarNote(cold.getByTestId('grammar-note'), getLearnerGrammar(opening));
+  await cold.getByRole('navigation', { name: 'Lesson steps' }).getByRole('link', { name: 'Key phrases', exact: true }).click();
   for (const target of ['bonsoir', 'bonne soirée']) {
     const entry = opening.vocabulary.find(word => word.target === target)!;
     const card = cold.getByTestId(`vocabulary-${entry.id}`);
     await expect(card.getByText(entry.meaning, { exact: true })).toBeVisible();
-    await expect(cold.getByTestId(`example-${entry.id}`).getByText(entry.exampleMeaning, { exact: true })).toBeVisible();
+    await expect(card.getByText(entry.exampleMeaning, { exact: true })).toBeVisible();
   }
   await cold.getByTestId('vocabulary-fr.greetings.bonsoir').scrollIntoViewIfNeeded();
   await cold.screenshot({ path: info.outputPath('greetings-offline-study.png'), fullPage: true });
   await button(cold, 'Save bonsoir').click();
   await expect(cold.getByText('Saved bonsoir to your notebook.', { exact: true })).toBeVisible();
-  await button(cold, /Try meaning practice/).click();
+  await studyKeyPhrasesAndOpenMatch(cold);
   const target = opening.vocabulary.find(entry => entry.id === opening.pictureActivity.entryId)!;
   await button(cold, target.target).click();
   await expect(cold.getByText('That’s it. You matched the meaning.', { exact: true })).toBeVisible();
@@ -104,7 +108,7 @@ test('French slang cold-loads by URL with its photos and can save expressions of
   await expect.poll(() => photos.evaluateAll(images => images.length >= 2 && images.every(img => (img as HTMLImageElement).naturalWidth > 0))).toBe(true);
   const target = (await heading.textContent())!;
   await button(cold, `Save ${target}`).click();
-  await expect(button(cold, '✓ In notebook')).toBeDisabled();
+  await expect(button(cold, `Unsave ${target}`)).toHaveAttribute('aria-pressed', 'true');
   const [events, notebook] = await learningSnapshot(cold);
   expect(events).toEqual([]);
   expect(notebook).toEqual([expect.objectContaining({ target })]);
@@ -115,9 +119,8 @@ test('explicit download cold-loads offline and asset removal preserves every lea
   await openRestaurant(page);
   await button(page, 'Save bonjour').click();
   await expect(page.getByText('Saved bonjour to your notebook.', { exact: true })).toBeVisible();
-  await button(page, 'Try picture practice').click();
+  await studyKeyPhrasesAndOpenMatch(page);
   await button(page, 'Review').click();
-  await openPhoneReview(page);
   await button(page, 'Reveal meaning').click();
   await button(page, 'Needed help').click();
   await expect(page.getByText('You’re up to date for today.', { exact: true })).toBeVisible();
@@ -149,8 +152,7 @@ test('explicit download cold-loads offline and asset removal preserves every lea
   await page.close();
   const cold = await context.newPage();
   await cold.goto('/');
-  const todayPhoto = cold.getByTestId('today-hero-art').getByRole('img');
-  await expect.poll(() => todayPhoto.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  await expect(guidedLessonButton(cold)).toBeVisible();
   await expect.poll(() => cold.evaluate(() => Array.from(document.fonts).some(font => font.family === 'Inter' && font.status === 'loaded'))).toBe(true);
   await openTopic(cold, restaurantLesson.topic);
   await expect(cold.getByText('Isolated cached publication', { exact: true })).toBeVisible();
@@ -158,7 +160,7 @@ test('explicit download cold-loads offline and asset removal preserves every lea
   await expect(cold.getByTestId('lesson-stage')).toBeVisible();
   await openKeyPhrases(cold);
   await expect(cold.getByRole('heading', { name: 'bonjour', exact: true })).toBeVisible();
-  await expect(button(cold, 'Save bonjour')).toBeDisabled();
+  await expect(button(cold, 'Unsave bonjour')).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => cold.locator('img').evaluateAll(images => images.length > 0 && images.every(img => (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0))).toBe(true);
   await button(cold, 'Learn').click();
   await button(cold, 'Topic Restaurant').click();
@@ -168,11 +170,10 @@ test('explicit download cold-loads offline and asset removal preserves every lea
     await expect.poll(() => restaurantPhoto.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   }
   await openTopicVocabulary(cold);
-  const coffeePhoto = cold.getByTestId('example-fr.cafe').locator('img[src^="/generated-vocabulary-photos/"]');
+  const coffeePhoto = cold.getByTestId('vocabulary-fr.cafe').locator('img[src^="/generated-vocabulary-photos/"]');
   await expect(coffeePhoto).toHaveAttribute('src', '/generated-vocabulary-photos/espresso.jpg');
   await expect.poll(() => coffeePhoto.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   await button(cold, 'Review').click();
-  await openPhoneReview(cold);
   await expect(cold.getByText('You’re up to date for today.', { exact: true })).toBeVisible();
   await button(cold, 'Profile').click();
   await openProfileSection(cold, 'Offline & backups');

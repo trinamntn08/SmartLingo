@@ -9,7 +9,7 @@ import { BrowserClipPlayer } from './generated/player';
 import { JapaneseSpeechPlayer } from './japanese/player';
 import { japaneseSource } from './japanese/preferences';
 import { japaneseAudioStore, japaneseSpeechClient } from './japanese/runtime';
-import { hasHumanRecording, JapaneseCourseClipPlayer } from './japanese/course-clips';
+import { hasHumanRecording, hasJapaneseCourseClip, JapaneseCourseClipPlayer } from './japanese/course-clips';
 import { isAndroidApp } from '../platform/runtime';
 import { AndroidSpeechPlayer, hasSelectedAndroidVoice } from './android';
 
@@ -125,16 +125,7 @@ const courseClips = new JapaneseCourseClipPlayer();
 let playbackSequence = 0;
 export const audio: AudioPlayer = {
   available: language => preferredAudio.available(language),
-  async speak(text, language) {
-    if (language === 'ja-JP' && hasHumanRecording(text)
-      && (isAndroidApp() ? !hasSelectedAndroidVoice(language) : japaneseSource.get() === 'auto')) {
-      await speakCourseAudio(text, language);
-      return;
-    }
-    playbackSequence++;
-    courseClips.stop();
-    return preferredAudio.speak(text, language);
-  },
+  async speak(text, language) { await playAudio(text, language); },
   stop() {
     playbackSequence++;
     courseClips.stop();
@@ -142,22 +133,39 @@ export const audio: AudioPlayer = {
   },
 };
 
-export async function speakCourseAudio(text: string, language: TargetLanguage): Promise<boolean> {
-  audio.stop();
-  const sequence = playbackSequence;
+export function playAudio(text: string, language: TargetLanguage = 'fr-FR'): Promise<boolean> {
+  const bundled = language === 'ja-JP' && hasJapaneseCourseClip(text)
+    && (isAndroidApp() ? !hasSelectedAndroidVoice(language) : japaneseSource.get() === 'auto');
+  return playSelectedAudio(text, language, bundled);
+}
+
+export function speakCourseAudio(text: string, language: TargetLanguage): Promise<boolean> {
   // Use the same isolated vowel model in study and sound recognition.
-  const vowel = language === 'ja-JP' && /^[アイウエオ]$/u.test(text);
-  const useCourseClip = language === 'ja-JP' && (vowel || !(isAndroidApp() && hasSelectedAndroidVoice(language)));
-  const clip = useCourseClip ? courseClips.play(text) : undefined;
-  if (clip) {
-    try { return await clip; }
-    catch (error) {
-      if (sequence !== playbackSequence) return false;
-      if (!hasHumanRecording(text) || !deviceAudio.available(language)) throw error;
-      await deviceAudio.speak(text, language);
-      return sequence === playbackSequence;
+  const bundled = language === 'ja-JP' && (isAndroidApp()
+    ? /^[アイウエオ]$/u.test(text) || !hasSelectedAndroidVoice(language)
+    : japaneseSource.get() === 'auto');
+  return playSelectedAudio(text, language, bundled);
+}
+
+async function playSelectedAudio(text: string, language: TargetLanguage, bundled: boolean): Promise<boolean> {
+  const sequence = ++playbackSequence;
+  courseClips.stop();
+  try {
+    if (bundled) {
+      preferredAudio.stop();
+      const clip = courseClips.play(text);
+      if (clip) {
+        try { return await clip && sequence === playbackSequence; }
+        catch (error) {
+          if (sequence !== playbackSequence) return false;
+          if (isAndroidApp() && (!hasHumanRecording(text) || !deviceAudio.available(language))) throw error;
+        }
+      }
     }
+    await preferredAudio.speak(text, language);
+    return sequence === playbackSequence;
+  } catch (error) {
+    if (sequence !== playbackSequence) return false;
+    throw error;
   }
-  await preferredAudio.speak(text, language);
-  return sequence === playbackSequence;
 }

@@ -5,6 +5,7 @@ import { openListeningFilters, selectListeningLesson } from './learner-journeys'
 
 async function mockSpeech(page: Page) {
   await page.addInitScript(() => {
+    localStorage.setItem('smartlingo.japanese-audio-source.v1', JSON.stringify({ version: 1, source: 'device' }));
     const voices = ['en-GB', 'fr-FR', 'ja-JP'].map(lang => ({ voiceURI: `test.${lang}`, name: `Test ${lang}`, lang, localService: true, default: lang === 'en-GB' }));
     let held = false;
     Object.defineProperty(window, 'SpeechSynthesisUtterance', { configurable: true, value: class { constructor(public text: string) {} } });
@@ -46,7 +47,7 @@ for (const language of ['fr-FR', 'ja-JP'] as const) {
     for (const tab of ['Today', 'Learn', 'Review', 'Report', 'Profile']) await expect(page.getByRole('button', { name: tab, exact: true })).toBeVisible();
     for (const tab of ['Explore', 'Practice']) await expect(page.getByRole('button', { name: tab, exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: 'Learn', exact: true }).click();
-    if (language === 'ja-JP') await page.getByRole('button', { name: /^(Lessons|Topics)$/ }).click();
+    if (language === 'ja-JP') await page.getByRole('button', { name: 'Lessons', exact: true }).click();
     await expect(page.getByRole('textbox', { name: 'Search lessons', exact: true })).toBeVisible();
     await expect(page.getByTestId('listening-resources')).toHaveCount(0);
     await page.getByRole('button', { name: 'Listening & videos', exact: true }).click();
@@ -151,16 +152,15 @@ for (const language of ['fr-FR', 'ja-JP'] as const) {
     await expect(speaking.getByTestId('speaking-target')).toHaveCount(0);
     await speaking.getByRole('button', { name: 'Show model reply', exact: true }).click();
     await expect(speaking.getByTestId('speaking-target')).toHaveText(lesson.dialogue[0]!.target);
-    await expect(speaking.getByRole('button', { name: 'Listen to model reply', exact: true })).toHaveText(lesson.dialogue[0]!.target);
-    await speaking.getByTestId('speaking-target').click();
+    await speaking.getByRole('button', { name: 'Listen to model reply', exact: true }).click();
     await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem('hub-speech') ?? '[]').at(-1))).toEqual({ text: lesson.dialogue[0]!.target, language });
     const otherRole = lesson.dialogue.find(line => line.role !== lesson.dialogue[0]!.role)!.role;
     await speaking.getByRole('button', { name: `Practise as ${otherRole}`, exact: true }).click();
     await expect(speaking.getByTestId('speaking-target')).toHaveText(lesson.dialogue[0]!.target);
-    await expect(speaking.getByRole('button', { name: 'Listen to partner', exact: true })).toHaveText(lesson.dialogue[0]!.target);
+    await expect(speaking.getByRole('button', { name: 'Listen to partner', exact: true })).toBeVisible();
     await speaking.getByRole('button', { name: 'Next line', exact: true }).click();
     await expect(speaking.getByTestId('speaking-line')).toContainText(lesson.dialogue[1]!.meaning);
-    await page.getByRole('button', { name: /^(Lessons|Topics)$/ }).click();
+    await page.getByRole('button', { name: 'Lessons', exact: true }).click();
     await expect(page.getByRole('textbox', { name: 'Search lessons', exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     expect(remoteRequests).toEqual([]);

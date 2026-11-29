@@ -72,7 +72,7 @@ export function JapaneseAudioPreferencesPanel() {
   const selectStyle = { width: '100%', minWidth: 0, minHeight: 48, padding: 12, borderRadius: 12, border: '1px solid #8B8D7E', background: colors.card, color: colors.ink, fontSize: 16 };
   return <View style={s.card}>
     <Text accessibilityRole="header" style={s.heading}>Japanese audio</Text>
-    <Text style={s.body}>Automatic uses native-speaker recordings where available. Other words can use a Japanese device voice or free local speech.</Text>
+    <Text style={s.body}>Automatic plays bundled Japanese recordings when available. Other phrases can use a Japanese device voice, saved audio or free local speech.</Text>
     <View style={{ gap: 8 }}>
       <label htmlFor={sourceId} style={{ color: colors.ink, fontSize: 17, fontWeight: 600 }}>Japanese audio source</label>
       <select id={sourceId} value={source} onChange={event => saveSource(event.target.value as JapaneseSource)} style={selectStyle}>
@@ -94,7 +94,7 @@ export function JapaneseAudioPreferencesPanel() {
         {voices.map(voice => <option key={voiceId(voice)} value={voiceId(voice)}>{voice.name} · {voice.lang} · {voice.localService ? 'Device' : 'Network'}</option>)}
       </select>
     </View>
-    <Text style={s.muted}>{selectedVoice ? `Current device voice: ${selectedVoice.name} (${selectedVoice.lang}).` : 'No Japanese device voice is available. Automatic and Free local voice can use VOICEVOX or saved Japanese audio.'}</Text>
+    <Text style={s.muted}>{selectedVoice ? `Current device voice: ${selectedVoice.name} (${selectedVoice.lang}).` : 'No Japanese device voice is available. Automatic can use bundled recordings, saved audio or VOICEVOX.'}</Text>
     <Text style={s.body}>Speaking speed</Text>
     <View style={s.row}>{audioRates.map(rate => <Button key={rate} selected={preferences.rate === rate} label={`Speaking speed: ${rate === 0.7 ? 'Slow' : rate === 0.85 ? 'Gentle' : 'Normal'}`} onPress={() => savePreferences({ ...preferences, rate })}>{rate === 0.7 ? 'Slow · 0.7×' : rate === 0.85 ? 'Gentle · 0.85×' : 'Normal · 1×'}</Button>)}</View>
     <View style={s.notice}><Text style={s.body}>こんにちは。コーヒーをください。</Text><Text style={s.muted}>Hello. A coffee, please.</Text></View>

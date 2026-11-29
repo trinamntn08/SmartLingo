@@ -1,4 +1,4 @@
-import { buildAcceptedSentence, guidedLessonButton, expectDialoguePhoto, expectFrenchTranscripts, openCourseOutline, openProfileSection, openLessonFromTopics } from './learner-journeys';
+import { buildAcceptedSentence, guidedLessonButton, expectDialoguePhoto, expectFrenchTranscripts, openCourseOutline, openProfileSection, openLessonFromTopics, openTodayCourse } from './learner-journeys';
 import { expect, test, type Page } from '@playwright/test';
 import { frenchCourses, frenchCourseLessonsByDay, japaneseCourse, openCoursePilot } from '@smartlingo/content';
 import { courseDayProgressRevision, courseLessonStageId, type CourseDay, type CourseEvent } from '@smartlingo/domain';
@@ -10,7 +10,7 @@ const coursePanel = (page: Page) => page.getByTestId('open-course-panel');
 const button = (page: Page, name: string) => coursePanel(page).getByRole('button', { name, exact: true });
 const step = (page: Page, name: string) => coursePanel(page).getByRole('heading', { name, exact: true });
 const stepTab = (page: Page, stage: string) => coursePanel(page).getByTestId(`lesson-step-${stage}`);
-const chooseDay = (page: Page, day: CourseDay) => coursePanel(page).getByTestId(`course-day-${day.id}`).getByRole('button');
+const chooseDay = (page: Page, day: CourseDay) => coursePanel(page).getByTestId(`course-day-${day.id}`).getByRole('link');
 const dayHeading = (page: Page, day: CourseDay) => step(page, `Lesson ${day.dayNumber}: ${day.title}`);
 
 async function storedEvents(page: Page, store: 'courseEvents' | 'events' = 'courseEvents') {
@@ -58,59 +58,40 @@ test.beforeEach(async ({ context }) => {
   await context.route('**/127.0.0.1:3001/**', route => route.abort());
 });
 
-test('French courses open independently and B1 is also available in the topic library', async ({ page }) => {
-  const [a1, a2, b1] = frenchCourses;
-  const courses = page.getByRole('button', { name: 'Courses', exact: true });
-  const learn = () => page.getByRole('button', { name: 'Learn', exact: true }).click();
-  const visitCourse = async (title: string) => {
-    await courses.click();
-    await page.getByTestId('course-picker').getByRole('button', { name: title }).click();
-    const selection = page.getByTestId('chosen-course');
-    await expect(selection.getByRole('heading', { name: title, exact: true })).toBeVisible();
-    await guidedLessonButton(selection).click();
-  };
+test('Today opens French courses independently and Learn focuses on the recommendation and topics', async ({ page }) => {
+  const [, a2, b1] = frenchCourses;
   const today = () => page.getByRole('button', { name: 'Today', exact: true }).click();
   await page.goto('/today/fr');
-  for (const course of [a2, b1]) await expect(page.getByText(course.title, { exact: true })).toHaveCount(0);
-  await expect(guidedLessonButton(page)).toHaveAccessibleName('Start lesson');
-  await learn();
-  for (const course of [a2, b1]) await expect(page.getByText(course.title, { exact: true })).toHaveCount(0);
-  await courses.click();
-  const picker = page.getByTestId('course-picker');
-  await expect(picker.getByRole('button', { name: a1.title + ', current course', exact: true })).toHaveAttribute('aria-selected', 'true');
-  await page.goBack();
-  await expect(picker).toHaveCount(0);
-  await expect(courses).toBeFocused();
-  await courses.click();
-  await picker.getByRole('button', { name: 'Close courses' }).click();
-  await expect(picker).toHaveCount(0);
 
-  await visitCourse(a2.title);
+  await openTodayCourse(page, a2.title);
   await expect(dayHeading(page, a2.days[0])).toBeVisible();
-  await button(page, 'Continue to key phrases').click();
+  await button(page, 'Next').click();
   await expect(page).toHaveURL(/\/fr\.course-a2\.day-1\/lesson-vocabulary$/u);
 
-  await learn();
-  await visitCourse(b1.title);
+  await today();
+  await openTodayCourse(page, b1.title);
   await expect(dayHeading(page, b1.days[0])).toBeVisible();
   await openCourseOutline(coursePanel(page));
   await chooseDay(page, b1.days[2]).click();
   await expect(dayHeading(page, b1.days[2])).toBeVisible();
-  await button(page, 'Continue to key phrases').click();
+  await button(page, 'Next').click();
   await expect(page).toHaveURL(/\/fr\.course-b1\.day-3\/lesson-vocabulary$/u);
   await page.reload();
   await expect(step(page, 'Key phrases')).toBeVisible();
   await expect(page).toHaveURL(/\/fr\.course-b1\.day-3\/lesson-vocabulary$/u);
 
   await today();
-  await expect(guidedLessonButton(page)).toHaveAccessibleName('Continue lesson');
-  await guidedLessonButton(page).click();
-  await expect(page).toHaveURL(/\/fr\.course-b1\.day-3\/lesson-vocabulary$/u);
-  await learn();
-  await visitCourse(a2.title);
+  await expect(guidedLessonButton(page)).toHaveText(/Start lesson/u);
+  await openTodayCourse(page, a2.title);
   await expect(page).toHaveURL(/\/fr\.course-a2\.day-1\/lesson-vocabulary$/u);
-  await learn();
-  await visitCourse(b1.title);
+  await page.getByRole('button', { name: 'Learn', exact: true }).click();
+  await expect(coursePanel(page).getByRole('button', { name: 'Open course', exact: true })).toBeVisible();
+  await expect(page.getByText('More French courses', { exact: true })).toHaveCount(0);
+  await expect(button(page, 'More French courses')).toHaveCount(0);
+  await expect(button(page, a2.title)).toHaveCount(0);
+  await expect(button(page, b1.title)).toHaveCount(0);
+  await today();
+  await openTodayCourse(page, b1.title);
   await expect(page).toHaveURL(/\/fr\.course-b1\.day-3\/lesson-vocabulary$/u);
 
   const topicLesson = frenchCourseLessonsByDay.get(b1.days[2].id)!;
@@ -120,19 +101,23 @@ test('French courses open independently and B1 is also available in the topic li
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test('all five opening lessons share a five-step reader with full transcripts and photos', async ({ page }) => {
+test('all five opening lessons share a six-step reader with full transcripts and photos', async ({ page }) => {
   await page.goto('/');
-  await expect(coursePanel(page).getByText((page.viewportSize()?.width ?? 600) < 600
-    ? openCoursePilot.title.split(':', 1)[0]! : openCoursePilot.title, { exact: true })).toBeVisible();
+  await expect(page.getByTestId('today-next-step').getByRole('heading', { name: `Lesson 1: ${firstDay.title}` })).toBeVisible();
   await guidedLessonButton(page).focus();
   await page.keyboard.press('Enter');
+  await expect(step(page, openCoursePilot.title)).toBeVisible();
   await openCourseOutline(coursePanel(page));
-  await expect(step(page, 'Unit 1: Your first conversations in France')).toBeVisible();
-  if (page.viewportSize()!.width >= 900) {
-    await expect(coursePanel(page).getByText('9 guided lessons · Draft preview', { exact: true })).toBeVisible();
-  }
   const outline = coursePanel(page).getByTestId('course-outline');
-  await expect(outline.getByRole('button', { name: /^Choose lesson/ })).toHaveCount(9);
+  await expect(outline.getByRole('button', { name: 'Unit 1: Your first conversations in France', exact: true })).toHaveAttribute('aria-expanded', 'true');
+  await expect(outline.getByText('2 units · 9 lessons', { exact: true })).toBeVisible();
+  await expect(outline.getByText('0 of 9 lessons complete', { exact: true })).toBeVisible();
+  const unitTwo = outline.getByRole('button', { name: 'Unit 2: Get around your neighbourhood', exact: true });
+  await expect(unitTwo).toHaveAttribute('aria-expanded', 'false');
+  await expect(unitTwo).toHaveAccessibleDescription('2 lessons');
+  await unitTwo.press('Enter');
+  await expect(outline.getByRole('link', { name: /^Choose lesson/ })).toHaveCount(9);
+  await expect(chooseDay(page, openCoursePilot.days[8]!)).toBeVisible();
   await expect(outline.getByText(/sections in lesson|quick practice|try it/i)).toHaveCount(0);
 
   for (const day of openCoursePilot.days.slice(0, 5)) {
@@ -140,7 +125,7 @@ test('all five opening lessons share a five-step reader with full transcripts an
     await chooseDay(page, day).click();
     await expect(dayHeading(page, day)).toBeVisible();
     await expect(step(page, 'Read a conversation')).toBeVisible();
-    await expect(coursePanel(page).getByRole('navigation', { name: 'Lesson steps' }).getByRole('link')).toHaveCount(5);
+    await expect(coursePanel(page).getByRole('navigation', { name: 'Lesson steps' }).getByRole('link')).toHaveCount(6);
     await expect(stepTab(page, 'dialogue')).toHaveAttribute('aria-current', 'step');
     const dialogue = day.blocks.find(block => block.kind === 'dialogue')!;
     if (dialogue.kind !== 'dialogue') throw new Error('Missing dialogue');
@@ -155,7 +140,7 @@ test('all five opening lessons share a five-step reader with full transcripts an
       await expect(button(page, 'Authorship and review')).toHaveCount(0);
     }
     await expect(button(page, 'Listening check')).toHaveCount(0);
-    await expect(button(page, 'Continue to key phrases')).toBeEnabled();
+    await expect(button(page, 'Next')).toBeEnabled();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
 });
@@ -189,7 +174,7 @@ for (const course of [openCoursePilot, japaneseCourse]) {
     const feedback = check.getByTestId('listening-feedback');
     await expect(feedback).toContainText(question.meaning);
     await expect(feedback).toContainText(/transcript support/);
-    await expect(button(page, 'Continue to matching')).toBeEnabled();
+    await expect(button(page, 'Next')).toBeEnabled();
     await expect(page).toHaveURL(path);
     expect(await storedEvents(page)).toEqual([]);
     expect(await storedEvents(page, 'events')).toEqual([]);
@@ -204,10 +189,12 @@ test('the shared stages save progress, restore matching and unlock the next less
   await expect(step(page, 'Key phrases')).toBeVisible();
   expect((await storedEvents(page)).filter(event => event.kind === 'study')).toEqual([]);
   await stepTab(page, 'dialogue').press('Enter');
-  await button(page, 'Continue to key phrases').click();
-  await button(page, 'Continue to listening').click();
+  await button(page, 'Next').click();
+  await button(page, 'Next').click();
+  await expect(coursePanel(page).getByTestId('grammar-note')).toBeVisible();
+  await button(page, 'Next').click();
   await expect(step(page, 'Listening practice')).toBeVisible();
-  await button(page, 'Skip listening').click();
+  await button(page, 'Next').click();
   const lesson = buildCourseLesson(openCoursePilot, firstDay);
   const { entryId, choices, prompt } = lesson.pictureActivity;
   const correct = lesson.vocabulary.find(entry => entry.id === entryId)!;
@@ -237,22 +224,28 @@ test('the shared stages save progress, restore matching and unlock the next less
   expect(events.some(event => event.kind === 'choice' && event.supported)).toBe(true);
   expect([...new Set(events.map(event => event.courseRevision))]).toEqual([courseDayProgressRevision(openCoursePilot, firstDay)]);
   expect(await storedEvents(page, 'events')).toEqual([]);
-  if ((page.viewportSize()?.width ?? 600) >= 600) {
-    await expect(coursePanel(page).getByText('About 10 min', { exact: true })).toBeVisible();
-  }
-  await expect(activity.getByText(lesson.sentenceActivity.explanation, { exact: true })).toBeVisible();
+  await expect(coursePanel(page).getByText('About 10 min', { exact: true })).toBeVisible();
+  await expect(activity.getByText(lesson.sentenceActivity.answers[0], { exact: true })).toBeVisible();
   await expect(button(page, 'Practise the conversation')).toHaveCount(0);
   await expect(activity.getByTestId('french-transfer-practice')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await stepTab(page, 'dialogue').click();
   await expect(step(page, 'Read a conversation')).toBeVisible();
   await page.goBack();
-  await expect(activity.getByText(lesson.sentenceActivity.explanation, { exact: true })).toBeVisible();
+  await expect(activity.getByText(lesson.sentenceActivity.answers[0], { exact: true })).toBeVisible();
+  const firstLessonUrl = `/course/fr/${openCoursePilot.id}/${firstDay.id}`;
+  const secondLessonUrl = `/course/fr/${openCoursePilot.id}/${secondDay.id}`;
+  await page.goto(`${secondLessonUrl}/lesson-dialogue`);
+  await stepTab(page, 'sentence').click();
+  await expect(page).toHaveURL(`${secondLessonUrl}/lesson-sentence`);
+  await page.goto(secondLessonUrl);
+  await expect(page).toHaveURL(`${secondLessonUrl}/lesson-sentence`);
+  await page.goto(`${firstLessonUrl}/lesson-sentence`);
   await button(page, `Next lesson: Lesson 2: ${secondDay.title}`).click();
+  await expect(page).toHaveURL(`${secondLessonUrl}/lesson-dialogue`);
   await expect(dayHeading(page, secondDay)).toBeVisible();
   await expect(step(page, 'Read a conversation')).toBeVisible();
 
-  const firstLessonUrl = `/course/fr/${openCoursePilot.id}/${firstDay.id}`;
   await page.goto(firstLessonUrl);
   await stepTab(page, 'vocabulary').press('Enter');
   await expect(page).toHaveURL(`${firstLessonUrl}/lesson-vocabulary`);
@@ -264,11 +257,11 @@ test('the shared stages save progress, restore matching and unlock the next less
 test('notebook, progress and the resume step survive backup and restore', async ({ page, browser }, info) => {
   await page.goto('/');
   await guidedLessonButton(page).click();
-  await button(page, 'Continue to key phrases').click();
+  await button(page, 'Next').click();
   await button(page, 'Save bonjour').click();
-  await expect(button(page, 'Save bonjour')).toBeDisabled();
-  await button(page, 'Continue to listening').click();
-  await expect(step(page, 'Listening practice')).toBeVisible();
+  await expect(button(page, 'Unsave bonjour')).toHaveAttribute('aria-pressed', 'true');
+  await button(page, 'Next').click();
+  await expect(coursePanel(page).getByTestId('grammar-note')).toBeVisible();
   await page.getByRole('button', { name: 'Profile', exact: true }).click();
   await openProfileSection(page, 'Offline & backups');
   const download = page.waitForEvent('download');
@@ -292,17 +285,18 @@ test('notebook, progress and the resume step survive backup and restore', async 
     await expect(restored).toHaveURL(/\/profile\/fr$/);
     await restored.getByRole('button', { name: 'Today', exact: true }).click();
     await guidedLessonButton(restored).click();
-    await expect(step(restored, 'Listening practice')).toBeVisible();
+    await expect(restored).toHaveURL(/\/lesson-grammar$/);
+    await expect(coursePanel(restored).getByTestId('grammar-note')).toBeVisible();
     await stepTab(restored, 'vocabulary').click();
     await expect(step(restored, 'Key phrases')).toBeVisible();
-    await expect(button(restored, 'Save bonjour')).toBeDisabled();
+    await expect(button(restored, 'Unsave bonjour')).toHaveAttribute('aria-pressed', 'true');
   } finally { await restoredContext.close(); }
 });
 
 test('Next retries a failed cursor write without duplicating dialogue study', async ({ page }) => {
   await page.goto('/');
   await guidedLessonButton(page).click();
-  await expect(button(page, 'Continue to key phrases')).toBeEnabled();
+  await expect(button(page, 'Next')).toBeEnabled();
   await page.evaluate(() => {
     const original = IDBObjectStore.prototype.add;
     const attempts: string[] = [];
@@ -316,10 +310,10 @@ test('Next retries a failed cursor write without duplicating dialogue study', as
       return original.call(this, value, key);
     };
   });
-  await button(page, 'Continue to key phrases').click();
+  await button(page, 'Next').click();
   await expect(coursePanel(page).getByRole('alert')).toContainText('Simulated cursor failure');
   await expect(step(page, 'Read a conversation')).toBeVisible();
-  await expect(button(page, 'Continue to key phrases')).toBeDisabled();
+  await expect(button(page, 'Next')).toBeDisabled();
   await button(page, 'Retry course save').click();
   await expect(step(page, 'Key phrases')).toBeVisible();
   const ids = await page.evaluate(() => (window as unknown as { courseNavigationAttempts: string[] }).courseNavigationAttempts);
@@ -328,17 +322,19 @@ test('Next retries a failed cursor write without duplicating dialogue study', as
   expect((await storedEvents(page)).map(value => value.kind).sort()).toEqual(['navigation', 'study']);
 });
 
-test('all five steps can be browsed at 320 px when progress storage is unavailable', async ({ page }) => {
+test('all six steps can be browsed at 320 px when progress storage is unavailable', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.addInitScript(() => { Object.defineProperty(globalThis, 'indexedDB', { configurable: true, value: undefined }); });
   await page.goto('/');
   await guidedLessonButton(page).click();
   await expect(button(page, 'Retry course storage')).toBeVisible();
-  await button(page, 'Continue to key phrases').click();
+  await button(page, 'Next').click();
   await expect(step(page, 'Key phrases')).toBeVisible();
-  await button(page, 'Continue to listening').click();
+  await button(page, 'Next').click();
+  await expect(coursePanel(page).getByTestId('grammar-note')).toBeVisible();
+  await button(page, 'Next').click();
   await expect(step(page, 'Listening practice')).toBeVisible();
-  await button(page, 'Skip listening').click();
+  await button(page, 'Next').click();
   await expect(step(page, 'Match the meaning')).toBeVisible();
   await button(page, 'Next').click();
   await expect(step(page, 'Build a sentence')).toBeVisible();
@@ -349,7 +345,7 @@ test('all five steps can be browsed at 320 px when progress storage is unavailab
 test('the rewritten lesson has fresh progress and preserves historical events and other lesson cursors', async ({ page }) => {
   await page.goto('/');
   await guidedLessonButton(page).click();
-  await expect(button(page, 'Continue to key phrases')).toBeEnabled();
+  await expect(button(page, 'Next')).toBeEnabled();
   const firstHistory = firstDay.blocks.map((block, index): CourseEvent => {
     if (block.kind === 'choice') return { ...courseEvent(firstDay, block.id, 'choice', index), kind: 'choice',
       choiceId: block.answerId, result: 'correct', supported: false };
@@ -394,7 +390,7 @@ test('the rewritten lesson has fresh progress and preserves historical events an
 test('a restored inconsistent choice never shows correct feedback', async ({ page }) => {
   await page.goto('/');
   await guidedLessonButton(page).click();
-  await expect(button(page, 'Continue to key phrases')).toBeEnabled();
+  await expect(button(page, 'Next')).toBeEnabled();
   await seedEvents(page, [{ ...courseEvent(firstDay, courseLessonStageId('picture'), 'choice', 0), kind: 'choice',
     choiceId: 'incorrect', result: 'correct', supported: false }]);
   await page.goto(`/course/fr/${openCoursePilot.id}/${firstDay.id}/lesson-picture`);

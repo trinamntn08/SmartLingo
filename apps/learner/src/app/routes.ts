@@ -6,7 +6,8 @@ export interface StudyDayLink { courseId: string; dayId: string; sectionId: stri
 
 export type AppRoute =
   | { kind: 'home' | 'languages' | 'unavailable' }
-  | { kind: 'today' | 'report' | 'profile'; language: TargetLanguage }
+  | { kind: 'today'; language: TargetLanguage; section?: 'courses' }
+  | { kind: 'report' | 'profile'; language: TargetLanguage }
   | { kind: 'slang'; language: 'fr-FR' }
   | { kind: 'topics'; language: TargetLanguage; topic?: string }
   | { kind: 'lesson'; language: TargetLanguage; lessonId: string; stage?: LessonStage; studyDay?: StudyDayLink }
@@ -54,7 +55,11 @@ export function parseRoute(pathname: string, search = '', hash = ''): AppRoute {
   const language = locale === 'fr' ? 'fr-FR' : locale === 'ja' ? 'ja-JP' : null;
   if (!language) return unavailable;
 
-  if (area === 'today' || area === 'report' || area === 'profile') return parts.length === 2 ? { kind: area, language } : unavailable;
+  if (area === 'today' && parts.length === 2) {
+    const courses = new URLSearchParams(search).get('section') === 'courses';
+    return { kind: 'today', language, ...(courses && { section: 'courses' }) };
+  }
+  if (area === 'report' || area === 'profile') return parts.length === 2 ? { kind: area, language } : unavailable;
   if (area === 'slang') return language === 'fr-FR' && parts.length === 2 ? { kind: 'slang', language } : unavailable;
   if (area === 'review' && parts.length <= 3) {
     if (section === undefined || section === 'notebook' || section === 'practice') return { kind: 'review', language, view: section };
@@ -76,6 +81,7 @@ export function parseRoute(pathname: string, search = '', hash = ''): AppRoute {
     return { kind: 'course', language, courseId: section, dayId: item, sectionId: extra, ...(outline && { outline: true }) };
   }
   if (area !== 'learn') return unavailable;
+  if (parts.length === 2 && new URLSearchParams(search).get('view') === 'courses') return { kind: 'courses', language };
   if (section === 'courses' && parts.length <= 4 && (item === undefined || id(item))) {
     return { kind: 'courses', language, courseId: item };
   }
@@ -115,7 +121,8 @@ export function routeHref(route: AppRoute): string {
   if (!('language' in route)) return '/';
   const lang = route.language === 'ja-JP' ? 'ja' : 'fr';
   switch (route.kind) {
-    case 'today': case 'report': case 'profile': case 'slang': return path(route.kind, lang);
+    case 'today': return path('today', lang) + (route.section === 'courses' ? '?section=courses' : '');
+    case 'report': case 'profile': case 'slang': return path(route.kind, lang);
     case 'review': return path('review', lang, route.view);
     case 'topics': return route.topic ? path('learn', lang, 'topics', route.topic) : path('learn', lang);
     case 'lesson': {
@@ -124,7 +131,7 @@ export function routeHref(route: AppRoute): string {
       return day ? destination + '?' + new URLSearchParams({ course: day.courseId, day: day.dayId, section: day.sectionId }) : destination;
     }
     case 'course': return path('course', lang, route.courseId, route.dayId, route.sectionId) + (route.outline ? '?outline=1' : '');
-    case 'courses': return path('learn', lang, 'courses', route.courseId);
+    case 'courses': return route.courseId ? path('learn', lang, 'courses', route.courseId) : path('learn', lang) + '?view=courses';
     case 'letters': return path('learn', lang, 'letters', route.rowId, route.mode, route.characterId);
     case 'listening': return path('learn', lang, 'listening', route.library ? 'library' : route.lessonId, route.library ? undefined : route.questionId)
       + (route.topic ? `?topic=${encodeURIComponent(route.topic)}` : '');

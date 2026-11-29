@@ -1,10 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { frenchCourses, getFrenchTopicPractice, frenchCourseLessonsByDay, openCoursePilot } from '@smartlingo/content';
-import { buildCourseLesson } from '../../apps/learner/src/course/courseLessonContent';
+import { buildCourseLesson, buildCourseStudy } from '../../apps/learner/src/course/courseLessonContent';
 import { buildAcceptedSentence, guidedLessonButton, expectDialoguePhoto, expectFrenchTranscripts, openCourseOutline,
-  openProfileSection, openTopic } from '../e2e/learner-journeys';
-
-test.describe.configure({ timeout: 100_000 });
+  expectGrammarNote, openProfileSection, openTodayCourse, openTopic } from '../e2e/learner-journeys';
 
 const panel = (page: Page) => page.getByTestId('open-course-panel');
 const button = (page: Page, name: string) => panel(page).getByRole('button', { name, exact: true });
@@ -16,7 +14,7 @@ async function downloadApp(page: Page) {
   await page.getByRole('button', { name: 'Profile', exact: true }).click();
   await openProfileSection(page, 'Offline & backups');
   await page.getByRole('button', { name: 'Download for offline use', exact: true }).click();
-  await expect(page.getByText('Ready for offline use', { exact: true })).toBeVisible({ timeout: 55_000 });
+  await expect(page.getByText('Ready for offline use', { exact: true })).toBeVisible({ timeout: 20000 });
 }
 
 test.beforeEach(async ({ request, context }) => {
@@ -34,16 +32,14 @@ test('the B1 starter course and its connected response are available after cold 
   await page.close();
   const cold = await context.newPage();
   await cold.goto('/today/fr');
-  await expect(cold.getByRole('button', { name: b1.title, exact: true })).toHaveCount(0);
-  await cold.goto('/learn/fr/courses');
-  await cold.getByRole('button', { name: b1.title, exact: true }).click();
-  await expect(cold.getByTestId('chosen-course').getByRole('heading', { name: b1.title })).toBeVisible();
-  await guidedLessonButton(cold).click();
+  await openTodayCourse(cold, b1.title);
   await expect(step(cold, `Lesson 1: ${day.title}`)).toBeVisible();
-  await button(cold, 'Continue to key phrases').click();
-  await button(cold, 'Continue to listening').click();
+  await button(cold, 'Next').click();
+  await button(cold, 'Next').click();
+  await expect(panel(cold).getByTestId('grammar-note')).toBeVisible();
+  await button(cold, 'Next').click();
   await expect(step(cold, 'Listening practice')).toBeVisible();
-  await button(cold, 'Skip listening').click();
+  await button(cold, 'Next').click();
   const correct = lesson.vocabulary.find(word => word.id === lesson.pictureActivity.entryId)!;
   await button(cold, correct.target).click();
   await button(cold, 'Next').click();
@@ -75,32 +71,36 @@ test('the original French opening, notebook and saved cursor cold-start offline'
   if (dialogue.kind !== 'dialogue') throw new Error('Missing dialogue');
   await expectFrenchTranscripts(panel(cold), dialogue.lines);
   await expectDialoguePhoto(panel(cold), 'french-neighbour-dialogue.jpg');
-  const study = opening.blocks.find(block => block.kind === 'study')!;
-  if (study.kind !== 'study') throw new Error('Missing study explanation');
+  const { grammarNote } = buildCourseStudy(openCoursePilot, opening);
   const grammar = panel(cold).getByTestId('grammar-note');
-  await expect(grammar.getByRole('heading', { name: study.title, exact: true })).toBeVisible();
-  await expect(grammar.getByTestId('grammar-explanation')).toContainText(study.explanation, { useInnerText: true });
+  await expect(grammar).toHaveCount(0);
   await expect(button(cold, 'Source credits and licence')).toHaveCount(0);
   await expect(button(cold, 'Authorship and review')).toHaveCount(0);
-  await button(cold, 'Continue to key phrases').click();
+  await button(cold, 'Next').click();
   await expect(step(cold, 'Key phrases')).toBeVisible();
+  await expect(grammar).toHaveCount(0);
   await expect(panel(cold).getByTestId('vocabulary-fr.greetings.bonsoir')).toContainText('good evening');
   await button(cold, 'Save bonsoir').click();
-  await expect(button(cold, 'Save bonsoir')).toBeDisabled();
-  await button(cold, 'Continue to listening').click();
+  await expect(button(cold, 'Unsave bonsoir')).toHaveAttribute('aria-pressed', 'true');
+  await button(cold, 'Next').click();
+  await expect(cold).toHaveURL(/\/lesson-grammar$/);
+  await expectGrammarNote(grammar, grammarNote);
+  await cold.reload();
+  await expect(grammar).toBeVisible();
+  await button(cold, 'Next').click();
   await expect(step(cold, 'Listening practice')).toBeVisible();
   await expect(cold).toHaveURL(/\/lesson-listening$/);
   await cold.reload();
   await expect(step(cold, 'Listening practice')).toBeVisible();
   await steps(cold).getByRole('link', { name: 'Key phrases', exact: true }).click();
-  await expect(button(cold, 'Save bonsoir')).toBeDisabled();
+  await expect(button(cold, 'Unsave bonsoir')).toHaveAttribute('aria-pressed', 'true');
   await openTopic(cold, 'Restaurant');
   await cold.getByRole('button', { name: 'Open Explain food needs', exact: true }).click();
   await expectDialoguePhoto(cold.getByTestId('lesson-stage'), 'french-bistro-dialogue.jpg');
   expect(sourceRequests).toEqual([]);
 });
 
-test('the spelling lesson uses the shared five steps and saves completion offline', async ({ page, context, baseURL }) => {
+test('the spelling lesson uses the shared six steps and saves completion offline', async ({ page, context, baseURL }) => {
   const externalRequests: string[] = [];
   context.on('request', request => {
     if (/^https?:/.test(request.url()) && new URL(request.url()).origin !== new URL(baseURL!).origin) externalRequests.push(request.url());
@@ -116,34 +116,61 @@ test('the spelling lesson uses the shared five steps and saves completion offlin
   await openCourseOutline(panel(cold));
   const outline = panel(cold).getByTestId('course-outline');
   await expect(outline.getByRole('button', { name: /^(Dialogue|Quick practice|Try it)$/ })).toHaveCount(0);
-  await outline.getByRole('button', { name: `Choose lesson 3: ${spelling.title}`, exact: true }).click();
+  await outline.getByTestId(`course-day-${spelling.id}`).getByRole('link').click();
   await expect(step(cold, `Lesson 3: ${spelling.title}`)).toBeVisible();
   await expect(step(cold, 'Read a conversation')).toBeVisible();
   const stepLinks = steps(cold).getByRole('link');
-  const stepNames = ['Read dialogue', 'Key phrases', 'Listen', 'Match meanings', 'Build a sentence'];
+  const stepNames = ['Read dialogue', 'Key phrases', 'Grammar', 'Listen', 'Match meanings', 'Build a sentence'];
   await expect(stepLinks).toHaveCount(stepNames.length);
   for (const [index, name] of stepNames.entries()) await expect(stepLinks.nth(index)).toHaveAccessibleName(name);
   await expectDialoguePhoto(panel(cold), 'french-workshop-dialogue.jpg');
-  await button(cold, 'Continue to key phrases').click();
+  await button(cold, 'Next').click();
   await expect(step(cold, 'Key phrases')).toBeVisible();
-  await button(cold, 'Continue to listening').click();
+  await button(cold, 'Next').click();
+  await expect(panel(cold).getByTestId('grammar-note')).toBeVisible();
+  await button(cold, 'Next').click();
   await expect(step(cold, 'Listening practice')).toBeVisible();
-  await button(cold, 'Skip listening').click();
+  await button(cold, 'Next').click();
   await expect(step(cold, 'Match the meaning')).toBeVisible();
   const match = lesson.vocabulary.find(word => word.id === lesson.pictureActivity.entryId)!;
   await button(cold, match.target).click();
   await expect(panel(cold).getByText('That’s it. You matched the meaning.', { exact: true })).toBeVisible();
   await button(cold, 'Next').click();
   await expect(step(cold, 'Build a sentence')).toBeVisible();
+  await button(cold, 'ça s’écrit').click();
+  await button(cold, 'N, O,').click();
+  await button(cold, 'R, A.').click();
+  await expect(panel(cold).getByText('1 tile left', { exact: true })).toBeVisible();
+  await expect(button(cold, 'Check sentence')).toBeDisabled();
+  await button(cold, 'Clear').click();
   await buildAcceptedSentence(cold, lesson);
   await expect(step(cold, 'Lesson complete')).toBeVisible();
   await expect(cold).toHaveURL(/\/lesson-sentence$/);
   await cold.reload();
   await expect(step(cold, `Lesson 3: ${spelling.title}`)).toBeVisible();
   await expect(step(cold, 'Lesson complete')).toBeVisible();
-  await expect(panel(cold).getByText(lesson.sentenceActivity.explanation, { exact: true })).toBeVisible();
+  await expect(panel(cold).getByText(lesson.sentenceActivity.answers[0], { exact: true })).toBeVisible();
   await expect(button(cold, 'Practise the conversation')).toHaveCount(0);
   await expect(panel(cold).getByTestId('french-transfer-practice')).toHaveCount(0);
+  const savedUrl = cold.url();
+  await openCourseOutline(panel(cold));
+  await expect(outline.getByText('1 of 9 lessons complete', { exact: true })).toBeVisible();
+  await expect(outline.getByTestId(`course-day-${spelling.id}`).getByRole('link')).toHaveAccessibleName(/completed$/u);
+  await outline.getByRole('link', { name: 'Browse lessons by topic', exact: true }).click();
+  await expect(cold.getByRole('textbox', { name: 'Search lessons', exact: true })).toBeVisible();
+  await cold.goBack();
+  await expect(cold).toHaveURL(savedUrl);
+  await openCourseOutline(panel(cold));
+  await outline.getByRole('link', { name: 'Browse guided courses', exact: true }).click();
+  await expect(cold).toHaveURL(/\/learn\/fr\?view=courses$/u);
+  await cold.reload();
+  await expect(cold.getByRole('heading', { name: 'Guided courses', exact: true })).toBeFocused();
+  const catalogue = cold.getByTestId('guided-course-catalogue');
+  await expect(catalogue.getByRole('link', { name: /^Lesson \d+:/u })).toHaveCount(17);
+  await expect(catalogue.getByRole('link', { name: `Lesson 3: ${spelling.title}, completed`, exact: true })).toBeVisible();
+  await cold.goBack();
+  await expect(cold).toHaveURL(savedUrl);
+  await expect(step(cold, 'Lesson complete')).toBeVisible();
   expect(externalRequests.filter(url => !url.startsWith('http://127.0.0.1:3001/'))).toEqual([]);
   expect(await cold.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   const overflowing = await panel(cold).evaluate(root => [root, ...root.querySelectorAll('*')].filter(element => {

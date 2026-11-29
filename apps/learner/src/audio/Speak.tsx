@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { TargetLanguage } from '@smartlingo/domain';
 import { Modal, Pressable, ScrollView, Text, View, type StyleProp, type TextStyle } from 'react-native';
-import { audio, deviceAudio, speakCourseAudio } from './index';
+import { audio, playAudio, speakCourseAudio } from './index';
 import { generatedPreferences } from './generated/preferences';
 import { subscribeAudioNotice, subscribeGeneratedPreferences } from './generated/runtime';
 import { GeneratedPhraseOptions } from './generated/GeneratedPhraseOptions';
-import { japaneseSource } from './japanese/preferences';
 import { AudioIconButton } from './AudioIconButton';
 import { Button } from '../ui/controls';
 import { WordPlaybackButton } from './WordPlaybackButton';
@@ -18,12 +17,13 @@ type SpeakProps = {
   label?: string;
   wordStyle?: StyleProp<TextStyle>;
   heading?: boolean;
+  headingLevel?: 2 | 3;
   courseClip?: boolean;
   onPlayed?: () => void;
   onError?: (message: string) => void;
 };
 
-export function Speak({ text, label, onError, onPlayed, courseClip, wordStyle, heading, language = 'fr-FR' }: SpeakProps) {
+export function Speak({ text, label, onError, onPlayed, courseClip, wordStyle, heading, headingLevel, language = 'fr-FR' }: SpeakProps) {
   const [state, setState] = useState<'idle' | 'playing'>('idle');
   const [error, setError] = useState('');
   const request = useRef(0);
@@ -54,14 +54,9 @@ export function Speak({ text, label, onError, onPlayed, courseClip, wordStyle, h
     if (state === 'playing') { audio.stop(); setState('idle'); return; }
     setError(''); onError?.(''); setState('playing');
     try {
-      const useWordClip = wordStyle && language === 'ja-JP' && (isAndroidApp()
-        || (japaneseSource.get() === 'auto' && !deviceAudio.available(language)));
-      if (courseClip || useWordClip) {
-        const completed = await speakCourseAudio(text, language);
-        if (completed && current === request.current) onPlayed?.();
-      } else {
-        await audio.speak(text, language);
-      }
+      const useWordClip = wordStyle && language === 'ja-JP' && isAndroidApp();
+      const completed = await (courseClip || useWordClip ? speakCourseAudio(text, language) : playAudio(text, language));
+      if (completed && current === request.current) onPlayed?.();
     } catch (failure) {
       if (current !== request.current) return;
       const message = failure instanceof Error ? failure.message : 'Voice is unavailable. You can continue using the text.';
@@ -69,10 +64,10 @@ export function Speak({ text, label, onError, onPlayed, courseClip, wordStyle, h
     }
     finally { if (current === request.current) setState('idle'); }
   }
-  return <View style={{ gap: 6, maxWidth: '100%' }}>
+  return <View style={{ gap: 6, minWidth: 0, maxWidth: '100%', flexShrink: 1 }}>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 }}>
     {wordStyle ? <WordPlaybackButton text={text} language={language} playing={state === 'playing'} onPress={() => void play()}
-      label={label} textStyle={wordStyle} heading={heading} />
+      label={label} textStyle={wordStyle} heading={heading} headingLevel={headingLevel} />
       : <AudioIconButton playing={state === 'playing'} label={label ?? `Listen to ${text}`} stopLabel={`Stop audio for ${text}`} onPress={() => void play()} />}
     {canGenerate && <Pressable accessibilityRole="button" accessibilityLabel={`Audio options for ${text}`} aria-expanded={options} onPress={() => setOptions(value => !value)}
       onFocus={() => setOptionsFocused(true)} onBlur={() => setOptionsFocused(false)}

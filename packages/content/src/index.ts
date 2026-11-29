@@ -15,15 +15,18 @@ import { cyclingTopic } from './topics/cycling';
 import { householdWasteTopic } from './topics/household-waste';
 import { buildOpenCoursePilot } from './open-course-pilot';
 import { buildFrenchCourses } from './french-courses';
-import { japaneseCourse } from './japanese-course';
-import { japaneseDailyUnits } from './japanese-daily-practice';
-import { japaneseLessons } from './japanese-lessons';
 import { everydayPractice } from './french-practice/everyday';
 import { foundationPractice } from './french-practice/foundations';
 import type { FrenchTransferTask } from './french-practice/types';
 import { a1CourseAliases, a1CourseTasks, a1CourseTopics } from './topics/french-course-a1';
 import { a2CourseAliases, a2CourseTasks, a2CourseTopics } from './topics/french-course-a2';
 import { b1CourseAliases, b1CourseTasks, b1CourseTopics } from './topics/french-course-b1';
+import { frenchBriefGrammar } from './french-grammar';
+import type { LearnerGrammarNote } from './grammar-note';
+import { japaneseBriefGrammar } from './japanese-grammar';
+import { japaneseLessons } from './japanese-lessons';
+import { japaneseCourse } from './japanese-course';
+import { japaneseDailyUnits } from './japanese-daily-practice';
 
 export type { FrenchTransferTask } from './french-practice/types';
 export { getWordVisual, wordVisuals, type WordVisual } from './visuals';
@@ -58,6 +61,21 @@ const courseDrafts = {
   B1: reuseSharedVocabulary(b1CourseTopics.flatMap(buildTopic), openingLessons.flatMap(lesson => lesson.vocabulary), b1CourseAliases),
 };
 export const lessons: Lesson[] = orderCourseLessons([...openingLessons, ...Object.values(courseDrafts).flat()]);
+const bundledLessonsById = new Map([...lessons, ...japaneseLessons].map(lesson => [lesson.id, lesson]));
+
+/** Alternate learner copy for the exact bundled note. Custom and newer notes display as authored. */
+export function getLearnerGrammar(lesson: Lesson): LearnerGrammarNote {
+  const bundled = bundledLessonsById.get(lesson.id);
+  if (lesson.status !== 'draft' || bundled?.revision !== lesson.revision || bundled.language !== lesson.language
+    || bundled.grammar.title !== lesson.grammar.title
+    || bundled.grammar.explanation !== lesson.grammar.explanation) return lesson.grammar;
+
+  const brief = lesson.language === 'ja-JP' ? japaneseBriefGrammar : frenchBriefGrammar;
+  return brief[`${lesson.id}@${lesson.revision}`] ?? lesson.grammar;
+}
+
+export { frenchPilotBriefGrammar } from './french-grammar';
+export type { GrammarExample, LearnerGrammarNote } from './grammar-note';
 export const frenchTopicPractice: Readonly<Partial<Record<string, FrenchTransferTask>>> = {
   ...foundationPractice,
   ...everydayPractice,
@@ -79,11 +97,6 @@ export const frenchCourses = french.courses;
 export const [openCoursePilot] = frenchCourses;
 export const frenchCourseLessonsByDay = french.lessonsByDay;
 
-const japaneseStarterOrder = new Map(['ja.greetings.hello', 'ja.greetings.courtesy', 'ja.introductions.name', 'ja.cafe.drinks']
-  .map((id, index) => [id, index] as const));
-const orderedJapaneseLessons = [...japaneseLessons].sort((left, right) =>
-  (japaneseStarterOrder.get(left.id) ?? japaneseStarterOrder.size) - (japaneseStarterOrder.get(right.id) ?? japaneseStarterOrder.size));
-
 interface LanguageCurriculum {
   courses: readonly [OpenCourse, ...OpenCourse[]];
   topicLessons: readonly Lesson[];
@@ -91,7 +104,7 @@ interface LanguageCurriculum {
 
 export const languageCurricula: Readonly<Record<TargetLanguage, LanguageCurriculum>> = {
   'fr-FR': { courses: frenchCourses, topicLessons: lessons },
-  'ja-JP': { courses: [japaneseCourse], topicLessons: orderedJapaneseLessons },
+  'ja-JP': { courses: [japaneseCourse], topicLessons: japaneseLessons },
 };
 
 const supplementalCourseUnits = new Map([[japaneseCourse.id, japaneseDailyUnits]]);
@@ -100,7 +113,6 @@ export function courseOutlineUnits(course: OpenCourse) {
   return course.units ?? supplementalCourseUnits.get(course.id);
 }
 
-export { japaneseCourse, japaneseLessons };
-
-export { japaneseDailyGuides, japaneseDailyUnits, getJapaneseDailyGuide, type JapaneseDailyGuide } from './japanese-daily-practice';
+export { japaneseCourse, japaneseLessons, japaneseDailyUnits };
+export { japaneseDailyGuides, getJapaneseDailyGuide, type JapaneseDailyGuide } from './japanese-daily-practice';
 export { currentJapaneseStudyExplanation } from './japanese-study-copy';

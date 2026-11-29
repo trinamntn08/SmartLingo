@@ -1,10 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { japaneseCourse, openCoursePilot } from '@smartlingo/content';
+import { courseOutlineUnits, japaneseCourse, openCoursePilot } from '@smartlingo/content';
 import type { CourseEvent, NotebookEntry } from '@smartlingo/domain';
-import { buildCourseLesson } from '../../apps/learner/src/course/courseLessonContent';
-import { buildAcceptedSentence, guidedLessonButton, openCourseOutline, openLanguageChooser, openPhoneReview } from './learner-journeys';
+import { buildCourseLesson, buildCourseStudy } from '../../apps/learner/src/course/courseLessonContent';
+import { expectGrammarNote, buildAcceptedSentence, guidedLessonButton, openCourseOutline, openTodayStudyOptions, studyKeyPhrasesAndOpenMatch } from './learner-journeys';
 
 const panel = (page: Page) => page.getByTestId('open-course-panel');
+const todayCourse = async (page: Page) => (await openTodayStudyOptions(page)).getByRole('link', { name: japaneseCourse.title, exact: true });
 const button = (page: Page, name: string) => panel(page).getByRole('button', { name, exact: true });
 
 async function stored<T>(page: Page, storeName: string) {
@@ -31,14 +32,6 @@ test.beforeEach(async ({ context }) => {
   await context.route('**/127.0.0.1:3001/**', route => route.abort());
 });
 
-async function findFreshCourse(page: Page) {
-  if ((page.viewportSize()?.width ?? 600) < 600) {
-    await page.getByRole('button', { name: 'Learn', exact: true }).click();
-    await page.getByRole('button', { name: 'Topics', exact: true }).click();
-  }
-  return guidedLessonButton(page);
-}
-
 test('Japanese readings, B1 browsing, notebook capture and exact resume stay separate from French', async ({ page }, info) => {
   test.setTimeout(90000);
   const errors: string[] = [];
@@ -47,46 +40,57 @@ test('Japanese readings, B1 browsing, notebook capture and exact resume stay sep
   await page.goto('/');
   await page.getByRole('button', { name: 'Change language', exact: true }).click();
   await page.getByRole('button', { name: 'Learn Japanese', exact: true }).click();
-  await (await findFreshCourse(page)).focus();
+  await page.getByRole('button', { name: 'Learn', exact: true }).click();
+  await expect(button(page, 'Open course')).toBeVisible();
+  await expect(panel(page).getByText(/Draft preview/u)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Today', exact: true }).click();
+  await (await todayCourse(page)).focus();
   await page.keyboard.press('Enter');
-  await expect(button(page, 'Continue to key phrases')).toBeEnabled();
-  await button(page, 'Authorship and review').click();
-  await expect(panel(page).getByText(`Author: ${japaneseCourse.provenance!.author}`, { exact: true })).toBeVisible();
-  await expect(panel(page).getByText(`Rights: ${japaneseCourse.provenance!.rights}`, { exact: true })).toBeVisible();
-  await expect(panel(page).getByRole('button', { name: /Creative Commons/ })).toHaveCount(0);
+  await expect(button(page, 'Next')).toBeEnabled();
+  await expect(button(page, 'Authorship and review')).toHaveCount(0);
+  const japaneseTranscript = panel(page).getByTestId('dialogue-japanese-transcript');
+  await expect(japaneseTranscript.getByText('Konnichiwa. Tanaka desu.', { exact: true })).toBeVisible();
+  await expect(japaneseTranscript.getByText('Sumimasen. Mou ichido, yukkuri onegai shimasu.', { exact: true })).toBeVisible();
+  await expect(panel(page).getByTestId('dialogue-english-transcript').getByText('Hello. I am Tanaka.', { exact: true })).toBeVisible();
   await openCourseOutline(panel(page));
-  const days = panel(page).getByTestId('course-day-chooser').getByRole('button', { name: /^Choose lesson / });
-  await expect(days).toHaveCount(11);
-  await button(page, 'Show all lessons').click();
-  await expect(days).toHaveCount(japaneseCourse.days.length);
-  await button(page, 'Show nearby lessons').click();
-  await expect(days).toHaveCount(11);
-  await button(page, 'B1').click();
-  await expect(days).toHaveCount(4);
-  await button(page, `Choose lesson ${day.dayNumber}: ${day.title}`).click();
+  const outline = panel(page).getByRole('navigation', { name: 'Course outline' });
+  const days = outline.getByRole('link', { name: /^Choose lesson / });
+  await expect(outline.getByText('3 units · 13 lessons', { exact: true })).toBeVisible();
+  await expect(panel(page).getByText(/Draft preview/u)).toHaveCount(0);
+  await expect(outline.getByRole('heading', { name: 'Lesson levels', exact: true })).toHaveCount(0);
+  await expect(days).toHaveCount(courseOutlineUnits(japaneseCourse)![0]!.dayIds.length);
+  await expect(outline.getByRole('button', { name: /^Unit \d:/ })).toHaveCount(3);
+  const b1Unit = outline.getByRole('button', { name: /^Unit 3:/u });
+  await expect(b1Unit).toHaveAttribute('aria-expanded', 'false');
+  await b1Unit.press('Enter');
+  await expect(b1Unit).toHaveAttribute('aria-expanded', 'true');
+  await outline.getByTestId(`course-day-${day.id}`).getByRole('link').click();
   await expect(panel(page).getByRole('heading', { name: `Lesson ${day.dayNumber}: ${day.title}`, exact: true })).toBeVisible();
-  const lesson = buildCourseLesson(japaneseCourse, day);
-  await expect(panel(page).getByTestId('grammar-note').getByRole('heading', { name: lesson.grammar.title, exact: true })).toBeVisible();
-  await expect(panel(page).getByTestId('dialogue-japanese-transcript').getByText(lesson.dialogue[0].reading!, { exact: true }).first()).toBeVisible();
+  const { lesson, grammarNote } = buildCourseStudy(japaneseCourse, day);
+  await expect(panel(page).getByTestId('grammar-note')).toHaveCount(0);
+  await expect(japaneseTranscript.getByText('Hitori de ryokou shita koto ga arimasu ka?', { exact: true })).toBeVisible();
   await openStep(page, 'Key phrases', 'Key phrases');
+  await expect(panel(page).getByTestId('grammar-note')).toHaveCount(0);
   const word = day.vocabulary[0];
   const card = panel(page).getByTestId(`vocabulary-${word.id}`);
   await expect(card.getByText(word.reading!, { exact: true })).toBeVisible();
-  await expect(panel(page).getByTestId(`example-${word.id}`).getByText(word.exampleReading!, { exact: true })).toBeVisible();
-  await expect(panel(page).getByTestId(`example-${word.id}`).getByText(word.exampleMeaning, { exact: true })).toBeVisible();
+  await expect(card.getByText(word.exampleReading!, { exact: true })).toBeVisible();
+  await expect(card.getByText(word.exampleMeaning, { exact: true })).toBeVisible();
   await expect(card.getByRole('button', { name: `Listen to ${word.target}`, exact: true })).toBeVisible();
-  const save = button(page, `Save ${word.target}`);
-  await save.click();
-  await expect(save).toBeDisabled();
-  if ((page.viewportSize()?.width ?? 600) < 600) await expect(save).toHaveAttribute('aria-pressed', 'true');
-  else await expect(panel(page).getByText(`Saved ${word.target} to your notebook.`, { exact: true })).toBeVisible();
+  await button(page, `Save ${word.target}`).click();
+  await expect(panel(page).getByText(`Saved ${word.target} to your notebook.`, { exact: true })).toBeVisible();
   const captured = (await stored<NotebookEntry>(page, 'notebook')).find(entry => entry.sourceEntryId === word.id)!;
   expect(captured).toMatchObject({ language: 'ja-JP', target: word.target, reading: word.reading, exampleReading: word.exampleReading });
   await openStep(page, 'Read dialogue', 'Read a conversation');
   await openStep(page, 'Key phrases', 'Key phrases');
-  await button(page, 'Continue to listening').click();
+  await button(page, 'Next').click();
+  await expect(page).toHaveURL(/\/lesson-grammar$/);
+  const grammar = panel(page).getByTestId('grammar-note');
+  await expect(grammar.getByRole('heading', { name: lesson.grammar.title, exact: true })).toBeVisible();
+  await expectGrammarNote(grammar, grammarNote);
+  await button(page, 'Next').click();
   await expect(panel(page).getByTestId('lesson-stage-heading')).toHaveText('Listening practice');
-  await button(page, 'Skip listening').click();
+  await button(page, 'Next').click();
   await expect(panel(page).getByTestId('lesson-stage-heading')).toHaveText('Match the meaning');
   const choice = lesson.pictureActivity;
   const target = lesson.vocabulary.find(word => word.id === choice.entryId)!;
@@ -99,16 +103,16 @@ test('Japanese readings, B1 browsing, notebook capture and exact resume stay sep
   await expect(panel(page).getByText('That’s it. You matched the meaning.', { exact: true })).toBeVisible();
 
   // A newer French event must not move the Japanese cursor on reload.
-  await openLanguageChooser(page);
+  await page.getByRole('button', { name: 'Change language', exact: true }).click();
   await page.getByRole('button', { name: 'Learn French', exact: true }).click();
   const french = page.getByTestId('open-course-panel');
   await guidedLessonButton(french).click();
-  await french.getByRole('button', { name: 'Continue to key phrases', exact: true }).click();
+  await french.getByRole('button', { name: 'Next', exact: true }).click();
   await expect(french.getByTestId('lesson-stage-heading')).toHaveText('Key phrases');
-  await openLanguageChooser(page);
+  await page.getByRole('button', { name: 'Change language', exact: true }).click();
   await page.getByRole('button', { name: 'Learn Japanese', exact: true }).click();
   await page.reload();
-  await guidedLessonButton(page).click();
+  await (await todayCourse(page)).click();
   await expect(panel(page).getByRole('heading', { name: `Lesson ${day.dayNumber}: ${day.title}`, exact: true })).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/course/ja/${japaneseCourse.id}/${day.id}/lesson-picture$`));
   await expect(panel(page).getByTestId('lesson-stage-heading')).toHaveText('Match the meaning');
@@ -127,11 +131,10 @@ test('Japanese readings, B1 browsing, notebook capture and exact resume stay sep
   await card.scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath('japanese-course-320.png'), fullPage: true });
   await page.getByRole('button', { name: 'Review', exact: true }).click();
-  await openPhoneReview(page);
+  await expect(page.getByText('Japanese → meaning', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Reveal meaning', exact: true }).click();
   await page.getByRole('button', { name: 'Remembered', exact: true }).click();
   await expect.poll(async () => (await stored(page, 'reviewEvents')).length).toBe(1);
-  await page.getByRole('button', { name: 'Show notebook', exact: true }).click();
   const notebook = page.getByTestId('notebook-entries');
   await page.getByRole('textbox', { name: 'Search notebook', exact: true }).fill(word.reading!);
   await expect(notebook.getByRole('heading', { name: word.target, exact: true })).toBeVisible();
@@ -145,6 +148,7 @@ test('Japanese readings, B1 browsing, notebook capture and exact resume stay sep
   await expect(page.getByText('Changes saved in this browser.', { exact: true })).toBeVisible();
   await page.getByRole('textbox', { name: 'Search notebook', exact: true }).fill('じぶんのよみ');
   await expect(notebook.getByText('My Japanese study note', { exact: true })).toBeVisible();
+  await expect(page.getByText('Japanese → meaning', { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByTestId('notebook-entries').getByText('じぶんのよみ', { exact: true })).toBeVisible();
   expect((await stored<NotebookEntry>(page, 'notebook'))[0]).toMatchObject({ language: 'ja-JP', reading: 'じぶんのよみ', exampleReading: 'れいぶんのよみ' });
@@ -158,12 +162,12 @@ test('Japanese completion follows study and both activities, and the next lesson
   await page.goto('/');
   await page.getByRole('button', { name: 'Change language', exact: true }).click();
   await page.getByRole('button', { name: 'Learn Japanese', exact: true }).click();
-  await (await findFreshCourse(page)).click();
+  await (await todayCourse(page)).click();
   const lesson = buildCourseLesson(japaneseCourse, day);
   const completed = panel(page).getByRole('heading', { name: 'Lesson complete', exact: true });
-  await button(page, 'Continue to key phrases').click();
+  await button(page, 'Next').click();
   await expect(panel(page).getByTestId('lesson-stage-heading')).toHaveText('Key phrases');
-  await button(page, 'Try meaning practice').click();
+  await studyKeyPhrasesAndOpenMatch(page);
   const match = lesson.vocabulary.find(word => word.id === lesson.pictureActivity.entryId)!;
   await button(page, match.target).click();
   await button(page, 'Next').click();
@@ -196,16 +200,16 @@ test('Japanese days remain readable without browser storage', async ({ page }) =
   await page.goto('/');
   await page.getByRole('button', { name: 'Change language', exact: true }).click();
   await page.getByRole('button', { name: 'Learn Japanese', exact: true }).click();
-  await (await findFreshCourse(page)).click();
+  await (await todayCourse(page)).click();
   await expect(button(page, 'Retry course storage')).toBeVisible();
   await openCourseOutline(panel(page));
-  await button(page, 'B1').click();
   const day = japaneseCourse.days.at(-1)!;
-  await button(page, `Choose lesson ${day.dayNumber}: ${day.title}`).click();
+  const outline = panel(page).getByRole('navigation', { name: 'Course outline' });
+  await outline.getByRole('button', { name: /^Unit 3:/u }).click();
+  await outline.getByTestId(`course-day-${day.id}`).getByRole('link').click();
   await openCourseOutline(panel(page));
-  await button(page, 'All course levels').click();
-  await expect(panel(page).getByTestId('course-day-chooser').getByRole('button', { name: /^Choose lesson / }).first())
-    .toHaveAccessibleName(/^Choose lesson 3:/);
+  await expect(outline.getByTestId(`course-day-${day.id}`).getByRole('link')).toHaveAttribute('aria-current', 'true');
+  await expect(outline.getByText('Saved progress unavailable', { exact: true })).toBeVisible();
   await openStep(page, 'Key phrases', 'Key phrases');
   const word = day.vocabulary[0];
   await expect(panel(page).getByText(word.reading!, { exact: true })).toBeVisible();

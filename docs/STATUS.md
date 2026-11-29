@@ -1,6 +1,6 @@
 # Project status
 
-Reviewed for the Android refactor build requested on 2026-11-28. See [PROJECT_PLAN](../PROJECT_PLAN.md) for target requirements, [local operations](LOCAL_OPERATIONS.md) for setup, and [the session checkpoint](SESSION_CHECKPOINT.md) for recent changes, validation and preview availability.
+Reviewed for the Android learner integration on 2026-11-29. See [PROJECT_PLAN](../PROJECT_PLAN.md) for target requirements, [local operations](LOCAL_OPERATIONS.md) for setup, and [the session checkpoint](SESSION_CHECKPOINT.md) for recent changes, validation and preview availability.
 
 Before every status/progress answer, complete the [local/remote repository check and safe synchronization](SESSION_WORKFLOW.md#repository-check-and-synchronization-first), then record the observation and work in [WORK_LOG](WORK_LOG.md). This dated summary alone does not prove the checkout is current.
 
@@ -11,6 +11,8 @@ This learner builds on the Japanese curriculum at `afe9d7e`, including the Andro
 French and Japanese use one course catalogue, launch card, Learn entry, course picker, outline and lesson reader. Learn opens topics with **Courses** in the same place for either language. Japanese retains the first-run Hiragana recommendation and its own **Japanese letters** section. The shared course model preserves existing lesson order, progress, and links. [Decision](decisions/0049-shared-course-interface.md)
 
 ## Combined web and Android preview
+
+Android `0.2.10-preview` (version code 12) integrates the latest guided course catalogue, unit outlines, Today sidebar, Japanese writing topics, reversible notebook stars, and a separate Grammar step with bilingual examples. The shared reader adds Japanese dialogue pronunciation, simpler Next actions, and visible accepted sentences. The report includes recorded Japanese guided practice. The Android package retains bundled lessons and Japanese recordings, native speech, private document backups, and existing lesson links. [Build and verification](WORK_LOG.md#2026-11-29-latest-learner-integration-and-android-apk)
 
 Android `0.2.9-preview` (version code 11) includes the shared course interface, bilingual curriculum, material-first lessons, and native device speech. It also includes the modular learner and persistence refactor, grouped guided lessons, and direct Hiragana and Katakana links. Tap a character, its reading, or a vocabulary word to hear it. The five vowels use recordings made by a native Japanese speaker in both study and recognition. Japanese starts at the recorded pace and honors previously saved speed preferences. Other Japanese study items can use a voice selected in Profile. The local web app retains its optional API-backed editor and conversation tools. [Build source and Drive verification](WORK_LOG.md#2026-11-28-android-modular-refactor-and-apk-delivery)
 

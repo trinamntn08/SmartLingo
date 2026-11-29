@@ -17,5 +17,10 @@ export function usePreviewLearning(): LessonLearning {
       setNotebook(current => current.some(saved => saved.id === entry.id) ? current : [...current, entry]);
       after?.();
     },
+    removeEntries: (entries, after) => {
+      const removed = new Set(entries.map(entry => entry.id));
+      setNotebook(current => current.filter(saved => !removed.has(saved.id)));
+      after?.();
+    },
   };
 }

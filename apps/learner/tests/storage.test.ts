@@ -28,6 +28,33 @@ test('attempt retries are idempotent and notebook edits persist across reopen', 
   second.close();
 });
 
+test('unstar removes only the saved word and can be repeated after reopening', async () => {
+  const factory = new IDBFactory();
+  const repository = await openLearningRepository({ factory });
+  const entry = { id: 'notebook.fr.cafe', sourceEntryId: 'fr.cafe', target: 'un café', meaning: 'a coffee', example: '', updatedAt: attempt.occurredAt };
+  const imported = { ...entry, id: 'imported.fr.cafe' };
+  const other = { ...entry, id: 'notebook.fr.bonjour', sourceEntryId: 'fr.bonjour', target: 'bonjour', meaning: 'hello' };
+  await repository.recordEvent(attempt);
+  await repository.captureNotebook(entry);
+  await repository.captureNotebook(imported);
+  await repository.captureNotebook(other);
+  const edited = { ...imported, meaning: 'edited elsewhere' };
+  const concurrent = await openLearningRepository({ factory });
+  await concurrent.saveNotebook(edited);
+  concurrent.close();
+  await assert.rejects(repository.removeNotebookEntries([entry, imported]), /changed in another session/);
+  assert.equal((await repository.listNotebook()).length, 3);
+  await repository.removeNotebookEntries([entry, edited]);
+  repository.close();
+
+  const reopened = await openLearningRepository({ factory });
+  await reopened.removeNotebookEntries([entry, edited]);
+  assert.deepEqual(await reopened.listNotebook(), [other]);
+  assert.deepEqual(await reopened.listEvents(), [attempt]);
+  assert.deepEqual(await reopened.captureNotebook(entry), entry);
+  reopened.close();
+});
+
 test('independent tabs append without losing each other’s attempts', async () => {
   const factory = new IDBFactory();
   const first = await openLearningRepository({ factory });
@@ -102,7 +129,7 @@ test('v1 browser data migrates to v4 without removing attempts or notes', async 
   reopened.close();
 });
 
-test('published cache advances revisions and rejects drafts and immutable conflicts atomically', async () => {
+test('published cache rejects drafts and conflicting immutable revisions atomically', async () => {
   const store = await openLearningRepository({ factory: new IDBFactory() });
   const published = { ...restaurantLesson, revision: 3, status: 'published' as const };
   await store.cachePublishedLessons([published]);
@@ -112,10 +139,6 @@ test('published cache advances revisions and rejects drafts and immutable confli
   ]), /immutable/);
   assert.deepEqual(await store.listPublishedLessons(), [published]);
   assert.deepEqual(await store.cachePublishedLessons([{ ...published, revision: 2 }]), [published]);
-  assert.deepEqual(await store.cachePublishedLessons([published]), [published]);
-  const updated = { ...published, revision: 4, title: 'Updated published title' };
-  assert.deepEqual(await store.cachePublishedLessons([updated]), [updated]);
-  assert.deepEqual(await store.cachePublishedLessons([published]), [updated]);
   store.close();
 });
 

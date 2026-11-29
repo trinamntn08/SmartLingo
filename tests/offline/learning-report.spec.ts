@@ -1,13 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { frenchCourses, japaneseCourse, japaneseLessons, lessons } from '@smartlingo/content';
-import { openKeyPhrases, openLanguageChooser, openLessonFromTopics, openProfileSection, openTopic } from '../e2e/learner-journeys';
+import { openKeyPhrases, openLessonFromTopics, openProfileSection, openTopic, studyKeyPhrasesAndOpenMatch } from '../e2e/learner-journeys';
 
 test.use({ storageState: { cookies: [], origins: [] }, timezoneId: 'Europe/Paris' });
 test.beforeEach(async ({ request }) => { await request.post('/__test__/mode'); });
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
 async function choose(page: Page, language: string) {
-  if (await button(page, 'Profile').isVisible()) await openLanguageChooser(page);
+  if (await button(page, 'Change language').isVisible()) await button(page, 'Change language').click();
   await button(page, `Learn ${language}`).click();
   await expect(button(page, 'Report')).toBeVisible();
 }
@@ -38,8 +38,8 @@ test('downloaded report cold-starts, switches saved language histories and retri
     await button(page, `Open ${lesson.subtitle}`).click();
     await openKeyPhrases(page);
     await button(page, `Save ${lesson.vocabulary[0].target}`).click();
-    await expect(button(page, `Save ${lesson.vocabulary[0].target}`)).toBeDisabled();
-    await page.getByRole('button', { name: /Try meaning practice|Try picture practice/ }).click();
+    await expect(button(page, `Unsave ${lesson.vocabulary[0].target}`)).toHaveAttribute('aria-pressed', 'true');
+    await studyKeyPhrasesAndOpenMatch(page);
     await expect(page.getByTestId('lesson-step-picture')).toHaveAttribute('aria-current', 'step');
     await report(page, language);
   }

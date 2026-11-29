@@ -1,13 +1,16 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, ScrollView, Text, useWindowDimensions, View } from 'react-native';
-import { courseLessonStageForBlock, groupLessonTopics, languageNames, notebookLanguage, type CourseDay, type OpenCourse, type TargetLanguage } from '@smartlingo/domain';
+import { courseDayProgress, courseLessonStageForBlock, courseLessonStageId, groupLessonTopics, languageNames, notebookLanguage,
+  type CourseDay, type OpenCourse, type TargetLanguage } from '@smartlingo/domain';
 import { getFrenchTopicPractice, languageCurricula } from '@smartlingo/content';
 import { FrenchTransferPractice, frenchTopicPracticeMinutes } from '../ui/FrenchTransferPractice';
 import { isAlphabetLessonId } from '../alphabet/progress';
+import { findKanaTopic, kanaTopics } from '../alphabet/kanaTopics';
 import { useCatalogue } from '../content/useCatalogue';
 import type { CourseLaunchProps } from '../course/CourseLaunchCard';
-import { courseNavigationEvent, courseRecommendation, latestCourseStudy } from '../course/courseRecommendation';
+import { courseRecommendation, courseResumeStage, latestCourseStudy } from '../course/courseRecommendation';
 import { CourseSelection } from '../course/CourseSelection';
+import { GuidedCourseCatalogue } from '../course/GuidedCourseCatalogue';
 import { OpenCoursePanel } from '../course/OpenCoursePanel';
 import { CourseWriteStatus } from '../course/CourseWriteStatus';
 import { useCourseLearning } from '../course/useCourseLearning';
@@ -18,6 +21,7 @@ import { useLearningReport } from '../dashboard/useLearningReport';
 import { useTargetLanguage } from '../language/useTargetLanguage';
 import { LanguageChooser } from '../language/LanguageChooser';
 import { LearningHub } from '../learn/LearningHub';
+import { isAndroidApp } from '../platform/runtime';
 import { ProfileScreen } from '../profile/ProfileScreen';
 import { Button } from '../ui/controls';
 import { LessonScreen } from '../ui/LessonScreen';
@@ -63,21 +67,24 @@ export function LearnerApp({ active, onOpenEditor }: LearnerAppProps) {
   const compact = width < designTokens.layout.compactBreakpoint;
   const compactReader = compact && (route.kind === 'course' || !!lesson);
   const mobileNav = width < designTokens.layout.fullNavBreakpoint;
-  const pickerOpen = route.kind === 'courses' && !route.courseId;
-  const previouslyPicking = useRef(false);
+  const wasInCatalogue = useRef(false);
   useLayoutEffect(() => {
-    if (previouslyPicking.current && !pickerOpen && route.kind !== 'courses' && typeof document !== 'undefined') {
-      const trigger = route.kind === 'today' ? 'today-courses-trigger' : 'learn-courses-trigger';
+    const trigger = route.kind === 'today' ? 'today-courses-trigger'
+      : route.kind === 'topics' ? 'learn-courses-trigger'
+      : route.kind === 'course' ? 'outline-courses-trigger' : undefined;
+    if (wasInCatalogue.current && trigger && typeof document !== 'undefined') {
       document.getElementById(trigger)?.focus({ preventScroll: true });
     }
-    previouslyPicking.current = pickerOpen;
-  }, [pickerOpen, route.kind]);
+    wasInCatalogue.current = route.kind === 'courses';
+  }, [route.kind]);
   useLayoutEffect(() => {
     if (active && !catalogue.loading && !model.loading) scroll.current?.scrollTo({ y: Number(read('learner.scroll') ?? 0), animated: false });
   }, [visit, active, catalogue.loading, model.loading]);
   const showLibrary = route.kind === 'topics' && !choosing;
+  const wideToday = route.kind === 'today' && !choosing && width >= designTokens.layout.sidebarBreakpoint;
   const lessons = useMemo(() => catalogue.lessons.filter(lesson => lesson.language === language), [catalogue.lessons, language]);
   const topics = useMemo(() => groupLessonTopics(lessons), [lessons]);
+  const kanaTopicSelected = language === 'ja-JP' && !!findKanaTopic(selectedTopic);
   const wideLibrary = showLibrary && width >= designTokens.layout.sidebarBreakpoint;
   const courses = languageCurricula[language ?? 'fr-FR'].courses;
   const reportState = useLearningReport({ language: language ?? 'fr-FR', lessons, courses });
@@ -100,27 +107,40 @@ export function LearnerApp({ active, onOpenEditor }: LearnerAppProps) {
     return { ...recommendation, loading: courseLearning.loading, href: routeHref(startRoute),
       disabled: switchingBlocked, onOpen: () => navigation.navigate(startRoute) };
   });
-  const courseLaunch = courseLaunches.find(item => item.course.id === latestStudy?.courseId) ?? courseLaunches[0]!;
+  const recentCourse = isAndroidApp() ? courseLaunches.find(item => item.course.id === latestStudy?.courseId) : undefined;
+  const courseLaunch = recentCourse ?? courseLaunches[0]!;
+  const otherCourses = courseLaunches.filter(item => item !== courseLaunch);
   const selectedCourse = route.kind === 'courses' && route.courseId
     ? courseLaunches.find(item => item.course.id === route.courseId) : undefined;
   const activeCourse = route.kind === 'course' ? recommendations.find(item => item.course.id === route.courseId) : undefined;
   const missingDestination = route.kind === 'unavailable' || (route.kind === 'lesson' && !lesson)
     || (route.kind === 'course' && !activeCourse)
     || (route.kind === 'courses' && !!route.courseId && !selectedCourse)
-    || (route.kind === 'topics' && !!selectedTopic && !topics.some(topic => topic.name === selectedTopic));
+    || (route.kind === 'topics' && !!selectedTopic && !kanaTopicSelected && !topics.some(topic => topic.name === selectedTopic));
   const courseVisible = route.kind === 'course' && !missingDestination && !model.loading && !catalogue.loading;
 
-  function startChosenCourse(course: OpenCourse, day: CourseDay) {
+  function openGuidedLesson(course: OpenCourse, day: CourseDay) {
     if (switchingBlocked || courseLearning.loading) return;
-    const destination = { kind: 'course', language: course.language, courseId: course.id, dayId: day.id } as const;
-    if (courseUnavailable) { navigation.navigate(destination); return; }
-    const event = courseNavigationEvent(course, day, courseLearning.events);
-    courseLearning.save([event], () => navigation.navigate({ ...destination, sectionId: event.blockId }, { afterSave: true }));
+    const stage = courseResumeStage(day, courseDayProgress(course, day, courseLearning.events));
+    const destination = { kind: 'course', language: course.language, courseId: course.id, dayId: day.id,
+      sectionId: courseLessonStageId(stage) } as const;
+    if (courseUnavailable) {
+      navigation.navigate(destination);
+      return;
+    }
+    courseLearning.save([{ ...courseLearning.eventFields(course, day, stage), kind: 'navigation' }],
+      () => navigation.navigate(destination, { afterSave: true }));
+  }
+
+  function closeCourseCatalogue(targetLanguage: TargetLanguage) {
+    navigation.backTo(tabRoute('Learn', targetLanguage), previous => 'language' in previous && previous.language === targetLanguage
+      && ['today', 'topics', 'course', 'letters', 'listening', 'speaking'].includes(previous.kind), true, true);
   }
 
   function unavailable() {
     return <View style={s.card}>
       <Text accessibilityRole="header" style={s.heading}>This learning link is unavailable</Text>
+      <Text style={s.body}>The lesson or section may have changed, or it may need to be loaded on this device.</Text>
       <View style={s.row}><Button onPress={() => language ? selectTopic(null) : chooseHome()}>{language ? 'Browse all lessons' : 'Choose a language'}</Button></View>
     </View>;
   }
@@ -145,30 +165,28 @@ export function LearnerApp({ active, onOpenEditor }: LearnerAppProps) {
     }
     if (route.kind === 'course' && activeCourse) return <OpenCoursePanel key={activeCourse.course.id} route={route} course={activeCourse.course}
       recommendedDay={activeCourse.day} learning={courseLearning} model={model} lessons={lessons} />;
-    if (route.kind === 'courses') {
-      const selected = selectedCourse && { ...selectedCourse, onOpen: () => startChosenCourse(selectedCourse.course, selectedCourse.day) };
-      return <CourseSelection courses={courseLaunches} current={courseLaunch.course.id} selected={selected} events={courseLearning.events}
-        onChoose={courseId => navigation.navigate({ kind: 'courses', language: targetLanguage, courseId }, { replace: !!courseId })}
-        onClose={() => navigation.backTo(tabRoute('Learn', targetLanguage), previous => 'language' in previous && previous.language === targetLanguage
-          && ['today', 'courses', 'topics', 'letters', 'listening', 'speaking'].includes(previous.kind), false, true)}
-        onOpenDay={startChosenCourse} />;
-    }
+    if (route.kind === 'courses' && selectedCourse) return <CourseSelection selected={selectedCourse} events={courseLearning.events}
+      onBrowse={() => navigation.navigate({ kind: 'courses', language: targetLanguage }, { replace: true })}
+      onOpenDay={openGuidedLesson} />;
+    if (route.kind === 'courses') return <GuidedCourseCatalogue language={targetLanguage} courses={courses}
+      events={courseLearning.events} loading={courseLearning.loading} progressAvailable={!courseUnavailable}
+      disabled={switchingBlocked} onOpenDay={openGuidedLesson} onClose={() => closeCourseCatalogue(targetLanguage)} />;
     if (route.kind === 'slang') return <SlangCatalogue model={model} />;
-    if (tab === 'Today') return <TodayDashboard language={targetLanguage} courseLaunch={courseLaunch} courseStudiedAt={latestStudy?.occurredAt}
-      alphabetEvents={model.events} topics={topics} onTopic={selectTopic} onExplore={() => openLearnMode('Lessons')}
-      onCourses={() => navigation.navigate({ kind: 'courses', language: targetLanguage })}
+    if (tab === 'Today') return <TodayDashboard language={targetLanguage} courseLaunch={courseLaunch} otherCourses={otherCourses}
+      courseStudiedAt={latestStudy?.occurredAt} alphabetEvents={model.events}
+      showCourses={route.kind === 'today' && route.section === 'courses'} onExplore={() => openLearnMode('Lessons')}
       onListen={() => openLearnMode('Listening & videos')} onSpeak={() => openLearnMode('Speaking')}
-      onAlphabet={() => openLearnMode('Japanese letters')}
     />;
     if (tab === 'Report') return <LearningReportScreen
       language={targetLanguage} state={reportState} onTopic={selectTopic}
       onExplore={() => openLearnMode('Lessons')} onReview={() => navigate('Review')}
     />;
     if (tab === 'Learn') return <LearningHub
-      language={targetLanguage} lessons={lessons} model={model} mode={learnMode} courseLaunch={courseLaunch}
+      language={targetLanguage} lessons={lessons} model={model} mode={learnMode} kanaLesson={route.kind === 'letters'}
+      courseLaunch={courseLaunch}
       onMode={selectLearnMode} selectedTopic={selectedTopic} onSelectTopic={selectTopic}
       onOpen={openLesson} disabled={switchingBlocked} active={active} catalogueSearch={catalogueSearch}
-      topics={topics} topicNavigation={showLibrary && !wideLibrary && !compact && renderTopicNavigation(true)}
+      topics={topics} topicNavigation={showLibrary && !wideLibrary && renderTopicNavigation(true)}
     />;
     if (tab === 'Review') return <Notebook
       key={targetLanguage} language={targetLanguage} onWriteBlocked={setChildWriteBlocked}
@@ -179,7 +197,8 @@ export function LearnerApp({ active, onOpenEditor }: LearnerAppProps) {
   }
 
   function renderTopicNavigation(compact: boolean) {
-    return <TopicSidebar topics={topics} selected={selectedTopic} onSelect={selectTopic} disabled={switchingBlocked} compact={compact} />;
+    return <TopicSidebar topics={language === 'ja-JP' ? [...kanaTopics, ...topics] : topics}
+      selected={selectedTopic} onSelect={selectTopic} disabled={switchingBlocked} compact={compact} />;
   }
 
   return <View style={s.app}>
@@ -202,8 +221,8 @@ export function LearnerApp({ active, onOpenEditor }: LearnerAppProps) {
         onScroll={event => { if (active) write('learner.scroll', event.nativeEvent.contentOffset.y); }} scrollEventThrottle={16}
         contentContainerStyle={{ flexGrow: 1 }}>
         <View role="main" nativeID={learnerContentId} tabIndex={-1}
-          style={[s.main, showLibrary && { maxWidth: designTokens.layout.libraryMaxWidth, paddingTop: 17 },
-            route.kind === 'letters' && { maxWidth: 900 },
+          style={[s.main, showLibrary && { maxWidth: designTokens.layout.libraryMaxWidth, paddingTop: 20 },
+            wideToday && { maxWidth: designTokens.layout.shellMaxWidth }, route.kind === 'letters' && { maxWidth: 900 },
             compact && { padding: 16, paddingTop: compactReader ? 8 : 16, paddingBottom: 24, gap: 12 }]}>
           {!courseVisible && <CourseWriteStatus learning={courseLearning} />}
           {route.kind === 'unavailable' ? unavailable() : !language || choosing ? <LanguageChooser onChoose={chooseLanguage} /> : model.loading || catalogue.loading ? <View style={s.card}>
@@ -213,26 +232,28 @@ export function LearnerApp({ active, onOpenEditor }: LearnerAppProps) {
             {!!model.loadError && <View style={s.error}>
               <Text accessibilityRole="alert" style={s.heading}>Your learning data couldn’t be opened.</Text>
               <Text style={s.body}>{model.loadError}</Text>
-              <Text style={s.body}>You can still study. Saving needs browser storage.</Text>
+              <Text style={s.body}>You can browse the bundled lessons. Saving and lesson progress need browser storage.</Text>
               <Button onPress={() => void model.load()}>Retry opening storage</Button>
             </View>}
             {!!model.saveError && <View style={s.error}>
               <Text accessibilityRole="alert" style={s.heading}>This change hasn’t been confirmed as saved.</Text>
               <Text style={s.body}>{model.saveError}</Text>
+              <Text style={s.muted}>Retry keeps the same event, so your practice won’t be counted twice.</Text>
               <View style={s.row}>
                 <Button primary disabled={model.busy} onPress={model.retry}>Retry save</Button>
                 <Button disabled={model.busy} onPress={model.cancelWrite}>Dismiss and continue</Button>
               </View>
             </View>}
-            {model.busy && !compact && <Text accessibilityLiveRegion="polite" style={s.muted}>Saving in this browser…</Text>}
+            {model.busy && !compact && <Text accessibilityLiveRegion="polite" style={s.muted}>Saving…</Text>}
             {!!selection.message && <Text accessibilityLiveRegion="polite" style={s.muted}>{selection.message}</Text>}
+            {switchingBlocked && <Text style={s.muted}>Finish saving or resolve the save message before leaving this screen or changing language.</Text>}
             {renderDestination(language)}
           </>}
         </View>
       </ScrollView>
     </View>
-    {language && !choosing && mobileNav && <View nativeID="learner-bottom-bar" style={{ flexShrink: 0, backgroundColor: colors.card, borderTopWidth: 1, borderColor: colors.line,
-      paddingHorizontal: 5, paddingVertical: 3 }}>
+    {language && !choosing && mobileNav && <View nativeID="learner-bottom-bar" style={{ flexShrink: 0, backgroundColor: colors.card,
+      borderTopWidth: 1, borderColor: colors.line, paddingHorizontal: 5, paddingVertical: 3 }}>
       <LearnerNavigation language={language} selected={tab} disabled={switchingBlocked} onSelect={navigate} hrefFor={item => routeHref(tabRoute(item, language))} mobile />
     </View>}
   </View>;

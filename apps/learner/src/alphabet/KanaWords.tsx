@@ -18,14 +18,16 @@ export function KanaExamples({ lesson }: { lesson: JapaneseAlphabetLesson }) {
   </View>;
 }
 
-export function KanaWordPractice({ lesson, model, completedIds }: { lesson: JapaneseAlphabetLesson; model: LearningModel; completedIds: readonly string[] }) {
+export function KanaWordPractice({ lesson, model, completedIds, headingId }: {
+  lesson: JapaneseAlphabetLesson; model: LearningModel; completedIds: readonly string[]; headingId: string;
+}) {
   function record(task: JapanesePracticeTask, result: 'correct' | 'incorrect' | 'self-reviewed', assisted: boolean) {
     if (model.blocked) return;
     model.record({ id: crypto.randomUUID(), lessonId: lesson.id, revision: lesson.revision, itemId: task.id,
       activity: 'sentence', result: result === 'self-reviewed' ? 'correct' : result, hints: assisted ? 1 : 0, occurredAt: new Date().toISOString() });
   }
   return <View style={{ gap: 16 }}>
-    <Text accessibilityRole="header" style={s.heading}>Word recall</Text>
+    <Text nativeID={headingId} accessibilityRole="header" aria-level={2} style={s.heading}>Word recall</Text>
     <JapanesePractice tasks={lesson.practice ?? []} completedIds={completedIds} onResult={record} disabled={model.blocked} />
     <Text accessibilityLiveRegion="polite" style={s.muted}>{completedIds.length} of {lesson.practice?.length ?? 0} tasks saved.</Text>
   </View>;

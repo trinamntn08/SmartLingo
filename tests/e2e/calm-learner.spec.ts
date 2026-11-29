@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openCoursePilot, japaneseLessons } from '@smartlingo/content';
+import { openCoursePilot, japaneseCourse, japaneseLessons } from '@smartlingo/content';
 import { openTopic } from './learner-journeys';
 
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -24,23 +24,15 @@ for (const language of ['French', 'Japanese'] as const) {
     await expect(page.getByRole('button', { name: /^Topic / })).toHaveCount(0);
     await expectContained(page);
     await next.getByRole('button').click();
-    if (language === 'French') {
-      const opening = openCoursePilot.days[0];
-      await expect(page.getByRole('heading', { name: `Lesson 1: ${opening.title}`, exact: true })).toBeVisible();
-      await expect(page.getByText('Step 1 of 5', { exact: true })).toBeVisible();
-      await expect(page.getByTestId('dialogue-french-transcript').locator('[lang="fr-FR"]').first()).toBeInViewport();
-      await expect(page.getByTestId('dialogue-english-transcript')).toBeVisible();
-      await button(page, 'Continue to key phrases').click();
-      await expect(page.getByText('Step 2 of 5', { exact: true })).toBeVisible();
-      await expect(page.getByRole('heading', { name: 'Key phrases', exact: true })).toBeVisible();
-    } else {
-      await expect(page.getByRole('heading', { name: 'Vowels', exact: true })).toBeVisible();
-      await expect(page.getByText(/Hiragana.*Row 1 of \d+/)).toBeVisible();
-      await expect(page.getByTestId(/^kana-row-/)).toHaveCount(0);
-      await button(page, 'Practice').click();
-      await expect(page.getByTestId('kana-recognition')).toBeVisible();
-      await expect(button(page, 'Mark row studied')).toBeDisabled();
-    }
+    const opening = (language === 'French' ? openCoursePilot : japaneseCourse).days[0];
+    await expect(page.getByRole('heading', { name: `Lesson 1: ${opening.title}`, exact: true })).toBeVisible();
+    await expect(page.getByText('Step 1 of 6', { exact: true })).toBeVisible();
+    if (language === 'French') await expect(page.getByTestId('dialogue-french-transcript').locator('[lang="fr-FR"]').first()).toBeInViewport();
+    else await expect(page.getByTestId('dialogue-japanese-transcript')).toBeVisible();
+    await expect(page.getByTestId('dialogue-english-transcript')).toBeVisible();
+    await button(page, 'Next').click();
+    await expect(page.getByText('Step 2 of 6', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Key phrases', exact: true })).toBeVisible();
     await expectContained(page);
     for (const destination of ['Today', 'Review', 'Profile']) {
       await button(page, destination).click();
@@ -49,7 +41,6 @@ for (const language of ['French', 'Japanese'] as const) {
       await expectContained(page);
     }
     await button(page, 'Learn').click();
-    if (language === 'Japanese') await page.getByRole('button', { name: /^(Lessons|Topics)$/ }).click();
     await expect(page.getByRole('button', { name: /^Topic / }).first()).toBeVisible();
     await expectContained(page);
     await openTopic(page, language === 'French' ? 'Restaurant' : japaneseLessons[0]!.topic);

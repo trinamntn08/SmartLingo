@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { lessons, restaurantLesson } from '@smartlingo/content';
-import { guidedLessonButton, buildAcceptedSentence, openKeyPhrases, openProfileSection, openTopic, showTopicFilters } from './learner-journeys';
+import { getLearnerGrammar, lessons, restaurantLesson } from '@smartlingo/content';
+import { expectGrammarNote, guidedLessonButton, buildAcceptedSentence, openGrammar, openProfileSection, openTopic, studyKeyPhrasesAndOpenMatch } from './learner-journeys';
 
 const opening = lessons.find(lesson => lesson.id === 'fr.greetings.hello-goodbye')!;
 const greetingTopic = 'Everyday greetings and politeness';
@@ -18,20 +18,22 @@ test('Learn opens greetings with readable arrival and departure support, saved w
   await start.focus();
   await page.keyboard.press('Enter');
   await expect(page.getByText(opening.dialogue[0].meaning, { exact: true }).first()).toBeVisible();
-  await expect(page.getByTestId('grammar-explanation')).toHaveText(opening.grammar.explanation, { useInnerText: true });
-  await openKeyPhrases(page);
+  await expect(page.getByTestId('grammar-note')).toHaveCount(0);
+  await openGrammar(page);
+  await expectGrammarNote(page.getByTestId('grammar-note'), getLearnerGrammar(opening));
+  await page.getByRole('navigation', { name: 'Lesson steps' }).getByRole('link', { name: 'Key phrases', exact: true }).click();
   for (const target of ['bonjour', 'bonsoir', 'bonne journée', 'bonne soirée']) {
     const entry = opening.vocabulary.find(word => word.target === target)!;
     const card = page.getByTestId(`vocabulary-${entry.id}`);
     await expect(card.getByRole('heading', { name: target, exact: true })).toBeVisible();
     await expect(card.getByText(entry.meaning, { exact: true })).toBeVisible();
-    await expect(page.getByTestId(`example-${entry.id}`).getByText(entry.exampleMeaning, { exact: true })).toBeVisible();
-    if (entry.note) await expect(page.getByTestId(`example-${entry.id}`).getByText(entry.note, { exact: true })).toBeVisible();
+    await expect(card.getByText(entry.exampleMeaning, { exact: true })).toBeVisible();
+    if (entry.note) await expect(card.getByText(entry.note, { exact: true })).toBeVisible();
   }
   await expect(page.getByRole('button', { name: /Show meaning|Show example translation|Show word note/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'Save bonsoir', exact: true }).click();
   await expect(page.getByText('Saved bonsoir to your notebook.', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: /Try meaning practice/ }).click();
+  await studyKeyPhrasesAndOpenMatch(page);
   await page.reload();
   const target = opening.vocabulary.find(entry => entry.id === opening.pictureActivity.entryId)!;
   await expect(page.getByText(target.meaning, { exact: true })).toBeVisible();
@@ -63,7 +65,6 @@ for (const width of [1280, 320]) {
     await first.focus();
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('topic-lesson-cards')).toBeVisible();
-    await showTopicFilters(page);
     await page.getByRole('button', { name: 'Foundations level', exact: true }).click();
     await expect(page.getByRole('button', { name: /^Open / })).toHaveCount(3);
     await expect(page.getByRole('button', { name: /^Open / })).toHaveText(['Start lesson', 'Start lesson', 'Start lesson']);

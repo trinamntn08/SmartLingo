@@ -9,14 +9,19 @@ const { isLearnerDocumentPath } = createRequire(import.meta.url)('../public/lear
 
 test('web routes retain the explicit destination through a copy or refresh', () => {
   const routes: AppRoute[] = [
+    { kind: 'today', language: 'fr-FR', section: 'courses' },
+    { kind: 'today', language: 'ja-JP' },
     { kind: 'lesson', language: 'fr-FR', lessonId: 'fr.essentials.repair', stage: 'dialogue' },
     { kind: 'lesson', language: 'ja-JP', lessonId: 'ja.greetings.hello', stage: 'listening' },
+    { kind: 'lesson', language: 'ja-JP', lessonId: 'ja.greetings.hello', stage: 'grammar' },
     { kind: 'lesson', language: 'fr-FR', lessonId: 'fr.greetings.hello-goodbye', stage: 'sentence',
       studyDay: { courseId: 'fr.open-course-pilot', dayId: 'fr.open-course-pilot.day-1', sectionId: 'fr.open-course-pilot.day-1.reflect' } },
     { kind: 'course', language: 'ja-JP', courseId: 'ja.everyday-course', dayId: 'ja.everyday-course.day-1', sectionId: 'study' },
     { kind: 'courses', language: 'fr-FR' },
+    { kind: 'courses', language: 'ja-JP' },
     { kind: 'courses', language: 'fr-FR', courseId: 'fr.course-b1' },
     { kind: 'topics', language: 'fr-FR', topic: 'Food / À table' },
+    { kind: 'topics', language: 'ja-JP', topic: 'Hiragana' },
     { kind: 'listening', language: 'ja-JP', topic: 'Food & drink', lessonId: 'ja.first', questionId: 'ja.first:ja.one' },
     { kind: 'listening', language: 'fr-FR', library: true },
     { kind: 'speaking', language: 'fr-FR', lessonId: 'fr.first', revision: 3, line: 2 },
@@ -37,12 +42,17 @@ test('web routes retain the explicit destination through a copy or refresh', () 
   assert.equal(routeHref({ kind: 'listening', language: 'ja-JP', chooser: true }), '/learn/ja/listening');
   assert.equal(routeHref({ kind: 'slang', language: 'fr-FR' }), '/slang/fr');
   assert.deepEqual(parseRoute('/', '', '#editor'), { kind: 'editor' });
+  assert.equal(parseRoute('/learn/fr/courses').kind, 'courses');
+  assert.equal(routeHref(parseRoute('/learn/fr/courses')), '/learn/fr?view=courses');
 });
 
 test('Android reopens dotted course IDs and preserves query filters in the bundled root document', () => {
   const course: AppRoute = { kind: 'course', language: 'fr-FR', courseId: 'fr.open-course-pilot', dayId: 'fr.open-course-pilot.day-2', sectionId: 'fr.open-course-pilot.day-2.vocabulary' };
   const listening: AppRoute = { kind: 'listening', language: 'ja-JP', topic: 'Food & drink', lessonId: 'ja.first', questionId: 'ja.first:ja.one' };
   for (const route of [course, { ...course, outline: true as const }, listening,
+    { kind: 'courses', language: 'ja-JP' } as const,
+    { kind: 'today', language: 'ja-JP', section: 'courses' } as const,
+    { kind: 'lesson', language: 'ja-JP', lessonId: 'ja.greetings.hello', stage: 'grammar' } as const,
     { kind: 'courses', language: 'fr-FR', courseId: 'fr.course-b1' } as const]) {
     const url = new URL('/#' + routeHref(route), 'https://localhost');
     assert.equal(url.pathname, '/');

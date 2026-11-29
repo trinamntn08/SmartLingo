@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { japaneseCourse, lessons, openCoursePilot, restaurantLesson } from '@smartlingo/content';
 import type { CourseEvent, LearningEvent } from '@smartlingo/domain';
-import { buildAcceptedSentence } from './learner-journeys';
+import { buildAcceptedSentence, studyKeyPhrasesAndOpenMatch } from './learner-journeys';
 
 async function storedEvents<T>(page: Page, store: 'events' | 'courseEvents'): Promise<T[]> {
   return page.evaluate(async name => {
@@ -50,17 +50,20 @@ test('lesson Back restores its stage and Forward restores the previous hint in t
   await expect(page).toHaveURL(`${location}/dialogue`);
   await expect(storedEvents<LearningEvent>(page, 'events')).resolves.toEqual([]);
 
-  await page.getByRole('button', { name: 'Continue to key phrases', exact: true }).click();
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
   await expect(page).toHaveURL(`${location}/vocabulary`);
-  await page.getByRole('button', { name: /Try picture practice/ }).click();
+  await studyKeyPhrasesAndOpenMatch(page);
   await expect(page).toHaveURL(`${location}/picture`);
   await page.getByRole('button', { name: 'Show a hint', exact: true }).click();
 
+  await page.goBack();
+  await expect(page).toHaveURL(`${location}/grammar`);
   await page.goBack();
   await expect(page).toHaveURL(`${location}/vocabulary`);
   await expect(page.getByRole('heading', { name: 'Key phrases', exact: true })).toBeVisible();
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Read a conversation', exact: true })).toBeVisible();
+  await page.goForward();
   await page.goForward();
   await page.goForward();
   await expect(page.getByRole('button', { name: 'Hide hint', exact: true })).toBeVisible();
@@ -88,7 +91,9 @@ test('French lesson listening assembles phrase cards, checks their order and kee
   const lessonPath = `/lesson/fr/${lesson.id}`;
   const sentence = 'Au revoir et bonne journée !';
   await page.goto(`${lessonPath}/vocabulary`);
-  await page.getByRole('button', { name: 'Continue to listening', exact: true }).click();
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(page).toHaveURL(`${lessonPath}/grammar`);
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
   await expect(page).toHaveURL(`${lessonPath}/listening`);
   const player = page.getByTestId('listening-question-player');
   const button = (name: string) => player.getByRole('button', { name, exact: true });
@@ -126,14 +131,14 @@ test('French lesson listening assembles phrase cards, checks their order and kee
   await expect(feedback).toContainText('Goodbye and have a good day!');
   await expect(feedback).toContainText('You used transcript support');
   await expect(transcript).toContainText(sentence);
-  await button('Continue to matching').click();
+  await button('Next').click();
   await expect(page).toHaveURL(`${lessonPath}/picture`);
   await page.goBack();
   await expect(feedback).toBeVisible();
   await page.reload();
   await expect(page).toHaveURL(`${lessonPath}/listening`);
   await expect(feedback).toHaveCount(0);
-  await button('Skip listening').click();
+  await button('Next').click();
   await expect(page).toHaveURL(`${lessonPath}/picture`);
   const saved = await storedEvents<LearningEvent>(page, 'events');
   expect(saved).toHaveLength(1);
@@ -143,8 +148,8 @@ test('French lesson listening assembles phrase cards, checks their order and kee
 test('the final answer completes the lesson in place and retries both records together', async ({ page }) => {
   const location = '/lesson/fr/' + restaurantLesson.id;
   await page.goto(location + '/vocabulary');
-  await expect(page.locator('[data-testid^="lesson-step-"]')).toHaveCount(5);
-  await page.getByRole('button', { name: /Try picture practice/ }).click();
+  await expect(page.locator('[data-testid^="lesson-step-"]')).toHaveCount(6);
+  await studyKeyPhrasesAndOpenMatch(page);
   const match = restaurantLesson.vocabulary.find(entry => entry.id === restaurantLesson.pictureActivity.entryId)!;
   await page.getByRole('button', { name: match.target, exact: true }).click();
   await page.getByRole('button', { name: 'Next', exact: true }).click();
@@ -202,7 +207,7 @@ test('the final answer completes the lesson in place and retries both records to
   expect((await storedEvents<LearningEvent>(page, 'events')).map(event => event.activity).sort()).toEqual(['completion', 'picture', 'sentence', 'vocabulary']);
 });
 
-test('French course history uses the five-step strip beside a lessons-only outline', async ({ page }) => {
+test('French course history keeps the six-step strip separate from the course outline', async ({ page }) => {
   const day = openCoursePilot.days[0];
   const location = `/course/fr/${openCoursePilot.id}/${day.id}`;
   await page.goto(`/course/fr/${openCoursePilot.id}`);
@@ -224,19 +229,19 @@ test('French course history uses the five-step strip beside a lessons-only outli
     await expect(outline).toHaveAttribute('id', (await outlineButton.getAttribute('aria-controls'))!);
   }
   await expect(outline.getByRole('button', { name: /^Section / })).toHaveCount(0);
-  await expect(outline.getByRole('button', { name: /^Choose lesson 1:/ })).toHaveAttribute('aria-selected', 'true');
-  await expect(outline.getByRole('button', { name: /^Choose lesson / })).toHaveCount(openCoursePilot.days.length);
+  await expect(outline.getByRole('link', { name: /^Choose lesson 1:/ })).toHaveAttribute('aria-current', 'true');
+  await expect(outline.getByRole('link', { name: /^Choose lesson / })).toHaveCount(openCoursePilot.units![0]!.dayIds.length);
   const steps = panel.getByRole('navigation', { name: 'Lesson steps' });
   const dialogue = steps.getByRole('link', { name: 'Read dialogue', exact: true });
-  await expect(steps.getByRole('link')).toHaveCount(5);
+  await expect(steps.getByRole('link')).toHaveCount(6);
   await expect(dialogue).toHaveAttribute('aria-current', 'step');
   expect(await storedEvents<CourseEvent>(page, 'courseEvents')).toEqual([]);
   if (!wide) {
-    await page.goBack();
+    await outlineButton.press('Enter');
     await expect(outline).toHaveCount(0);
   }
 
-  await panel.getByRole('button', { name: 'Continue to key phrases', exact: true }).click();
+  await panel.getByRole('button', { name: 'Next', exact: true }).click();
   await expect(page).toHaveURL(`${location}/lesson-vocabulary`);
   if (wide) await expect(outline.getByRole('heading', { name: 'Course outline' })).toBeInViewport();
   const initialEvents = await storedEvents<CourseEvent>(page, 'courseEvents');
@@ -251,6 +256,10 @@ test('French course history uses the five-step strip beside a lessons-only outli
   await expect(panel.getByRole('heading', { name: 'Key phrases', exact: true })).toBeVisible();
   expect(await storedEvents<CourseEvent>(page, 'courseEvents')).toEqual(initialEvents);
 
+  await dialogue.focus();
+  await expect(dialogue).toHaveCSS('outline-width', '0px');
+  await expect(dialogue).toHaveCSS('outline-style', 'solid');
+  await expect(dialogue.getByText(/^(Read|Read dialogue)$/u)).toHaveCSS('text-decoration-line', 'underline');
   await dialogue.press('Enter');
   await expect(page).toHaveURL(`${location}/lesson-dialogue`);
   await expect(panel.getByRole('heading', { name: 'Read a conversation', exact: true })).toBeFocused();

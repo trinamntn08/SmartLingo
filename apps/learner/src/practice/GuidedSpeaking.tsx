@@ -97,7 +97,7 @@ function DialogueRound({ lesson, role, index, stateKey, onNext, onRepeat }: {
   return <View style={{ gap: compact ? 14 : 22, minWidth: 0 }}>
     <View style={t.panelHeader}><Text accessibilityLiveRegion="polite" style={s.eyebrow}>Line {index + 1} of {lesson.dialogue.length}</Text><Text style={t.label}>{ownLine ? 'Your turn' : 'Your partner'} · {line.role}</Text></View>
     <View style={s.progressTrack}><View style={[s.progressFill, { width: `${(index + 1) / lesson.dialogue.length * 100}%` }]} /></View>
-    <View testID="speaking-line" style={[t.stage, { backgroundColor: ownLine ? colors.goldTint : colors.skyTint, paddingVertical: compact ? 18 : 30 }, compact && { paddingHorizontal: 18, gap: 14 }]}>
+    <View testID="speaking-line" style={[t.stage, { backgroundColor: ownLine ? colors.goldTint : colors.soft, paddingVertical: compact ? 18 : 30 }, compact && { paddingHorizontal: 18, gap: 14 }]}>
       {!compact && <View style={s.row}><Icon name={ownLine ? 'mic' : 'headphones'} size={24} /><Text style={s.eyebrow}>{ownLine ? 'Your reply' : 'Listen to your partner'}</Text></View>}
       <Text style={t.label}>English meaning</Text><Text style={s.body}>{line.meaning}</Text>
       {(!ownLine || revealed) ? <>

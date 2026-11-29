@@ -109,6 +109,29 @@ class IndexedDbLearningRepository implements LearningRepository {
     await done;
   }
 
+  async removeNotebookEntries(inputs: readonly NotebookEntry[]): Promise<void> {
+    const entries = inputs.map(entry => notebookEntrySchema.parse(entry));
+    const transaction = this.database.transaction('notebook', 'readwrite');
+    const done = transactionDone(transaction);
+    const store = transaction.objectStore('notebook');
+    const removals = entries.map(entry => new Promise<void>((resolve, reject) => {
+      const request = store.get(entry.id);
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        try {
+          if (request.result !== undefined) {
+            if (JSON.stringify(notebookEntrySchema.parse(request.result)) !== JSON.stringify(entry)) {
+              throw new Error('A notebook entry changed in another session. Cancel the removal and reload to see the latest entry.');
+            }
+            store.delete(entry.id);
+          }
+          resolve();
+        } catch (error) { reject(error); transaction.abort(); }
+      };
+    }));
+    await Promise.all([...removals, done]);
+  }
+
   async listPublishedLessons(): Promise<Lesson[]> {
     const transaction = this.database.transaction('publishedLessons', 'readonly');
     const done = transactionDone(transaction);

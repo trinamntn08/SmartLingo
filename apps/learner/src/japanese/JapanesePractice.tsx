@@ -1,7 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import { Platform, Text, TextInput, View } from 'react-native';
 import { checkJapaneseAnswer, type JapanesePracticeResult, type JapanesePracticeTask } from '@smartlingo/domain';
-import { hasJapaneseCourseClip, japaneseCourseVoiceCredit } from '../audio/japanese/course-clips';
 import { useVisitState } from '../app/WebNavigation';
 import { Speak } from '../audio/Speak';
 import { Button } from '../ui/controls';
@@ -64,8 +63,7 @@ function PracticeTask({ task, disabled, saved, onResult }: Omit<Props, 'tasks' |
     <Text accessibilityRole="header" style={s.heading}>{task.prompt}</Text>
     {source && <>
       {listening && <View style={s.row}>
-        <Speak text={source.text} language="ja-JP" courseClip label="Play Japanese audio" onError={setPlayingError} onPlayed={() => setAttempt(previous => ({ ...previous, played: true }))} />
-        <Text style={s.muted}>{hasJapaneseCourseClip(source.text) ? japaneseCourseVoiceCredit(source.text) : 'Replay as often as you need.'}</Text>
+        <Speak text={source.text} language="ja-JP" label="Play Japanese audio" onError={setPlayingError} onPlayed={() => setAttempt(previous => ({ ...previous, played: true }))} />
       </View>}
       {listening && !played && !usedSupport && !playingError && <Text style={s.muted}>Play the audio or open the transcript before answering.</Text>}
       {!!playingError && <Text accessibilityRole="alert" style={s.body}>{playingError} Open the transcript to continue with reading support.</Text>}
@@ -95,10 +93,9 @@ function PracticeTask({ task, disabled, saved, onResult }: Omit<Props, 'tasks' |
         : 'Try your own reply first. Then compare it with the model and checklist.'}</Text>
       <View style={s.row}><Button quiet compact expanded={showModel} onPress={() => setAttempt(previous => ({ ...previous, showModel: !previous.showModel, usedSupport: true }))}>{showModel ? 'Hide model' : 'Show model and checklist'}</Button></View>
       {showModel && <View style={{ gap: 8 }}>
-        {task.response === 'speak' || task.skill === 'speaking'
-          ? <Speak text={task.model} language="ja-JP" courseClip wordStyle={s.body} label="Listen to model reply" />
-          : <Text style={s.body}><JapaneseText text={task.model} /></Text>}
+        <Text style={s.body}><JapaneseText text={task.model} /></Text>
         {task.modelMeaning && <Text style={s.muted}>{task.modelMeaning}</Text>}
+        {(task.response === 'speak' || task.skill === 'speaking') && <Speak text={task.model} language="ja-JP" label="Listen to model reply" />}
         {task.criteria.map(criterion => <Text key={criterion} style={s.body}>• {criterion}</Text>)}
         <Text style={s.muted}>You judge your reply against the checklist.</Text>
         <View style={s.row}><Button disabled={disabled || (task.response === 'write' && !writing.trim())} onPress={() => submit('self-reviewed')}>Mark self-review complete</Button></View>
@@ -131,7 +128,7 @@ function PracticeInput({ value, onChange, onSubmit, label, disabled, multiline =
   };
   return <View style={{ gap: 4, minWidth: 0 }}><label htmlFor={id}>{label}</label>
     {multiline ? <textarea {...inputProps} rows={3} /> : <input {...inputProps} type="text" onKeyDown={event => {
-      if (event.key !== 'Enter' || composing.current || event.nativeEvent.isComposing || event.keyCode === 229) return;
+      if (event.key !== 'Enter' || composing.current || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
       event.preventDefault();
       onSubmit?.();
     }} />}

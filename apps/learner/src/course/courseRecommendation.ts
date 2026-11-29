@@ -1,8 +1,12 @@
-import { compareStudyInstants, courseDayProgress, courseDayProgressRevision, courseLessonEventStage, courseLessonStageForBlock, courseLessonStageId, nextCourseDay, resumeCourseDay, studyInstantMilliseconds,
+import { compareStudyInstants, courseDayProgress, courseDayProgressRevision, courseLessonEventStage, courseLessonStageForBlock, nextCourseDay, resumeCourseDay,
   type CourseDay, type CourseEvent, type OpenCourse } from '@smartlingo/domain';
 
 export interface CourseRecommendation {
   day: CourseDay; status: 'start' | 'resume' | 'next' | 'complete' | 'unavailable';
+}
+
+export function courseResumeStage(day: CourseDay, progress: ReturnType<typeof courseDayProgress>) {
+  return courseLessonStageForBlock(day, progress.lastBlockId) ?? (progress.completed ? 'sentence' : 'dialogue');
 }
 
 export function courseRecommendation(course: OpenCourse, events: readonly CourseEvent[], unavailable: boolean): CourseRecommendation {
@@ -30,14 +34,4 @@ export function latestCourseStudy(courses: readonly OpenCourse[], events: readon
     if (!latest || order > 0 || (order === 0 && event.id > latest.id)) latest = event;
   }
   return latest;
-}
-
-/** An explicit course start or lesson choice uses the same cursor as the reader. */
-export function courseNavigationEvent(course: OpenCourse, day: CourseDay, events: readonly CourseEvent[]): CourseEvent {
-  const progress = courseDayProgress(course, day, events);
-  const step = courseLessonStageForBlock(day, progress.lastBlockId) ?? (progress.completed ? 'sentence' : 'dialogue');
-  const timestamp = events.reduce((latest, saved) => Math.max(latest, studyInstantMilliseconds(saved.occurredAt) + 1), Date.now());
-  return { id: crypto.randomUUID(), kind: 'navigation', courseId: course.id,
-    courseRevision: courseDayProgressRevision(course, day), dayId: day.id,
-    blockId: courseLessonStageId(step), occurredAt: new Date(timestamp).toISOString() };
 }

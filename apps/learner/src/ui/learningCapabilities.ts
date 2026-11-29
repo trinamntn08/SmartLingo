@@ -4,6 +4,7 @@ export interface VocabularyLearning {
   notebook: readonly NotebookEntry[];
   blocked: boolean;
   captureEntry(entry: NotebookEntry, after?: () => void): void;
+  removeEntries(entries: readonly NotebookEntry[], after?: () => void): void;
 }
 
 export interface LessonLearning extends VocabularyLearning {

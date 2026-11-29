@@ -111,46 +111,64 @@ If rclone cannot find the remote, check the exact `TYPE` key, the literal value 
 
 ## Build and upload the SmartLingo APK on request
 
-Ask **Build the latest SmartLingo APK and upload it to ggdrive**. Use the published SmartLingo Cloud environment and the dedicated folder above. A request for a local build or a build-only check leaves the APK local.
+Ask **Build the latest SmartLingo APK update and upload it to ggdrive**. Use the published SmartLingo Cloud environment and the dedicated folder above. For an in-place update, identify the original APK already installed on the phone. A request for a local build or a build-only check leaves the APK local.
 
 ### One-time build setup
 
-- Use Node and npm versions specified by the selected Android branch. Android 0.2.10 uses Node 24.19.0 and npm 11.17.0.
+- Use Node and npm versions specified by the selected Android branch. The current checkout uses Node 24.19.0 and npm 11.17.0.
 - Install a complete JDK 21 and set `JAVA_HOME`. Install Android SDK Platform 36, Build-Tools 35.0.0, and Platform-Tools, and set `ANDROID_HOME` to that SDK. Use the checked-in Gradle wrapper. Follow the Android branch's `docs/ANDROID_TESTING.md` for platform-specific setup and SDK licences.
-- Keep the signer and its passwords outside Git and out of build output. A Windows debug key and a Cloud debug key can differ. Keep access to the original key for builds intended to update an existing phone installation.
+- Provision the original signing keystore on the authorized signing runner with the [Android signing settings](ANDROID_TESTING.md#build-an-update-for-an-existing-installation). Keep an encrypted backup outside Git. Load passwords privately for the signing process and keep them out of command history, chat and logs. If the original key is available only on Windows, build on that authorized runner with the same verified source SHA. The Cloud task's own debug key can differ.
 - Complete the Drive setup [above](#connect-the-smartlingo-apk-folder-in-google-drive) once. After any settings change, save the dialog, select **Save draft** if enabled, and publish if there are unpublished changes. Start a fresh Cloud chat to verify the effective configuration. Reuse the configured token for later builds while it works.
 - If a dependency download is blocked, identify the exact host and whether the Cloud proxy or the upstream service denied it. Keep internet access restricted and use the existing downloaded tools or an isolated Windows build when possible. The uploaded file must come from the verified Android source in this run.
 
 ### Run each build
 
-1. Fetch and compare all live GitHub heads using the [repository session workflow](SESSION_WORKFLOW.md#repository-check-and-synchronization-first). Identify the latest published Android build branch that includes `apps/android` and `build:apk`. Verify the full SHA against the live branch. Use the [Android delivery entry](WORK_LOG.md#2026-11-29-latest-learner-integration-and-android-apk) to find the last verified source, then recheck the live refs on each request. Keep an Android-ready build separate from newer web-only work unless the owner requests integration.
-2. Build from a clean, isolated checkout of that SHA. The environment's initial working copy may point to the older Cloud setup branch. Leave existing worktrees, installed phone data, and configuration files alone.
-3. Run the commands below in the Android checkout. On Windows, use `npm.cmd` in place of `npm`.
+1. Fetch and compare all live GitHub heads using the [repository session workflow](SESSION_WORKFLOW.md#repository-check-and-synchronization-first). Select a verified Android source ref that supports `build:apk -- --update-from` and verify its full SHA against the live branch. Use the [prior Android delivery record](WORK_LOG.md#2026-11-29-latest-learner-integration-and-android-apk) to identify the previous installer. Keep an Android-ready build separate from newer web-only work unless the owner requests integration.
+2. Build from a clean, isolated checkout of that SHA. Obtain the exact APK the phone is running and keep it outside `dist/android`. If retrieving it from Drive, verify it against the hash in its delivery record. The latest delivered APK is a baseline only when it matches the phone installation.
+3. Load the original keystore settings on the build runner. Set `previous_apk` to the path of the verified original APK, then run the commands below in the Android checkout. On Windows, use the equivalent [PowerShell build command](ANDROID_TESTING.md#build-an-update-for-an-existing-installation).
 
    ```bash
    npm ci
    npm run android:doctor
-   npm run build:apk
+   npm run build:apk -- --update-from "$previous_apk"
    ```
 
-4. Check `dist/android/SmartLingo-preview.apk` against `dist/android/SmartLingo-preview.provenance.json`. Verify the APK's source SHA, byte size and SHA-256, and verify its certificate with `apksigner verify --verbose --print-certs`. Check the package name and version with `aapt dump badging`. The verified package is `com.smartlingo.preview`. Keep the APK and provenance out of Git. [APK signature verification](https://developer.android.com/tools/apksigner)
-5. For an in-place upgrade, compare the signer and package ID with the APK actually installed on the phone and check that the candidate has a higher version code. Use the branch's `android:check-update` command if both APKs are available. If the original key is unavailable, say so in the handoff. A newly signed APK is suitable for a compatible fresh installation. Keep the previous installation intact if Android reports a signing conflict. [Android signing and app updates](https://developer.android.com/studio/publish/app-signing)
+4. Check `dist/android/SmartLingo-preview.apk` against `dist/android/SmartLingo-preview.provenance.json`. Require update delivery provenance tied to the previous APK. Verify the APK's source SHA, byte size and SHA-256, and verify its certificate with `apksigner verify --verbose --print-certs`. Check the package name and version with `aapt dump badging`. The package is `com.smartlingo.preview`. Keep the APK and provenance out of Git. [APK signature verification](https://developer.android.com/tools/apksigner)
+5. If the original key is unavailable or the version code fails to increase, stop and report the blocker. Keep the installed APK and its learning data intact. For recovery, follow the [private backup procedure](ANDROID_TESTING.md#recover-with-a-private-backup-if-the-signing-key-is-unavailable). Machine-signed builds from `--local-debug` belong on local test devices. [Android signing and app updates](https://developer.android.com/studio/publish/app-signing)
 
 ### Upload and verify
 
-Before uploading, push the reviewed Android source to its build branch and verify that the APK receipt records that exact clean commit. Record the verified source SHA and the APK SHA-256 together in the delivery entry.
+Before uploading, push the reviewed Android source to its build branch and verify that the APK receipt records that exact clean commit. Keep the exact baseline path in `previous_apk` for the upload check below. Record the candidate and previous APK SHA-256, candidate version code, signing certificate SHA-256 and verified source SHA in the delivery entry.
 
 Scope the preflight, upload and read-back to the explicit folder ID. If access fails, stop the upload, retain the verified APK and report the error. Use the same filename when retrying the same file.
-
-Set `version` to the package version verified for this build.
 
 ```bash
 set -euo pipefail
 apk='dist/android/SmartLingo-preview.apk'
-version='0.2.10-preview'
-commit=$(git rev-parse --short=12 HEAD)
+commit=$(git rev-parse HEAD)
 sha=$(sha256sum "$apk" | cut -d ' ' -f 1)
-filename="SmartLingo-${version}-${commit}-${sha:0:12}.apk"
+previous_sha=$(sha256sum "$previous_apk" | cut -d ' ' -f 1)
+size=$(wc -c < "$apk")
+version=$(node --input-type=module - "$commit" "$sha" "$previous_sha" "$size" <<'NODE'
+import { readFileSync } from 'node:fs';
+
+const [commit, sha, previousSha, size] = process.argv.slice(2);
+const receipt = JSON.parse(readFileSync('dist/android/SmartLingo-preview.provenance.json', 'utf8'));
+const previous = receipt.previous;
+if (receipt.delivery !== 'update' || receipt.commit !== commit || receipt.dirty !== false
+    || receipt.sha256 !== sha || receipt.bytes !== Number(size) || previous?.sha256 !== previousSha
+    || receipt.applicationId !== 'com.smartlingo.preview' || previous?.applicationId !== receipt.applicationId
+    || !/^[a-f0-9]{64}$/.test(receipt.signerCertificateSha256 ?? '')
+    || previous?.signerCertificateSha256 !== receipt.signerCertificateSha256
+    || !Number.isSafeInteger(receipt.versionCode) || !Number.isSafeInteger(previous?.versionCode)
+    || receipt.versionCode <= previous.versionCode
+    || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(receipt.versionName ?? '')) {
+  throw new Error('APK or update baseline does not match the clean, verified update receipt.');
+}
+console.log(receipt.versionName);
+NODE
+)
+filename="SmartLingo-${version}-${commit:0:12}-${sha:0:12}.apk"
 drive=(rclone --drive-root-folder-id '1ixuZ1ZR-NnYeoA15sCN9d4AQCuoLi42_')
 remote_file="smartlingo_drive:$filename"
 
@@ -163,7 +181,7 @@ test "$sha" = "$remote_sha"
 
 Compare the reported `Size` with `wc -c < "$apk"`, and use the returned Drive `ID` in `https://drive.google.com/file/d/FILE_ID/view`. This link uses the file's existing access settings. Keep those settings intact. If the exact file already exists with the matching hash, reuse its link. If the name exists with different content, stop before overwriting it. [rclone file metadata](https://rclone.org/commands/rclone_lsjson/)
 
-Hand back the direct file link, APK version and source SHA. Report whether signature verification and Drive read-back passed, and disclose any signing change. If the upload fails, retain the verified APK for retry or local download. Keep the token, raw environment output, rclone configuration and signing secrets out of chat and logs.
+Hand back the direct file link, APK version and source SHA. Identify the prior APK version verified for the update and report signature and Drive read-back results. If the upload fails, retain the verified APK for retry or local download. Keep the token, raw environment output, rclone configuration and signing secrets out of chat and logs.
 
 ## Phone acceptance task
 

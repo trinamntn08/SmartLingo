@@ -2,6 +2,15 @@
 
 Track every work request here, including status checks, reviews and documentation tasks. Follow [the session workflow](SESSION_WORKFLOW.md#repository-check-and-synchronization-first) before reporting status or editing. Keep one dated entry per task, update it as work progresses, and preserve previous entries. Full implementation evidence belongs in linked plans, decisions and Git history; [the checkpoint](SESSION_CHECKPOINT.md) owns the latest recovery action.
 
+## 2026-11-29 Fix the GitHub browser scroll failure
+
+- Start. At 10:42 CET, Europe/Paris, inspected 24 worktrees and matched all 90 fetched refs with live GitHub. The primary preview checkout matched its upstream at `9eb6231ceb2e50889827c1839a255a06c84d89b2` (0/0). Started `fix/ci-topic-scroll-restoration` from verified main `bbe8fa263e8541d5b6928643b4132817726c7691`. The existing untracked local file and the separate Android update branch stay outside this fix.
+- Incident. The main push [GitHub Actions run](https://github.com/trinamntn08/SmartLingo/actions/runs/46246533423) passed repository and application checks. Chromium passed 227, skipped two and failed one 320 px topic lesson case. Back restored the completed lesson URL but its scroll position differed by 268 px. The later offline step was skipped.
+- Scope. Preserve per-visit scroll across Back and Forward after rapid scrolling and lesson navigation. Keep focus behavior and the existing CI coverage. Reproduce with the existing topic lesson test, run regression checks and validate the fix on GitHub.
+- Diagnosis. The retained Linux trace shows a 249 px scroll offset before the latest scroll, 517 px at the Next lesson activation, and 249 px after Back. The learner's throttled ScrollView event recorded the earlier offset. A delayed event can also arrive after navigation and read the next screen's live offset. A read-only explorer using the inherited session model inspected the source and trace.
+- Fix. Capture the active learner pane's live offset before creating or traversing a history entry, then restore it on revisit. The hidden editor and loading learner supply no scroll sample. Strengthened the existing test to change scroll and activate Next in the same event-loop task. It failed before the source fix with a 48 px difference.
+- Checks. Repository and TypeScript checks, 34 tooling tests, 326 application tests and 24 focused Chromium cases passed. Those cases include narrow scroll restoration, topic return and Back/Forward through lessons. The checkpoint is ready for the unchanged Linux GitHub workflow.
+
 ## 2026-11-29 Integrate completed SmartLingo work into main
 
 - Start. At 10:06 CET, Europe/Paris, matched all 89 GitHub refs against the full fetched inventory. Inspected 23 existing worktrees. The primary checkout matched live preview `9eb6231ceb2e50889827c1839a255a06c84d89b2` (0/0). The existing untracked local file stayed in the primary worktree. Started `integrate/main-2026-11-29` in `D:/dev/projects/SmartLingo-sessions/main-merge` from live `origin/main` at `018f8ca975cc08542289bba2e75d2696c85c5c8a` (0/0).

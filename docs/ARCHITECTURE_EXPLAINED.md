@@ -126,19 +126,18 @@ sequenceDiagram
   participant GitHub as GitHub and Actions
   Phone->>Cloud: Describe one change
   Cloud->>Cloud: Edit files and run checks
-  Cloud->>GitHub: Push branch and open draft PR
+  Cloud->>GitHub: Push branch and open PR targeting main
   GitHub->>GitHub: Run CI checks
-  GitHub-->>Phone: Show diff and test results
-  Note over Phone,GitHub: Integration and deployment<br/>are separate release decisions
+  Cloud->>GitHub: Merge after required checks and reviews
+  GitHub-->>Cloud: Confirm integrated commit on main
+  Cloud-->>Phone: Report verified delivery
 ```
 
 **Read the diagram:** Cloud is the development computer; GitHub is the shared source/history; CI is the automated check runner. Deployment places a selected build on a service that learners can visit. A running development task is not the app's permanent hosting service.
 
-As of this guide, all 25 local branches have been uploaded. Use the latest `origin/chore/cloud-workflow` for app tasks: default `main` still contains the old scaffold and [PR #1](https://github.com/trinamntn08/SmartLingo/pull/1) is unmerged. The curriculum research and local-session tooling branches remain separate; uploading them does not combine their changes. The owner confirms republishing the Cloud environment and opening it on the phone. The remaining source/runtime acceptance brief is in [Cloud workflow](CLOUD_WORKFLOW.md#phone-acceptance-task).
+The existing app will reach `main` through [PR #1](https://github.com/trinamntn08/SmartLingo/pull/1). Check the current app baseline before starting work while that PR is pending. The owner confirms republishing the Cloud environment and opening it on the phone. [Cloud workflow](CLOUD_WORKFLOW.md#source-baseline)
 
-An ordinary remote task should read `AGENTS.md` and the checkpoint, inspect the working tree, create a separate task branch, implement one requested outcome, run appropriate checks, and push a reviewed checkpoint/PR. Existing edits must be preserved. New task PRs can target the app branch while `main` is old. Merging, deployment and curriculum approval remain separate decisions.
-
-You have authorised automatic commits and pushes after completed, reviewed, validated steps. Codex should save a focused commit, push its assigned task branch to origin and verify the remote commit ID without asking again. Failed checks or pushes must be reported accurately; this instruction does not authorise force pushes, merges or deployment. See [the standing workflow](SESSION_WORKFLOW.md#automatic-checkpoint-commits).
+Start a remote task by reading `AGENTS.md` and the checkpoint, inspecting the working tree and creating a topic branch. Run the relevant checks and push the reviewed checkpoint. Merge the completed task into `main` after required checks and reviews pass, then verify the integrated commit there. [Delivery workflow](SESSION_WORKFLOW.md#delivery-to-main)
 
 ### Five different actions called publishing
 

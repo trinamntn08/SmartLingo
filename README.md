@@ -154,7 +154,7 @@ See [verification](docs/TESTING.md) for test scope and device limitations.
 
 ## Working with Codex
 
-For remote work from a phone, use the published SmartLingo Cloud environment and the latest `origin/chore/cloud-workflow` baseline. As reviewed on 2026-11-16, all 25 local branches are on GitHub, current app CI passes, and the owner confirms republishing and phone access. A fresh Cloud task still needs the [source/runtime acceptance check](docs/CLOUD_WORKFLOW.md#phone-acceptance-task). Default `main` remains the old scaffold until PR #1 is deliberately merged; uploaded research and local-session tooling branches are separate work.
+For remote work from a phone, use the published SmartLingo Cloud environment and check which branch contains the app. The app is in [PR #1](https://github.com/trinamntn08/SmartLingo/pull/1) until it reaches `main`. A fresh Cloud task still needs the [source and runtime acceptance check](docs/CLOUD_WORKFLOW.md#phone-acceptance-task).
 
 Open this folder as the project and read [the setup guide](docs/CODEX_SETUP.md). Root AGENTS.md, roles, skills, and lifecycle hook definitions are now installed. The copies under [tooling](tooling/README.md) are retained as installation/validation sources. Runtime loading and hook trust must be checked in the Codex client.
 
@@ -164,6 +164,6 @@ Run `npm run setup:codex:plan` to check matching installed files. Use manual che
 
 For this initial repository, `npm run setup:finish` performs that installation, checks/tests, and the initial local commit together. Preview with `npm run setup:finish:plan`. It refuses existing history, conflicting config, or pre-staged changes and never pushes.
 
-The initial setup commit already exists; do not rerun `setup:finish` on this repository. During authorised work, the agent commits and pushes the assigned task branch automatically after each completed, reviewed, validated step under the [checkpoint policy](docs/SESSION_WORKFLOW.md#automatic-checkpoint-commits), then verifies the remote head. Merging, deployment and curriculum publication remain separate actions.
+The initial setup commit already exists. During authorised work, the agent commits and pushes reviewed, validated checkpoints. A completed feature or task must reach GitHub's `main`, with the integrated commit verified before handoff. [Delivery workflow](docs/SESSION_WORKFLOW.md#delivery-to-main)
 
 Origin is configured for the owner-selected [SmartLingo repository](https://github.com/trinamntn08/SmartLingo). Consult the [checkpoint](docs/SESSION_CHECKPOINT.md) for the latest live-remote verification; cached refs alone do not prove a successful push. No public deployment is configured. Reference image rights are unverified; keep them as local design inputs until resolved.

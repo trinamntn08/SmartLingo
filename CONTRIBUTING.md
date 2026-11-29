@@ -4,7 +4,7 @@ Read [AGENTS.md](AGENTS.md), [status](docs/STATUS.md), and the relevant [product
 
 ## Branches and scope
 
-Use `feat/<topic>`, `fix/<topic>`, `docs/<topic>`, or `chore/<topic>`. Keep a complete reviewable outcome per change. Preserve unrelated owner edits. Origin is configured for the [owner-selected repository](https://github.com/trinamntn08/SmartLingo); inspect live remote history before integrating.
+Fetch `origin/main` before starting a task and use it as the base for `feat/<topic>`, `fix/<topic>`, `docs/<topic>`, or `chore/<topic>`. Preserve unrelated owner edits and check the [app baseline transition](docs/CLOUD_WORKFLOW.md#source-baseline) if the task depends on the existing app branch. Inspect live remote history before integrating. [SmartLingo on GitHub](https://github.com/trinamntn08/SmartLingo)
 
 For independent parallel tasks, assign exclusive files and agree shared schemas first. One agent owns dependency manifests and lockfiles. The primary agent integrates and verifies the combined result.
 
@@ -19,9 +19,11 @@ The owner authorises a focused checkpoint commit and automatic push of the assig
 3. Update the session checkpoint with the outcome, actual validation, limitations, and exact next action; update status/decisions when needed.
 4. Stage deliberate task paths, inspect `git diff --cached`, and run `npm run check:staged` and `git diff --cached --check` on the final staged content.
 5. Commit with a clear subject such as `feat: add restaurant sentence practice`, then verify the new commit and remaining working tree. Report the hash and any work left uncommitted.
-6. Inspect the live remote task-branch head, push normally and verify that the remote SHA matches the local commit. Report the upload result; do not update main or unrelated branches by default.
+6. Inspect the live remote task-branch head, push normally and verify that the remote SHA matches the local commit.
 
-Do not create empty commits or bypass failed checks. If a step is interrupted or a check/commit/push fails, preserve the work and record the exact next action. Distinguish a local checkpoint from a verified remote upload. Standing automatic task-branch push authorisation was added on 2026-11-16; merges, deployment and curriculum publication remain separate actions. Never force-push.
+For the completed task, open or update a pull request targeting `main`, merge when required reviews and checks pass, and verify the integrated commit on the latest `origin/main`. Include the PR, integrated SHA and actual checks in the handoff. If a required check, review, push or merge blocks delivery, preserve the work and report what remains pending. [Delivery workflow](docs/SESSION_WORKFLOW.md#delivery-to-main)
+
+Deployment and curriculum publication require separate authorisation. Never create empty commits, bypass required checks, or force-push.
 
 Git pre-commit runs the structural/whitespace and staged-secret checks. It does not run the whole application suite, call APIs, or replace a review. Hooks can be bypassed or unavailable; checks are also explicit commands.
 

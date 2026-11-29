@@ -25,7 +25,9 @@ Ordinary source work uses the Cloud checkout and GitHub. The curriculum expansio
 
 ## Source baseline
 
-GitHub `main` was verified at `1c6e943a3a2f4d9fdbf6886a71ac31c0d3b235ef` on 2026-11-16. The complete local learner checkpoint `d5a56eda48751fc8889d2c38b2b4828f52ee31fc` is its descendant, 27 commits ahead. Branch `chore/cloud-workflow` includes that history and the remote workflow preparation. Use that branch until its pull request is explicitly approved and merged; an environment that checks out old `main` will contain only the old tooling scaffold.
+GitHub `main` was verified at `1c6e943a3a2f4d9fdbf6886a71ac31c0d3b235ef` on 2026-11-29. The learner checkpoint `d5a56eda48751fc8889d2c38b2b4828f52ee31fc` is its descendant, 27 commits ahead. Branch `chore/cloud-workflow` includes that history and the remote workflow preparation.
+
+Check [PR #1](https://github.com/trinamntn08/SmartLingo/pull/1) and fetch the live refs. While the PR is pending, use `origin/chore/cloud-workflow` to inspect or test the existing app. An app-dependent task can use an isolated topic branch from that baseline, but delivery to `main` remains pending until the prerequisite app changes land. Review the scope before integrating any existing branch. Once the app PR lands, use the latest `origin/main` for setup, acceptance checks, and new tasks.
 
 The branch is uploaded and [draft PR #1](https://github.com/trinamntn08/SmartLingo/pull/1) is open. Preparation checkpoint `1c5b5d4` is verified on GitHub. The setup report supplied by the owner initially showed only 16 tooling tests and no application: that is the old baseline. If an environment has already been published from that baseline, choose **Edit**, prepare the current branch using the brief below, verify the actual app checks, then **Republish** before starting a new task.
 
@@ -34,7 +36,7 @@ Application fix checkpoint `5d80acb` passes [Linux verification](https://github.
 | Branch | Purpose and integration state |
 | --- | --- |
 | `main` at `1c6e943` | Default branch, old tooling scaffold; do not use as the app baseline yet |
-| `chore/cloud-workflow` | Current tested learner, focus fix and Cloud documentation; use latest `origin/chore/cloud-workflow` for ordinary app work |
+| `chore/cloud-workflow` | Tested learner, focus fix and Cloud documentation in PR #1 |
 | `chore/a1-a2-curriculum-review` at `8ba59ae` | Uploaded research/candidate drafts and validator, not integrated into the app branch or published curriculum |
 | `chore/concurrent-sessions` at `8e36885` | Uploaded local worktree tooling, not integrated into the app branch; its commands are not available here yet |
 | Other uploaded branches | Preserved feature/history checkpoints; uploading them does not combine their changes |
@@ -50,10 +52,11 @@ Give the setup conversation this brief:
 ```text
 Prepare a reusable Codex Cloud environment named SmartLingo for
 https://github.com/trinamntn08/SmartLingo.git.
-Fetch origin and use the latest origin/chore/cloud-workflow, not older main
-or a stale local branch. Inspect and preserve existing work before updating.
-Report HEAD and the fetched remote tip. Require them to match for this setup,
-and confirm 5d80acbf7e921c860b4ce7ea256f84093611dfb7 is an ancestor of HEAD.
+Fetch origin and use the app baseline from docs/CLOUD_WORKFLOW.md's Source
+baseline section. Use origin/main once the app PR is merged. Inspect and
+preserve existing work before updating. Report the branch, HEAD and fetched
+remote tip. Require HEAD to match the fetched tip and verify it includes
+the narrow-screen focus fix from 5d80acb.
 Read AGENTS.md, docs/STATUS.md, docs/SESSION_CHECKPOINT.md and
 docs/SESSION_WORKFLOW.md. Inspect the working tree before changing anything.
 Use Node 24.19.0 and npm 11.17.0 as required by the repository.
@@ -84,13 +87,13 @@ On the phone open **Codex**, select the published SmartLingo environment, and se
 
 ```text
 Verify SmartLingo in this new Cloud task without editing source files.
-Fetch origin and inspect the working tree. Use the latest fetched
-origin/chore/cloud-workflow as the baseline only if existing work is preserved.
+Fetch origin and inspect the working tree. Use the latest fetched app baseline
+from the Source baseline section, preserving existing work.
 If this task has existing edits or commits, preserve them and report the
 blocker rather than resetting, overwriting or claiming a fresh acceptance run.
-Report branch, HEAD, origin/chore/cloud-workflow SHA and git status.
-Require HEAD to match that fetched remote tip, and confirm
-5d80acbf7e921c860b4ce7ea256f84093611dfb7 is an ancestor of HEAD.
+Report branch, HEAD, the remote baseline SHA and git status.
+Require HEAD to match that fetched remote tip. Verify it includes the
+narrow-screen focus fix from 5d80acb.
 Read AGENTS.md and docs/SESSION_CHECKPOINT.md. Report node --version
 and npm --version. Verify dependencies are installed from package-lock.json,
 run npm run setup if needed, then npm run check and npm test.
@@ -98,21 +101,20 @@ Report actual results. Do not call paid providers, edit/publish curriculum,
 push changes, merge branches or deploy anything for this read-only check.
 ```
 
-Reopen the same task to continue its existing work across devices. Start a new task for independent work, using its own branch. For an implementation task, state the requested outcome and task-branch/PR target; reviewed commits and pushes follow the standing policy below. Request a draft PR when a review handoff is wanted. Keep merging and deployment explicit owner decisions. Task history and local learner browser storage are separate; source checkout does not restore notebook entries or local editor publications.
+Reopen the same task to continue its existing work across devices. Start a new task and topic branch for independent work. Task history and local learner browser storage are separate. A source checkout does not restore notebook entries or local editor publications.
 
-For every Cloud task with repository changes, record the outcome, checks and remaining work in `docs/SESSION_CHECKPOINT.md`. Include the handoff docs in the checkpoint commit, push the assigned GitHub branch, read back its SHA and report the verified branch before closing the task. Standing authorisation covers these pushes without a separate request. If a push remains blocked, preserve the local commit and report the exact error and recovery step. [Checkpoint workflow](SESSION_WORKFLOW.md#automatic-checkpoint-commits)
+For every Cloud task with repository changes, record the outcome, actual checks and remaining work in `docs/SESSION_CHECKPOINT.md`. Push the checkpoint and deliver the completed task to `main`. If integration is blocked, preserve the checkpoint and report the pending delivery, exact blocker and next action. [Delivery workflow](SESSION_WORKFLOW.md#delivery-to-main)
 
 After the acceptance report passes, no further repository setup is required for ordinary Cloud work. Use this task brief for a real change:
 
 ```text
-Work in the SmartLingo Cloud environment using the latest
-origin/chore/cloud-workflow as the base. Read AGENTS.md and the checkpoint.
-Create a separate task branch, implement [requested outcome], run relevant
-checks, and follow the checkpoint workflow. If a draft PR is requested,
-target chore/cloud-workflow. Do not merge, deploy or publish curriculum.
+Work in the SmartLingo Cloud environment. Read AGENTS.md and the checkpoint.
+Fetch origin/main and check the app baseline in docs/CLOUD_WORKFLOW.md.
+Create a topic branch, implement [requested outcome], and run relevant checks.
+Commit and push the work, use a PR targeting main, and merge after required
+checks and reviews pass. Verify the resulting commit on origin/main and
+report it, or report what blocks integration.
 ```
-
-Targeting the app branch keeps a new PR limited to its task while `main` is old. After PR #1 is deliberately merged, refresh this guide and use updated `main` for later task branches. Do not merge the research or local-session tooling branches just to make Cloud work possible.
 
 ## GitHub verification
 

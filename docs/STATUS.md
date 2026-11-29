@@ -1,22 +1,23 @@
 # Project status
 
-Updated: 2026-11-23 (Europe/Paris).
+Updated: 2026-11-29 (Europe/Paris).
 
 SmartLingo is a runnable local web preview with first editor fields and explicit local draft preview/publication. Physical-phone and voice checks still prevent claiming the full M1 gate complete.
 
 ## Current Git state
 
+- Every completed feature and repository-changing task now requires verified integration into `main`. GitHub still shows the original scaffold at `1c6e943` and the app in open draft PR #1. Use the [baseline transition](CLOUD_WORKFLOW.md#source-baseline) for app-dependent work until that PR lands. [Delivery workflow](SESSION_WORKFLOW.md#delivery-to-main) · [App PR](https://github.com/trinamntn08/SmartLingo/pull/1)
+
 - Cloud write access was verified on 2026-11-23 by pushing and reading back curriculum checkpoint `47eebaf` on its feature branch. The owner reaffirmed that Cloud tasks with repository changes finish with handoff docs, a checkpoint commit and a verified GitHub push. [Feature branch](https://github.com/trinamntn08/SmartLingo/tree/feat/french-topics-japanese-course) · [Workflow](SESSION_WORKFLOW.md#automatic-checkpoint-commits)
 - Current branch: `chore/cloud-workflow`, based on the completed greetings checkpoint `d5a56ed`. Earlier feature branches/checkpoints remain preserved. Origin remains `https://github.com/trinamntn08/SmartLingo.git`.
 - Owner-requested all-branch upload on 2026-11-16: all 25 local branch heads verified on GitHub after pushing 23 previously missing branches. Separate curriculum-review and concurrent-session branches remain separate; no merge, force push or deployment. See the session checkpoint for bounded outgoing-history checks and verification.
-- Owner authorised the proposed GitHub upload and Codex Cloud setup on 2026-11-16. Live fetch confirms `main` at `1c6e943` is an ancestor of the current source (27 application/tooling commits ahead before cloud preparation). Upload and draft-PR results are tracked in the session checkpoint. No merge, deployment, curriculum publication or history rewrite is authorised by this setup.
-- Setup review verifies all 25 branch heads still match GitHub at review base `4d6a4a1`. [PR #1](https://github.com/trinamntn08/SmartLingo/pull/1) remains open, draft and mergeable. `main` is still the old scaffold; use latest `origin/chore/cloud-workflow` for app work. Research checkpoint `8ba59ae` and local-session tooling checkpoint `8e36885` are uploaded on separate, unmerged branches; their drafts/tools are not part of this app branch. See the [branch map](CLOUD_WORKFLOW.md#source-baseline).
+- The 2026-11-16 setup review verified all 25 local branch heads on GitHub. Research checkpoint `8ba59ae` and local-session tooling checkpoint `8e36885` remain on separate branches. [Branch map](CLOUD_WORKFLOW.md#source-baseline)
 
 ## Architecture explanation and automatic remote checkpoints (2026-11-16)
 
 [Architecture and deployment explained](ARCHITECTURE_EXPLAINED.md) provides a beginner guide with three diagrams for the current learner/API/storage system, phone-to-Cloud/GitHub development, and a proposed hosted API. It separates static learner preview deployment from the endpoint/authentication/persistence work needed for remote editor/AI. Current loopback clients/server and root-scoped offline assets remain unchanged; no hosting, deployment, provider call or curriculum publication was performed. Diagrams were rendered and visually inspected; source checks and independent technical review cover the documented boundaries.
 
-The owner extended standing checkpoint authorisation: after completed, reviewed, validated work, commit and push the assigned task branch to origin automatically, then verify its remote SHA. No repeated push confirmation is required. This does not merge, deploy, publish curriculum, push unrelated branches, update main directly or rewrite history. [ADR 0021](decisions/0021-automatic-task-branch-pushes.md) and [session workflow](SESSION_WORKFLOW.md#automatic-checkpoint-commits) record the policy. No background commit/push hook or watcher was added.
+The owner extended checkpoint authorisation on 2026-11-16 to include automatic topic-branch pushes and remote SHA verification. The 2026-11-29 delivery decision extends that workflow through integration into `main`. [ADR 0021](decisions/0021-automatic-task-branch-pushes.md) · [ADR 0022](decisions/0022-delivery-to-main.md)
 
 ## GitHub and phone-driven cloud preparation (2026-11-16)
 
@@ -28,7 +29,7 @@ The initial Linux Chromium run found a real narrow-screen button-focus defect: i
 
 Latest directly checked [Linux run 43951957211](https://github.com/trinamntn08/SmartLingo/actions/runs/43951957211) on upload checkpoint `4d6a4a1` also passes the complete repository/TypeScript, 18 tooling/190 application, 81 browser/one intentional skip and 8 offline suites. No application code changes are needed from this setup review. Current setup/testing/index/decision docs are refreshed; dated historical observations and other branch-specific documents remain historical.
 
-The owner now confirms updating/republishing the SmartLingo Cloud environment and opening it under Codex on the phone. The earlier 16-test/no-app screenshot described the old main setup; it is no longer the latest account report. A command-level report from a fresh phone-started Cloud task remains to record: current fetched app tip including `5d80acb`, runtime/dependency state, `npm run check` and `npm test`. [Acceptance brief](CLOUD_WORKFLOW.md#phone-acceptance-task). Cloud-side push/PR delivery can be confirmed with the first real remote task. No additional provider key, app hosting or local-PC connection is needed for ordinary source work. Merging PR #1 to update default main is a separate owner decision, not a prerequisite while tasks explicitly use the app branch.
+The owner confirmed republishing the SmartLingo Cloud environment and opening it in Codex on the phone. A fresh phone-started task still needs to record the fetched app tip including the focus fix from `5d80acb`, runtime and dependency state, and results for `npm run check` and `npm test`. [Acceptance brief](CLOUD_WORKFLOW.md#phone-acceptance-task)
 
 No Cloud management/status API is exposed in this local session; account state above is owner-reported. Earlier browser automation was blocked by concurrent user input. No credentials, local learner databases or paid providers were accessed. Publishing the development environment does not deploy the learner app or publish curriculum.
 
@@ -148,6 +149,6 @@ Recommended follow-up after the saved-speech step:
 4. Complete learner controls and beta readiness: safe cross-tab data reset, onboarding/preferences, per-topic downloads and production/listening practice. Add useful pictures for concrete uncovered vocabulary after reviewing clarity and rights; more lesson volume is lower priority than approval and usability.
 5. Resolve the three moderate build-tool findings with a compatible verified dependency change before distribution. Native adapters/packages, accounts/sync/public hosting and realtime voice follow the tested web beta.
 
-Keep actual curriculum unapproved until owner review and explicit publication. Follow the standing checkpoint and GitHub push workflow for completed changes. [Workflow](SESSION_WORKFLOW.md#automatic-checkpoint-commits)
+Keep actual curriculum unapproved until owner review and explicit publication. Deliver completed source changes to `main`. [Workflow](SESSION_WORKFLOW.md#delivery-to-main)
 
 Hook/role files do not prove runtime loading/trust; no account-allowance lookup is exposed and no automatic resume is configured.

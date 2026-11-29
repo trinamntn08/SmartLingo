@@ -1,7 +1,7 @@
 # ADR 0021 Automatic task branch pushes
 
 Date: 2026-11-16
-Status: accepted by explicit owner instruction
+Status: accepted for checkpoints. ADR 0022 extends task delivery to main.
 
 ## Context
 
@@ -17,4 +17,4 @@ Keep unrelated work and other branches untouched. A detached/main checkout needs
 
 ## Consequences
 
-Completed work is normally recoverable from GitHub as well as the local checkout. Failed checks/commits/pushes need an accurate checkpoint and exact next action. This does not grant new feature scope, merging, deployment, curriculum publication, direct updates to main or blanket staging. It does not install a background watcher or make hooks push automatically. Follow [the session workflow](../SESSION_WORKFLOW.md#automatic-checkpoint-commits).
+Pushed checkpoints are recoverable from GitHub as well as from the local checkout. Failed checks, commits or pushes need an accurate checkpoint and exact next action. This decision originally covered topic-branch pushes. Completed tasks now also require verified integration into `main`. [ADR 0022](0022-delivery-to-main.md) · [Session workflow](../SESSION_WORKFLOW.md#delivery-to-main)

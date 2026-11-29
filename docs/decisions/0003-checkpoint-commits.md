@@ -13,7 +13,7 @@ The primary agent creates a focused local commit after each small, coherent step
 
 Follow the [session workflow](../SESSION_WORKFLOW.md#automatic-checkpoint-commits). Keep unrelated work out of the commit. On interruption or failed checks/commit, preserve changes and record recovery instructions rather than claiming a successful checkpoint.
 
-This is an active-agent workflow, not a background service or a change to the advisory Stop hook. The original instruction authorised local commits only. The owner subsequently added standing automatic task-branch push authorisation in [ADR 0021](0021-automatic-task-branch-pushes.md). Merging, deployment, curriculum publication, Git identity changes and rewriting history remain separately scoped.
+The agent creates checkpoints while actively working. Later decisions added automatic branch pushes and delivery to `main`. [ADR 0021](0021-automatic-task-branch-pushes.md) · [ADR 0022](0022-delivery-to-main.md)
 
 ## Alternatives
 

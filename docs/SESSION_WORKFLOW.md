@@ -9,15 +9,15 @@ Owner preference recorded: 2026-11-14. Use the included Plus allowance efficient
 3. If the client exposes usage limits, check at session start, before substantial work/delegation, and before handoff. Record the observation time, remaining allowance for each available window, and reset times with timezone. Missing data means unavailable, not zero or unlimited. Do not repeatedly retry a failed usage tool in the same session.
 4. Use targeted searches, bounded output, batched independent reads, and concise updates. Reuse verified findings. Delegate only substantial independent tasks with exclusive ownership; extra agents also consume allowance. Run appropriate checks once after a coherent change, repeating only for new changes or unresolved failures.
 5. Update SESSION_CHECKPOINT.md after each meaningful completed step, before risky or long work, before compaction when signalled, and before stopping. Keep it short and replace stale details. Update STATUS.md for milestones and meaningful blockers; record material decisions in decisions/.
-6. After reviewing and validating a completed step, create its checkpoint commit and push the assigned task branch to origin under the standing owner authorisation below. Verify the local commit and remote head; report the hash and upload result. Do not leave completed validated work uncommitted or unpushed by default.
+6. Commit and push each completed, reviewed, validated step. Deliver the completed task to `main` and verify it there before reporting completion. Follow [delivery to main](#delivery-to-main).
 
 ## Automatic checkpoint commits
 
 Owner instruction, recorded 2026-11-14: automatically commit after each completed step so there is a recoverable Git checkpoint. This is standing authorisation for the primary agent to make local commits during authorised work without repeated confirmation. A step is a small, coherent, reviewable outcome with acceptance criteria; it is not each individual edit, command, or subagent response.
 
-Owner extension, recorded 2026-11-16: once work is finished, commit and push to remote automatically. This is standing authorisation to push completed, reviewed, validated checkpoints to the owner-selected origin on the assigned task branch without asking again. It supplies the separate push authorisation mentioned in older skill text; do not treat that wording as a new per-push confirmation requirement. It applies to local and Cloud work; it does not authorise new feature scope, blanket staging, changes to unrelated branches, direct updates to main, merging, deployment or curriculum publication. See [ADR 0021](decisions/0021-automatic-task-branch-pushes.md).
+The owner added automatic topic-branch pushes on 2026-11-16 and reaffirmed the Cloud handoff on 2026-11-23. Push reviewed, validated checkpoint commits to the owner-selected origin without asking again. See [ADR 0021](decisions/0021-automatic-task-branch-pushes.md).
 
-The owner reaffirmed the Cloud handoff on 2026-11-23. Every Cloud task with repository changes includes written verification in the checkpoint, a commit that includes the handoff docs, and a verified GitHub push before the final reply. For a read-only task, report the findings and checks in the reply.
+Include written verification and handoff notes in the checkpoint commit for every task that changes the repository. For a read-only task, report the findings and checks in the reply.
 
 For each completed step:
 
@@ -26,14 +26,23 @@ For each completed step:
 3. Update SESSION_CHECKPOINT.md with the completed outcome, actual validation, remaining limitations, and exact next step. Update STATUS.md and decision records when warranted. Include these task-related notes in the same checkpoint commit.
 4. Inspect the index, stage only deliberate task paths, then inspect the complete staged diff. Preserve unrelated or pre-staged owner work; exclude it from the checkpoint commit. Never use blanket staging when unrelated changes may exist.
 5. Run `npm run check:staged` (`npm.cmd run check:staged` on Windows) and `git diff --cached --check` on the final staged content. Create a focused commit with a descriptive subject, then verify `git log -1` and `git status --short`. Report the actual hash and any remaining uncommitted work. Do not create an empty commit when the step changes nothing.
-6. Inspect the live origin head for the assigned task branch, then push that branch normally. Create/use a named topic branch if the checkout is detached or on main. Preserve unrelated remote commits; reconcile changes safely within the task or report the blocker. Never force-push, push all branches by default, or infer permission to merge from permission to push.
+6. Inspect the live origin head for the assigned task branch, then push that branch normally. Create or use a named topic branch if the checkout is detached or on `main`. Preserve unrelated remote commits and reconcile conflicts within task scope. Never force-push or push all branches.
 7. Read back the live remote ref with `git ls-remote --exit-code --heads origin refs/heads/<task-branch>` and compare it with `git rev-parse HEAD`. After they match, report the GitHub branch link, verified commit SHA and checks in the final handoff. Include any remaining local or remote mismatch in the handoff.
 
 If a step is interrupted, validation fails, or Git cannot commit/push, preserve the work and record the blocker, actual command result, and exact recovery action in the checkpoint. Fix failures within scope where possible. Do not claim a successful commit until Git confirms it, or a remote backup until its ref is verified. A failed push can leave a valid local checkpoint that still needs uploading.
 
-The agent performs these commits and pushes while actively working. No background auto-commit/push service, file watcher, or Stop-hook commit is configured or required. Hook checks still run normally. The 2026-11-16 extension supplies standing task-branch push authorisation; merging, deployment, curriculum publication, Git identity changes and rewriting existing commits remain separately scoped. Never force-push.
+The agent performs these commits and pushes while actively working. Hook checks still run normally. See [ADR 0003](decisions/0003-checkpoint-commits.md) for the local checkpoint decision.
 
-See [ADR 0003](decisions/0003-checkpoint-commits.md) for the decision and tradeoffs.
+## Delivery to main
+
+The owner requires every completed feature and repository-changing task to reach GitHub's `main`, for both local and Cloud work. Standing authorisation covers integrating the authorised, validated changes without asking again. [ADR 0022](decisions/0022-delivery-to-main.md)
+
+1. Fetch `origin/main` before starting new work. If the task depends on app changes still in the initial app PR, follow the [baseline transition](CLOUD_WORKFLOW.md#source-baseline).
+2. After local checks pass and the topic branch is pushed, open or update a pull request targeting `main`. Review the full PR diff to confirm its scope, especially when the topic branch started from a different base.
+3. Merge once required checks and reviews pass. Fetch `origin/main` again and confirm the integrated commit is on it. For a squash or rebase merge, use the resulting commit recorded by GitHub. For example, check ancestry with `git merge-base --is-ancestor <integrated-sha> origin/main`.
+4. Report the PR, verified commit on `main`, and checks. A topic-branch push or open PR means delivery is pending. When access, checks, conflicts, a prerequisite, or a required review blocks integration, preserve the checkpoint and report the exact blocker and next action.
+
+Deployment and curriculum publication require separate authorisation. Keep unrelated branch history outside the task.
 
 ## Subagent model routing
 

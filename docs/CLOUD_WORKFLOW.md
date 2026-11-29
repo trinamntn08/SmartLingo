@@ -67,6 +67,8 @@ Review the setup report and configuration, then save and select **Publish**. Env
 
 ## Connect the SmartLingo APK folder in Google Drive
 
+In SmartLingo requests, **ggdrive** means the [dedicated SmartLingo APK folder](https://drive.google.com/drive/folders/1ixuZ1ZR-NnYeoA15sCN9d4AQCuoLi42_). Use folder ID `1ixuZ1ZR-NnYeoA15sCN9d4AQCuoLi42_` as the root of `smartlingo_drive:`.
+
 1. Install [rclone for Windows](https://rclone.org/downloads/). Open PowerShell in the extracted folder and run `.\rclone.exe authorize drive`. Approve rclone in the browser on that same PC with the Google account that can access the SmartLingo Drive folder. The local callback URL only works on the machine running rclone.
 2. Copy the entire JSON object printed between the rclone output markers, including both braces and the `refresh_token` field. Paste it straight into the value field in step 3. Keep it out of chat, screenshots, repository files and Git.
 3. Open **Settings → Codex Cloud → Environments → SmartLingo → Edit → Environment variables → Manage**. Set the values below. Rclone reads the JSON directly from the running process, so use the environment-variable panel. Save the dialog, then publish if the editor shows unpublished changes.
@@ -74,16 +76,18 @@ Review the setup report and configuration, then save and select **Publish**. Env
    | Key | Value |
    | --- | --- |
    | `RCLONE_CONFIG_SMARTLINGO_DRIVE_TYPE` | `drive` |
+   | `RCLONE_CONFIG_SMARTLINGO_DRIVE_ROOT_FOLDER_ID` | `1ixuZ1ZR-NnYeoA15sCN9d4AQCuoLi42_` |
    | `RCLONE_CONFIG_SMARTLINGO_DRIVE_TOKEN` | The complete rclone JSON object, with no extra quotes or code fences |
 
 4. If public internet access is restricted, check **Additional allowed domains** for `www.googleapis.com` and `oauth2.googleapis.com`. The first serves Drive requests and the second refreshes credentials.
-5. Start a fresh Cloud chat with **SmartLingo** selected. With rclone available, run this read-only check. It suppresses file names.
+5. Start a fresh Cloud chat with **SmartLingo** selected. Run this read-only check to confirm the published remote uses the right root. It suppresses file names.
 
    ```bash
-   rclone lsf smartlingo_drive: --drive-root-folder-id 1ixuZ1ZR-NnYeoA15sCN9d4AQCuoLi42_ >/dev/null
+   test "${RCLONE_CONFIG_SMARTLINGO_DRIVE_ROOT_FOLDER_ID:-}" = '1ixuZ1ZR-NnYeoA15sCN9d4AQCuoLi42_' &&
+     rclone lsf smartlingo_drive: >/dev/null
    ```
 
-   Exit code `0` means the listing request succeeded. An empty listing can mean no entries are visible. Verify the folder ID against the Drive link and the account's folder access separately before relying on an empty result. A listing alone cannot confirm upload permission.
+   Exit code `0` means the configured folder ID matched and the listing succeeded. A listing alone cannot confirm upload permission. [Rclone root folder ID](https://rclone.org/drive/#root-folder-id) · [Per-remote environment variables](https://rclone.org/docs/#config-file)
 
 If rclone cannot find the remote, check the exact `TYPE` key, the literal value `drive`, and the underscore in the remote name. If the token cannot be decoded, check that the pasted value is the complete JSON object with a refresh token. Include both braces and omit wrapping quotes or extra text. If Google returns HTTP `401` or `invalid_grant`, reauthorize on Windows, replace the token value, and retry in a fresh Cloud chat. If the Cloud proxy denies HTTPS, check both allowed hosts and publish pending changes. A Google Drive `403` after successful authentication requires checking the account's access to the specific folder. Keep raw errors private if they contain credentials.
 
@@ -91,7 +95,7 @@ If rclone cannot find the remote, check the exact `TYPE` key, the literal value 
 
 ## Build and upload the SmartLingo APK on request
 
-Ask **Build the latest SmartLingo APK and upload it to Drive**. Use the published SmartLingo Cloud environment for Drive delivery. The destination is the [SmartLingo APK folder](https://drive.google.com/drive/folders/1ixuZ1ZR-NnYeoA15sCN9d4AQCuoLi42_). A request for a local build or a build-only check leaves the APK local.
+Ask **Build the latest SmartLingo APK and upload it to ggdrive**. Use the published SmartLingo Cloud environment and the dedicated folder above. A request for a local build or a build-only check leaves the APK local.
 
 ### One-time build setup
 
@@ -118,9 +122,9 @@ Ask **Build the latest SmartLingo APK and upload it to Drive**. Use the publishe
 
 ### Upload and verify
 
-Run the [read-only listing](#connect-the-smartlingo-apk-folder-in-google-drive) first if the environment is new or its credentials changed. Zero visible entries can still be a successful listing. Only an authorized write establishes upload access.
+Use the explicit folder ID for the preflight, upload and read-back, including on runners with an older remote configuration. If the folder cannot be accessed, stop the upload and keep the verified APK for retry. Never use My Drive, a folder found by name, or another remote as a fallback.
 
-On the build runner, use a unique filename that includes the version, source SHA prefix, and APK hash prefix. The following sample assumes the version was just checked. Set it to the actual value for the current build.
+On the build runner, set `version` to the checked package version. Keep the same filename when retrying the same APK.
 
 ```bash
 set -euo pipefail
@@ -129,20 +133,14 @@ version='0.2.7-preview'
 commit=$(git rev-parse --short=12 HEAD)
 sha=$(sha256sum "$apk" | cut -d ' ' -f 1)
 filename="SmartLingo-${version}-${commit}-${sha:0:12}.apk"
-rclone copyto "$apk" "smartlingo_drive:$filename" \
-  --drive-root-folder-id '1ixuZ1ZR-NnYeoA15sCN9d4AQCuoLi42_' --checksum --immutable
-```
+drive=(rclone --drive-root-folder-id '1ixuZ1ZR-NnYeoA15sCN9d4AQCuoLi42_')
+remote_file="smartlingo_drive:$filename"
 
-For read-back verification on Linux, set `apk` to the APK built in this run and `filename` to the exact name in Drive. Keep the same filename when retrying a partially completed handoff.
-
-```bash
-set -euo pipefail
-folder_id='1ixuZ1ZR-NnYeoA15sCN9d4AQCuoLi42_'
-remote_file="smartlingo_drive:${filename}"
-local_sha=$(sha256sum "$apk" | cut -d ' ' -f 1)
-remote_sha=$(rclone cat "$remote_file" --drive-root-folder-id "$folder_id" | sha256sum | cut -d ' ' -f 1)
-test "$local_sha" = "$remote_sha"
-rclone lsjson --stat "$remote_file" --drive-root-folder-id "$folder_id"
+"${drive[@]}" lsf smartlingo_drive: >/dev/null
+"${drive[@]}" copyto "$apk" "$remote_file" --checksum --immutable
+remote_sha=$("${drive[@]}" cat "$remote_file" | sha256sum | cut -d ' ' -f 1)
+test "$sha" = "$remote_sha"
+"${drive[@]}" lsjson --stat "$remote_file"
 ```
 
 Compare the reported `Size` with `wc -c < "$apk"`, and use the returned Drive `ID` in `https://drive.google.com/file/d/FILE_ID/view`. This link uses the file's existing access settings. Keep those settings intact. If the exact file already exists with the matching hash, reuse its link. If the name exists with different content, stop before overwriting it. [rclone file metadata](https://rclone.org/commands/rclone_lsjson/)

@@ -1,5 +1,7 @@
 # Session checkpoint
 
+On 2026-11-29, verified all 86 live GitHub refs and documented the owner's **ggdrive** destination on `docs/pin-smartlingo-ggdrive`. Published the dedicated rclone remote root and the ggdrive Start skill rule in the SmartLingo Cloud environment. Repository, TypeScript, Bash syntax and mock Drive tests passed. The web picker exposed only Default environment, so the first fresh SmartLingo listing remains to be run. The next APK delivery starts with the dedicated folder preflight. [Work log](WORK_LOG.md#2026-11-29-pin-ggdrive-to-the-dedicated-smartlingo-folder)
+
 On 2026-11-28, documented the on-request APK build and Drive delivery workflow and linked it from the README and Codex instructions. Runbook links and Bash snippet syntax passed. Start future APK work from the latest verified Android source and the [APK runbook](CLOUD_WORKFLOW.md#build-and-upload-the-smartlingo-apk-on-request). [Work log](WORK_LOG.md#2026-11-28-write-the-on-request-android-apk-runbook)
 
 On 2026-11-28, built and uploaded the latest Android preview from live Android branch `build/android-0.2.7` at `8bbfa9c`. APK signature and Drive read-back matched the build. The Cloud APK uses a new debug key. In-place upgrade compatibility remains unverified. [Work log](WORK_LOG.md#2026-11-28-build-and-upload-android-027)

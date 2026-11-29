@@ -13,6 +13,7 @@
 - Check `docs/REPOSITORY_STATE.md` and fetched branch/worktree history before declaring a feature missing. The current learner baseline includes Japanese; Android APK and hosted implementations have separate histories.
 - This repository contains a local learner preview and curriculum API/editor. Check `docs/STATUS.md` for verified behaviour and remaining milestone work; do not claim planned functionality exists.
 - For an APK request, follow the [SmartLingo APK build and Drive runbook](docs/CLOUD_WORKFLOW.md#build-and-upload-the-smartlingo-apk-on-request). Verify the live Android source, APK signing, and any requested Drive upload before returning a link.
+- In SmartLingo requests, **ggdrive** means the [dedicated SmartLingo APK folder](https://drive.google.com/drive/folders/1ixuZ1ZR-NnYeoA15sCN9d4AQCuoLi42_). Scope each upload and its verification to that folder ID. If it is inaccessible, keep the artifact for retry and report the error. Never fall back to My Drive or another folder.
 
 ## Product constraints
 - English-speaking adults; practical metropolitan French for newcomers to France, plus Japanese with English explanations and readings. Both use the shared learner. French covers draft foundations/A1–A2; Japanese includes basic kana and selected draft tasks through estimated B1, without full CEFR/JLPT coverage claims.

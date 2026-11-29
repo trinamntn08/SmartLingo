@@ -2,6 +2,14 @@
 
 Track every work request here, including status checks, reviews and documentation tasks. Follow [the session workflow](SESSION_WORKFLOW.md#repository-check-and-synchronization-first) before reporting status or editing. Keep one dated entry per task, update it as work progresses, and preserve previous entries. Full implementation evidence belongs in linked plans, decisions and Git history; [the checkpoint](SESSION_CHECKPOINT.md) owns the latest recovery action.
 
+## 2026-11-29 Pin ggdrive to the dedicated SmartLingo folder
+
+- Start. At 09:39 CET, Europe/Paris, inspected 23 worktrees. The tracked primary checkout at `D:/dev/projects/SmartLingo` matched its live upstream `docs/cloud-drive-setup` at `f52b78126c6b99dc4d9528f83dfc810849cfba5d`, ahead/behind 0/0. An existing untracked local file was excluded. Fetched all 86 branch heads from `https://github.com/trinamntn08/SmartLingo.git` and matched all names and SHAs to GitHub.
+- Cloud comparison. Android 0.2.10 at `fa4b7af60fbba91b6bb6a3d4c0a574691675a3b4`, Android 0.2.9 at `d9c0fb1a80a79eb11d78526358853df3b9faa8f6` and the shared-course branch at `a70d5e8ed90ec7a21c64335469589c13bb3b8962` use the same explicit folder ID in their APK runbooks. Their instructions do not define the ggdrive shorthand or pin the remote default. The older Cloud workflow ref at `b56c7c16176a9c82e38ccab3e70294d58c39fea1` does not contain the folder-specific runbook. The Android and learner changes remain on their own branches. This configuration task does not include a preview handoff.
+- Scope. Recorded the owner's alias in `AGENTS.md`, the [Cloud runbook](CLOUD_WORKFLOW.md#build-and-upload-the-smartlingo-apk-on-request), and [decision 0052](decisions/0052-dedicated-smartlingo-ggdrive-folder.md). The runbook pins the folder ID across the preflight, upload and read-back. It stops if the folder is inaccessible.
+- Checks. Repository and TypeScript checks passed. The Bash blocks passed syntax checks. Mocked rclone verified the configured root check, explicit folder scoping despite a conflicting default, successful upload and read-back, no upload after failed preflight, and no metadata returned after hash mismatch.
+- Cloud environment. Saved the dedicated remote root and added the ggdrive rule to the existing SmartLingo Start skill. Preserved the previous Start skill text. The Cloud editor displayed **Environment published**, and reopening the variables dialog showed the saved folder key. The web task picker exposed only **Default environment**, so a fresh SmartLingo Cloud listing was not run. No APK was built or uploaded. The next requested delivery starts with the folder-scoped preflight.
+
 ## 2026-11-28 Write the on-request Android APK runbook
 
 - Matched all 81 live GitHub heads with fetched refs. The documentation branch matched origin at `8b7f826`. Reviewed the verified Android source at `8bbfa9c` and separate Cloud setup branch at `d7ad551`.

@@ -31,7 +31,7 @@ import { TopicSidebar } from '../ui/TopicSidebar';
 import { colors, designTokens, styles as s } from '../ui/theme';
 import { useLearning, type LearningModel } from '../ui/useLearning';
 import { tabRoute, useLearnerNavigation } from './useLearnerNavigation';
-import { useNavigation } from './WebNavigation';
+import { learnerScrollKey, useNavigation } from './WebNavigation';
 import { routeHref } from './routes';
 
 interface LearnerAppProps {
@@ -47,7 +47,7 @@ export function LearnerApp({ active, onOpenEditor }: LearnerAppProps) {
   const [childWriteBlocked, setChildWriteBlocked] = useState(false);
   const switchingBlocked = globalModel.busy || !!globalModel.saveError || childWriteBlocked || courseLearning.busy || !!courseLearning.saveError;
   const navigation = useNavigation();
-  const { registerBlock, read, write } = navigation;
+  const { registerBlock, registerLearnerScroll, read } = navigation;
   useLayoutEffect(() => {
     registerBlock(active && switchingBlocked, 'learner');
     return () => registerBlock(false, 'learner');
@@ -65,6 +65,14 @@ export function LearnerApp({ active, onOpenEditor }: LearnerAppProps) {
     lessonIds.has(event.lessonId) || (language === 'ja-JP' && isAlphabetLessonId(event.lessonId))), [globalModel.events, language, lessonIds]);
   const model: LearningModel = { ...globalModel, notebook, events };
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const learnerReady = active && !catalogue.loading && !model.loading;
+  useLayoutEffect(() => {
+    if (!learnerReady) return;
+    return registerLearnerScroll(() => {
+      const node: unknown = scroll.current?.getScrollableNode();
+      return typeof HTMLElement !== 'undefined' && node instanceof HTMLElement ? node.scrollTop : undefined;
+    });
+  }, [learnerReady, registerLearnerScroll]);
   const { width } = useWindowDimensions();
   const compact = width < designTokens.layout.compactBreakpoint;
   const compactAndroid = compact && isAndroidApp();
@@ -81,8 +89,8 @@ export function LearnerApp({ active, onOpenEditor }: LearnerAppProps) {
     wasInCatalogue.current = route.kind === 'courses';
   }, [route.kind]);
   useLayoutEffect(() => {
-    if (active && !catalogue.loading && !model.loading) scroll.current?.scrollTo({ y: Number(read('learner.scroll') ?? 0), animated: false });
-  }, [visit, active, catalogue.loading, model.loading]);
+    if (learnerReady) scroll.current?.scrollTo({ y: Number(read(learnerScrollKey) ?? 0), animated: false });
+  }, [visit, learnerReady]);
   const showLibrary = route.kind === 'topics' && !choosing;
   const wideToday = route.kind === 'today' && !choosing && width >= designTokens.layout.sidebarBreakpoint;
   const topics = useMemo(() => groupLessonTopics(lessons), [lessons]);
@@ -216,7 +224,6 @@ export function LearnerApp({ active, onOpenEditor }: LearnerAppProps) {
         {renderTopicNavigation(false)}
       </View>}
       <ScrollView testID="learner-content" ref={scroll} style={{ flex: 1, minWidth: 0 }} keyboardShouldPersistTaps="handled"
-        onScroll={event => { if (active) write('learner.scroll', event.nativeEvent.contentOffset.y); }} scrollEventThrottle={16}
         contentContainerStyle={{ flexGrow: 1 }}>
         <View role="main" nativeID={learnerContentId} tabIndex={-1}
           style={[s.main, showLibrary && { maxWidth: designTokens.layout.libraryMaxWidth, paddingTop: 20 },

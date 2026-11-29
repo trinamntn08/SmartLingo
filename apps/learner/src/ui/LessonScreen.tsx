@@ -15,7 +15,7 @@ import { ContextImage } from './ContextImage';
 import type { ContextPhoto } from './contextPhotos';
 import { getLessonDialoguePhoto } from './dialoguePhotos';
 import { routePress } from './routePress';
-import { useNavigation, useVisitState } from '../app/WebNavigation';
+import { learnerScrollKey, useNavigation, useVisitState } from '../app/WebNavigation';
 import { SupplementaryPractice } from './SupplementaryPractice';
 import { lessonStages, routeHref, topicRouteKey, type LessonStage } from '../app/routes';
 
@@ -82,7 +82,7 @@ export function LessonScreen({ lesson, model, onExit, studyDayHref, sequence, ro
   const titleId = useId();
   const headingId = useId();
   const focusLocalStage = useRef<LessonStage | null>(null);
-  const restoringScroll = useRef(Number(read('learner.scroll') ?? 0) > 0);
+  const restoringScroll = useRef(Number(read(learnerScrollKey) ?? 0) > 0);
   const compact = useWindowDimensions().width < tokens.layout.compactBreakpoint;
   const compactCourse = compact && !!courseSession;
   const lessonStatus = lesson.status === 'draft' ? 'Draft' : 'Published';

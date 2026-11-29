@@ -1,4 +1,4 @@
-import { createContext, useContext, useLayoutEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { Platform } from 'react-native';
 import { audio } from '../audio';
 import { isAndroidApp, learnerDocumentHref } from '../platform/runtime';
@@ -13,11 +13,13 @@ interface Navigation {
   navigate: (route: AppRoute, options?: MoveOptions) => void;
   backTo: (fallback: AppRoute, match?: (route: AppRoute) => boolean, search?: boolean, replaceFallback?: boolean) => void;
   registerBlock: (blocked: boolean, owner?: string) => void;
+  registerLearnerScroll: (readOffset: () => number | undefined) => () => void;
   read: (key: string) => unknown;
   write: (key: string, value: unknown) => void;
 }
 
 const metadataKey = 'smartlingoNavigationV2';
+export const learnerScrollKey = 'learner.scroll';
 const visitLimit = 96;
 const browser = () => Platform.OS === 'web' && typeof window !== 'undefined' ? window : undefined;
 const token = () => Math.random().toString(36).slice(2);
@@ -61,11 +63,28 @@ export function WebNavigation({ children }: { children: ReactNode }) {
   const blockers = useRef(new Set<string>());
   const restoration = useRef<string | null>(null);
   const afterRestoration = useRef<(() => void) | null>(null);
+  const learnerScroll = useRef<(() => number | undefined) | null>(null);
+  const registerLearnerScroll = useCallback((readOffset: () => number | undefined) => {
+    learnerScroll.current = readOffset;
+    return () => { learnerScroll.current = null; };
+  }, []);
 
   function retainVisit(visit: string, snapshot: Map<string, unknown>) {
     visits.current.delete(visit);
     visits.current.set(visit, snapshot);
     if (visits.current.size > visitLimit) visits.current.delete(visits.current.keys().next().value!);
+  }
+
+  function writeVisit(visit: string, key: string, value: unknown) {
+    const snapshot = visits.current.get(visit) ?? new Map<string, unknown>();
+    snapshot.set(key, value);
+    retainVisit(visit, snapshot);
+  }
+
+  function captureLearnerScroll() {
+    // Read the outgoing pane before route changes can reset its scroll position.
+    const offset = learnerScroll.current?.();
+    if (offset !== undefined) writeVisit(current.current.visit, learnerScrollKey, offset);
   }
 
   function display(next: Entry) {
@@ -101,6 +120,7 @@ export function WebNavigation({ children }: { children: ReactNode }) {
         web.history.go(previous.index - meta.index);
         return;
       }
+      captureLearnerScroll();
       const chooser = route.kind === 'listening' && !route.library && meta?.chooser === true;
       const inPageEditor = route.kind === 'editor' && web.location.hash === '#editor' && !meta;
       const next: Entry = {
@@ -135,6 +155,7 @@ export function WebNavigation({ children }: { children: ReactNode }) {
     const href = learnerDocumentHref(routeHref(route));
     const chooser = route.kind === 'listening' && route.chooser ? true : undefined;
     if (!options.repeat && previous.href === href && previous.chooser === chooser && previous.route.kind === route.kind) return;
+    captureLearnerScroll();
     const next: Entry = { group: previous.group, index: previous.index + (options.replace ? 0 : 1), visit: token(), href, route, chooser };
     const web = browser();
     if (web) save(web, next, !!options.replace);
@@ -162,16 +183,11 @@ export function WebNavigation({ children }: { children: ReactNode }) {
     navigate(fallback, { replace: replaceFallback });
   }
 
-  function write(key: string, value: unknown) {
-    const snapshot = visits.current.get(entry.visit) ?? new Map<string, unknown>();
-    snapshot.set(key, value);
-    retainVisit(entry.visit, snapshot);
-  }
-
   return <Context.Provider value={{
     route: entry.route, visit: entry.visit, navigate, backTo,
     registerBlock: (blocked, owner = 'feature') => { if (blocked) blockers.current.add(owner); else blockers.current.delete(owner); },
-    read: key => visits.current.get(entry.visit)?.get(key), write,
+    registerLearnerScroll,
+    read: key => visits.current.get(entry.visit)?.get(key), write: (key, value) => writeVisit(entry.visit, key, value),
   }}>{children}</Context.Provider>;
 }
 

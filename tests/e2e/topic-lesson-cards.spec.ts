@@ -53,8 +53,15 @@ test('topic cards preserve order and continue to the next lesson after completio
   const completed = page.url();
   await next.scrollIntoViewIfNeeded();
   const scroll = () => page.getByTestId('learner-content').evaluate(element => element.scrollTop);
-  const before = await scroll();
-  await next.press('Enter');
+  const before = await next.evaluate(button => {
+    const content = button.closest<HTMLElement>('[data-testid="learner-content"]')!;
+    // Navigate in the same task, before the last scroll event can reach React.
+    content.scrollTop += content.scrollTop > 48 ? -48 : 48;
+    const position = content.scrollTop;
+    (button as HTMLElement).click();
+    return position;
+  });
+  if (info.project.name === 'small-screen') expect(before).toBeGreaterThan(0);
   await expect(page).toHaveURL(new RegExp(`/${second.id}/dialogue$`));
   await expect(page.getByRole('heading', { name: second.subtitle, exact: true })).toBeFocused();
   await expect(page.getByText('Lesson 2 of 3', { exact: true })).toBeVisible();
@@ -62,7 +69,7 @@ test('topic cards preserve order and continue to the next lesson after completio
   await expect(page).toHaveURL(completed);
   await expect.poll(async () => Math.abs(await scroll() - before)).toBeLessThanOrEqual(2);
   if (before > 0) await expect(page.getByRole('heading', { name: first.subtitle, exact: true })).not.toBeFocused();
-  await next.click();
+  await next.press('Enter');
   await button(`Previous lesson: ${first.subtitle}`).click();
   await expect(page.getByRole('heading', { name: 'Lesson complete', exact: true })).toBeVisible();
   await button('All lessons').click();

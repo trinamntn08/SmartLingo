@@ -90,7 +90,7 @@ Use `npm.cmd` in PowerShell if execution policy blocks `npm.ps1`. Dependencies/c
 | `npm run setup:codex` | Install matching project configuration; refuses conflicting files. |
 | `npm run pack:check` | Inspect bootstrap tooling packaging; not a deployable app. |
 
-Detailed commands, fixtures and verification limits belong in [Testing](docs/TESTING.md). Repository CI is configured; an individual CI run must be checked separately. No live website deployment is established by these commands.
+Detailed commands, fixtures and verification limits belong in [Testing](docs/TESTING.md). GitHub verification runs on request. Check the result of each remote run separately.
 
 ## Start here
 

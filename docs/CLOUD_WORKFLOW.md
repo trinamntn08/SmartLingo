@@ -38,7 +38,8 @@ Before starting a task or handing off the shared preview, follow the [full inven
 
 1. In Cloud, record the requested outcome, changed feature, base SHA, actual checks and pending work in the checkpoint and work log. For a learner change, include where to open it and whether local integration remains pending. Commit the handoff notes with the reviewed change.
 2. Push the assigned task branch to GitHub under the standing checkpoint policy. Read its live ref with `git ls-remote --exit-code --heads origin refs/heads/<task-branch>` and verify the returned SHA against `git rev-parse HEAD`. Include the GitHub branch link, full verified SHA, checks and learner entry point in the final handoff. If the push is blocked, preserve the commit and report the exact failure and how the source can be recovered.
-3. When resuming locally, find the handoff among all fetched branches, compare the Cloud changes with the intended preview branch, and record their disposition. For authorised integration, verify the new build and the feature from the shared preview before calling it available there. [Cloud-to-local procedure](SESSION_WORKFLOW.md#cloud-to-local-handoff)
+3. For a completed repository task, merge to `main`, verify its live SHA, and retire the completed task checkout and unused generated files where the environment permits. Record any outstanding merge or cleanup blocker. [Task closeout](SESSION_WORKFLOW.md#delivery-to-main)
+4. When resuming locally, find the handoff among all fetched branches and compare the Cloud changes with the intended preview source. Verify the new build and feature in the shared preview before reporting local availability. [Cloud-to-local procedure](SESSION_WORKFLOW.md#cloud-to-local-handoff)
 
 ## Create the reusable environment
 
@@ -135,7 +136,7 @@ Install `age` and run `age-keygen -o '<private-key-path-outside-the-repository>'
 2. Open **Actions → Build Android APK and upload to ggdrive → Run workflow**. Select `main`. Enter the full filename, including `.apk`, in `previous_apk` and its 64-character SHA-256 in `previous_sha256`. Select **Run workflow**. [SmartLingo Actions](https://github.com/trinamntn08/SmartLingo/actions)
 3. Open the run summary when it succeeds. Follow its folder link and download the exact filename shown. The summary includes the APK version, source SHA and verified SHA-256. The workflow reads the previous APK from the dedicated folder, checks its hash, and uses the original signing key. The signed update must use the same Android package and certificate and have a higher version code. The workflow uploads with immutable naming, confirms the bytes read back from the same folder, and keeps the existing Drive permissions.
 
-The workflow runs on request. GitHub push and pull request checks use the regular verification workflow. If the previous APK is unavailable, its hash differs, or the signer or version code fails validation, use the failed step to identify the issue. [Android installation and recovery](ANDROID_TESTING.md#4-keep-learning-data-during-an-update)
+Both **Verify SmartLingo** and **Build Android APK and upload to ggdrive** run only on explicit dispatch. Routine pushes and pull request updates use local validation. If the previous APK is unavailable, its hash differs, or the signer or version code fails validation, use the failed step to identify the issue. [Android installation and recovery](ANDROID_TESTING.md#4-keep-learning-data-during-an-update)
 
 ### Recover the verified APK after a Drive error
 
@@ -152,7 +153,19 @@ Compare the SHA-256 of `SmartLingo-preview.apk` with the `sha256` field in `Smar
 
 ## Build and upload the SmartLingo APK on request
 
-Ask **Build the latest SmartLingo APK update and upload it to ggdrive**. Use the published SmartLingo Cloud environment and the dedicated folder above. For an in-place update, identify the original APK already installed on the phone. A request for a local build or a build-only check leaves the APK local. For a manual GitHub run, see [Build and upload from GitHub Actions](#build-and-upload-from-github-actions).
+Ask **Build the latest SmartLingo APK update and upload it to ggdrive**. This request authorizes the agent to run the GitHub Actions workflow and complete the Drive delivery. Use the GitHub Actions setup above and identify the exact installer already on the phone from the verified delivery record. If the target installation cannot be identified, ask which installer to use before dispatching.
+
+Verify live `main` and use the authenticated GitHub Actions UI or CLI to dispatch the release once. With the CLI, pass the verified installer filename and SHA-256:
+
+```sh
+gh workflow run android-apk.yml --repo trinamntn08/SmartLingo --ref main \
+  --raw-field "previous_apk=$previous_apk_filename" \
+  --raw-field "previous_sha256=$previous_apk_sha256"
+```
+
+Identify the resulting run, confirm its source SHA, and follow it to completion. Report the run link and, after successful Drive read-back, the exact APK filename, SHA-256 and folder link from its summary. If the run fails, report the failed step and use the encrypted recovery procedure above when an artifact is available. [GitHub CLI dispatch](https://cli.github.com/manual/gh_workflow_run) · [Run monitoring](https://cli.github.com/manual/gh_run_watch)
+
+For an explicitly requested local or Codex Cloud build, follow the steps below. A build-only request leaves the artifact with the build runner.
 
 ### One-time build setup
 
@@ -211,7 +224,7 @@ Reopen the same task to continue its existing work across devices. Start a new t
 
 ## GitHub verification
 
-[The workflow](../.github/workflows/verify.yml) runs on pull requests, pushes to `main`, and manual dispatch once present on the default branch. It uses Ubuntu 24.04, the repository's Node version and npm 11.17.0. It runs repository/TypeScript and tooling/application tests, plus Chromium desktop/narrow and exported offline journeys. Browser tests use two workers; offline tests retain their one-worker configuration.
+[Verify SmartLingo](../.github/workflows/verify.yml) runs on explicit dispatch from **Actions → Verify SmartLingo → Run workflow**. It uses Ubuntu 24.04, the repository's Node version and npm 11.17.0. It runs repository and TypeScript checks, tooling and application tests, desktop and narrow Chromium journeys, and exported offline journeys. Browser tests use two workers. Offline tests use one worker.
 
 Actions have read-only repository permissions and do not receive provider secrets or publish anything. Failed browser diagnostics contain isolated test fixtures and expire after seven days. No deployment or public preview URL is created. Green checks become evidence only after the remote jobs actually finish; branch protection is not configured by adding a workflow file.
 

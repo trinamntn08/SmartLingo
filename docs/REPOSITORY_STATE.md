@@ -45,8 +45,10 @@ Hosted build/test commands from the Cloud branch likewise do not exist automatic
 
 ## Safe continuation
 
+On 2026-11-29 the sibling session directory was consolidated into the primary checkout's ignored `.worktrees/` directory. The paths above record the earlier inspections. See [the migration record](WORK_LOG.md#2026-11-29-consolidate-local-smartlingo-worktrees) and [the placement procedure](SESSION_WORKFLOW.md#local-worktree-placement).
+
 1. Before every task or status/progress answer, follow [repository check and synchronization first](SESSION_WORKFLOW.md#repository-check-and-synchronization-first). Inspect local work, fetch all origin branches, compare the full fetched and live branch inventories, check relevant Cloud handoffs, and safely synchronize the intended baseline. Record the evidence and any unresolved difference in [WORK_LOG](WORK_LOG.md).
 2. Start the task from the branch containing the intended implementation. Preserve unrelated changes and generated local files; do not copy an entire older worktree over newer source.
 3. Keep code synchronization separate from browser data transfer. Notebook/progress live in browser IndexedDB, not Git; transfer them only through private explicit learning backups. Backup v4 needs a compatible app and cannot be imported by the older Android source.
 4. Before preview handoff, refresh the full inventory and [Cloud inclusion check](SESSION_WORKFLOW.md#cloud-to-local-handoff). Rebuild from the reconciled source. Verify the actual preview process/worktree, served build identity and the learner entry point for each Cloud change included in the handoff.
-5. Commit deliberate task paths, push the assigned topic branch normally and verify the live remote SHA. Standing authorization does not include merging, force-pushing, changing main or deployment.
+5. Commit deliberate task paths and verify the published topic-head SHA. At closeout, merge the completed task, verify live main and remove the idle task checkout and unused generated files. [Delivery and cleanup procedure](SESSION_WORKFLOW.md#delivery-to-main)

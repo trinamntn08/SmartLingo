@@ -9,7 +9,7 @@ The owner can run a private Android update delivery from GitHub Actions. The wor
 
 ## Relevant context
 
-The existing Android builder signs a new version with the earlier installer's key and verifies the package, signing certificate, version and bundled learner. The Cloud runbook defines the dedicated `ggdrive` folder. The public repository uses a separate review workflow for ordinary pushes and pull requests.
+The existing Android builder signs a new version with the earlier installer's key and verifies the package, signing certificate, version and bundled learner. The Cloud runbook defines the dedicated `ggdrive` folder. Repository verification is a separate on-demand workflow. [Trigger decision](../decisions/0056-on-demand-github-actions.md)
 
 [Android update signing](../decisions/0053-android-update-signing.md) · [Drive runbook](../CLOUD_WORKFLOW.md#build-and-upload-the-smartlingo-apk-on-request) · [Manual workflow runs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
 

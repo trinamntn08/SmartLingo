@@ -44,7 +44,8 @@ interface LessonSelection {
 export function OpenCoursePanel({ course, route, recommendedDay, learning, model, lessons }: CourseProps) {
   const { width, height } = useWindowDimensions();
   const compact = width < designTokens.layout.compactBreakpoint;
-  const compactAndroid = compact && isAndroidApp();
+  const android = isAndroidApp();
+  const compactAndroid = compact && android;
   const sidebarMinimumHeight = course.language === 'ja-JP' ? 720 : 640;
   const sidebar = Platform.OS === 'web' && width >= 900 && height >= sidebarMinimumHeight
     ? (width >= designTokens.layout.fullNavBreakpoint ? 'wide' : 'medium') : undefined;
@@ -52,8 +53,9 @@ export function OpenCoursePanel({ course, route, recommendedDay, learning, model
   const learn = tabRoute('Learn', course.language);
   const outlineId = useId();
   const outlineButtonId = `${outlineId}-button`;
-  const outlineOpen = !!route.outline;
-  const lessonRoute = outlineOpen ? { ...route, outline: undefined } : route;
+  const [webOutlineOpen, setWebOutlineOpen] = useVisitState('course.outline.open', false);
+  const outlineOpen = !!route.outline || (!android && webOutlineOpen);
+  const lessonRoute = route.outline ? { ...route, outline: undefined } : route;
   const [level, setLevel] = useVisitState<CourseDay['level'] | 'All'>(outlineLevelKey, 'All');
 
   const requestedDay = course.days.find(item => item.id === route.dayId);
@@ -88,6 +90,10 @@ export function OpenCoursePanel({ course, route, recommendedDay, learning, model
   }
 
   function toggleOutline() {
+    if (!android && !route.outline) {
+      setWebOutlineOpen(value => !value);
+      return;
+    }
     if (!outlineOpen) {
       navigate({ ...route, outline: true }, { snapshot: { 'course.outline-opened': true, [outlineLevelKey]: level } });
     } else if (read('course.outline-opened')) {
@@ -110,7 +116,7 @@ export function OpenCoursePanel({ course, route, recommendedDay, learning, model
     const destination = { ...lessonRoute, dayId: target.id, sectionId: courseLessonStageId(targetStage) };
     function open(afterSave: boolean) {
       focusOutlineButton();
-      navigate(destination, { afterSave, replace: outlineOpen,
+      navigate(destination, { afterSave, replace: !!route.outline,
         snapshot: level === 'All' ? snapshot : { ...snapshot, [outlineLevelKey]: level } });
     }
     if (browseOnly) { open(false); return; }
@@ -190,7 +196,7 @@ export function OpenCoursePanel({ course, route, recommendedDay, learning, model
           <Text accessibilityRole="header" style={s.heading}>Checkpoint progress</Text>
           <Text accessibilityLiveRegion="polite" style={s.body}>{completedPracticeIds.length} of {lesson.japanesePractice?.tasks.length ?? 0} practice activities saved · {guide.checkpoint.filter(task => completedPracticeIds.includes(task.id)).length} of {guide.checkpoint.length} checkpoint activities saved</Text>
         </View>}
-        {isAndroidApp() && stage === 'sentence' && <RelatedCoursePractice section={{ ...lessonRoute, dayId: day.id, sectionId }} lessons={lessons} disabled={disabled} />}
+        {android && stage === 'sentence' && <RelatedCoursePractice section={{ ...lessonRoute, dayId: day.id, sectionId }} lessons={lessons} disabled={disabled} />}
         <CourseCredits course={course} />
       </View>
     </View>

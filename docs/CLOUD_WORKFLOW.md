@@ -1,8 +1,10 @@
 # GitHub and phone-driven Codex Cloud work
 
-Reviewed: 2026-11-16 (Europe/Paris). GitHub state and CI below were checked directly. The owner confirms republishing the environment and opening it on the phone; a command-level Cloud acceptance report has not yet been supplied. See [the session checkpoint](SESSION_CHECKPOINT.md) for the current handoff.
+Prepared: 2026-11-16 (Europe/Paris). Environment activation and remote check results are recorded in [the session checkpoint](SESSION_CHECKPOINT.md); this guide alone does not establish that an environment is published.
 
-For a beginner diagram-led explanation of the app, data storage, remote work and deployment stages, read [Architecture and deployment explained](ARCHITECTURE_EXPLAINED.md).
+Source selection refreshed for the bilingual main integration on 2026-11-29. Verify all live GitHub branch heads before selecting the intended source. Client navigation and external service details retain their original check date below.
+
+For the app, data storage, remote work and deployment stages, see [Architecture and deployment explained](ARCHITECTURE_EXPLAINED.md).
 
 ## Scope and acceptance
 
@@ -10,7 +12,7 @@ The owner requested a second working route that can be driven from a phone witho
 
 Accept this setup when the current source is on GitHub without rewriting history, a setup pull request exposes its checks, a published SmartLingo cloud environment passes its baseline checks, and a phone-started task can verify the expected checkout. Repository preparation can finish before account-specific environment activation.
 
-## Current readiness
+## Cloud readiness recorded on 2026-11-16
 
 | Area | Verified state on 2026-11-16 |
 | --- | --- |
@@ -18,37 +20,41 @@ Accept this setup when the current source is on GitHub without rewriting history
 | Current app CI | [Run 43951957211](https://github.com/trinamntn08/SmartLingo/actions/runs/43951957211) on `4d6a4a1` succeeds: repository/TypeScript, 18 tooling, 190 application, 81 browser and 8 offline cases; one intentional browser skip |
 | Cloud environment | Owner confirms it was updated and republished |
 | Phone access | Owner confirms opening the republished environment under Codex on the phone |
-| Command-level acceptance | Still to record: correct fetched source, runtime versions and successful checks from a new phone-started Cloud task |
+| Command-level acceptance | Pending at the time. See the current checkpoint for later evidence |
 
 Ordinary source work uses the Cloud checkout and GitHub. The curriculum expansion verified Cloud push access on 2026-11-23. The separate phone setup check verifies the checkout and runtime from a fresh task. [Verified feature branch](https://github.com/trinamntn08/SmartLingo/tree/feat/french-topics-japanese-course)
 
 ## Source baseline
 
-Fetch and use the latest `origin/main` for setup, read-only acceptance checks, and new source tasks. The app history from `chore/cloud-workflow` includes the learner checkpoint `d5a56ed`, the narrow-screen focus fix `5d80acb`, and the Cloud preparation. Use the instructions below if a saved Cloud environment still fetches the older tooling scaffold. [App history](https://github.com/trinamntn08/SmartLingo/pull/1)
+For current French/Japanese learner work, check the verified `origin/main` as the starting point for source selection. Compare all fetched branch heads with GitHub and inspect relevant Cloud work before selecting the baseline. The earlier learner branches, verified Android delivery branches and hosted branch preserve their own checkpoints. See [repository state](REPOSITORY_STATE.md) for source and worktree context.
 
-| Branch | Purpose and integration state |
-| --- | --- |
-| `main` | Default branch and app baseline |
-| `chore/cloud-workflow` | Original branch for the app and Cloud preparation |
-| `chore/a1-a2-curriculum-review` at `8ba59ae` | Uploaded research/candidate drafts and validator, not integrated into the app branch or published curriculum |
-| `chore/concurrent-sessions` at `8e36885` | Uploaded local worktree tooling, not integrated into the app branch; its commands are not available here yet |
-| Other uploaded branches | Preserved feature/history checkpoints; uploading them does not combine their changes |
+For an explicitly requested hosted continuation, also inspect `codex/free-learner-cloud-deploy` and the [historical deployment brief](CLOUD_DEPLOY_PROMPT.md). That older branch contains hosting capability gates, not the current Japanese hub; its checkpoint reports account/network-blocked publication and no live URL. A release of the current app needs deliberate reconciliation and validation before deployment. Fetch again before relying on any recorded SHA; Git synchronization alone does not combine the implementations.
 
-Use the direct-push workflow for completed tasks. Preserve other contributors' commits when integrating concurrent work. [Delivery to main](SESSION_WORKFLOW.md#delivery-to-main)
+The earlier `chore/cloud-workflow` preparation is preserved in Git. Account-specific work and `chore/concurrent-sessions` tooling remain separate branch work, not capabilities established by this checkout. The owner's later automatic task-branch commit/push instruction is reconciled here through [ADR 0021](decisions/0021-automatic-task-branch-pushes.md); it is policy, not installed automation. Do not select a branch simply because its name sounds relevant.
+
+Before starting a task or handing off the shared preview, follow the [full inventory and Cloud-to-local checks](SESSION_WORKFLOW.md#cloud-to-local-handoff). Use the source named by the task and verify its ancestry before making a new task branch. Check the actual GitHub ref and verified SHA for delivery evidence. Never force-push, replace this repository or overwrite another task's branch.
+
+## Hand off Cloud work to local
+
+1. In Cloud, record the requested outcome, changed feature, base SHA, actual checks and pending work in the checkpoint and work log. For a learner change, include where to open it and whether local integration remains pending. Commit the handoff notes with the reviewed change.
+2. Push the assigned task branch to GitHub under the standing checkpoint policy. Read its live ref with `git ls-remote --exit-code --heads origin refs/heads/<task-branch>` and verify the returned SHA against `git rev-parse HEAD`. Include the GitHub branch link, full verified SHA, checks and learner entry point in the final handoff. If the push is blocked, preserve the commit and report the exact failure and how the source can be recovered.
+3. When resuming locally, find the handoff among all fetched branches, compare the Cloud changes with the intended preview branch, and record their disposition. For authorised integration, verify the new build and the feature from the shared preview before calling it available there. [Cloud-to-local procedure](SESSION_WORKFLOW.md#cloud-to-local-handoff)
 
 ## Create the reusable environment
 
-Use the same ChatGPT account on web/desktop and phone. In a new task, choose **Work in > Cloud > Select environment > Create environment**, or **Settings > Codex Cloud > Environments > Create environment**. Select `trinamntn08/SmartLingo`; connect GitHub if required. Existing connector access does not prove that Codex Cloud is enabled for the account.
+The following client navigation was checked on 2026-11-16; labels may change. Use the same ChatGPT account on web/desktop and phone. In a new task, choose **Work in > Cloud > Select environment > Create environment**, or **Settings > Codex Cloud > Environments > Create environment**. Select `trinamntn08/SmartLingo`; connect GitHub if required. Existing connector access does not prove that Codex Cloud is enabled for the account.
 
 Give the setup conversation this brief:
 
 ```text
 Prepare a reusable Codex Cloud environment named SmartLingo for
 https://github.com/trinamntn08/SmartLingo.git.
-Fetch origin and use the latest origin/main. Inspect and preserve existing
-work before updating. Report the branch, HEAD and fetched remote tip.
-Require HEAD to match the fetched tip and include the narrow-screen focus
-fix from 5d80acb.
+Fetch all GitHub branch heads and compare the full live and fetched inventories.
+Check the live origin/main and the relevant Cloud work across branches,
+then select the verified shared French and Japanese learner source.
+Read docs/REPOSITORY_STATE.md and confirm the intended source ancestry.
+Do not silently substitute the older hosted implementation for the current app.
+Inspect live history before creating a separate setup task branch.
 Read AGENTS.md, docs/STATUS.md, docs/SESSION_CHECKPOINT.md and
 docs/SESSION_WORKFLOW.md. Inspect the working tree before changing anything.
 Use Node 24.19.0 and npm 11.17.0 as required by the repository.
@@ -63,6 +69,8 @@ credentials, read real .env files, call paid providers, publish lessons,
 merge branches, deploy the app, or change the owner's local computer.
 Record the tested installation commands and instructions to start services
 on demand. Do not leave the learner/API running for every unrelated task.
+For repository changes, commit the handoff, push the assigned task branch,
+and verify its live GitHub SHA as described in docs/SESSION_WORKFLOW.md.
 ```
 
 On a Linux cloud runner use `npm`, not the Windows-only `npm.cmd` spelling found in historical checkpoints. The repository version files and engine checks remain authoritative. `npm run setup:finish` is a one-time bootstrap for repositories without history and must not be rerun here.
@@ -71,41 +79,111 @@ Keep provider secrets unset for normal development. The tests use fake providers
 
 Review the setup report and configuration, then save and select **Publish**. Environment publication saves the development setup; it is separate from GitHub merging, app deployment, and curriculum publication. Repository skills travel with source. Personal skills on the Windows computer do not automatically sync, and repository hook/role files do not prove runtime activation.
 
-To update an existing setup: **Settings / Paramètres > Codex Cloud > Environments / Environnements > SmartLingo > … > Edit / Modifier**. Describe the change in the setup conversation, let it prepare/test the environment, save, then select **Republish / Republier**. An unpublished environment uses **Publish / Publier**. Start a new task after republishing; existing tasks keep their own saved files and tools. The owner has already confirmed this publication step, so repeat it only if setup configuration needs another change.
+To update the published setup, use **Settings > Codex Cloud > Environments > SmartLingo > Edit**. Save the reviewed configuration and choose **Republish**. Start a new task to verify the change.
+
+## Connect the SmartLingo APK folder in Google Drive
+
+In SmartLingo requests, **ggdrive** means the [dedicated SmartLingo APK folder](https://drive.google.com/drive/folders/1ixuZ1ZR-NnYeoA15sCN9d4AQCuoLi42_). Use folder ID `1ixuZ1ZR-NnYeoA15sCN9d4AQCuoLi42_` as the root of `smartlingo_drive:`.
+
+1. Install [rclone for Windows](https://rclone.org/downloads/). Open PowerShell in the extracted folder and run `.\rclone.exe authorize drive`. Approve rclone in the browser on that same PC with the Google account that can access the SmartLingo Drive folder. The local callback URL only works on the machine running rclone.
+2. Copy the entire JSON object printed between the rclone output markers, including both braces and the `refresh_token` field. Paste it straight into the value field in step 3. Keep it out of chat, screenshots, repository files and Git.
+3. Open **Settings → Codex Cloud → Environments → SmartLingo → Edit → Environment variables → Manage**. Set the values below. Rclone reads the JSON directly from the running process, so use the environment-variable panel. Save the dialog, then publish if the editor shows unpublished changes.
+
+   | Key | Value |
+   | --- | --- |
+   | `RCLONE_CONFIG_SMARTLINGO_DRIVE_TYPE` | `drive` |
+   | `RCLONE_CONFIG_SMARTLINGO_DRIVE_ROOT_FOLDER_ID` | `1ixuZ1ZR-NnYeoA15sCN9d4AQCuoLi42_` |
+   | `RCLONE_CONFIG_SMARTLINGO_DRIVE_TOKEN` | The complete rclone JSON object, with no extra quotes or code fences |
+
+4. If public internet access is restricted, check **Additional allowed domains** for `www.googleapis.com` and `oauth2.googleapis.com`. The first serves Drive requests and the second refreshes credentials.
+5. Start a fresh Cloud chat with **SmartLingo** selected. Run this read-only check to confirm the published root. It suppresses file names.
+
+   ```bash
+   test "${RCLONE_CONFIG_SMARTLINGO_DRIVE_ROOT_FOLDER_ID:-}" = '1ixuZ1ZR-NnYeoA15sCN9d4AQCuoLi42_' &&
+     rclone lsf smartlingo_drive: >/dev/null
+   ```
+
+   Exit code `0` means the configured folder ID matched and the listing succeeded. A listing checks read access. [Rclone root folder ID](https://rclone.org/drive/#root-folder-id) · [Per-remote environment variables](https://rclone.org/docs/#config-file)
+
+If rclone cannot find the remote, check the exact `TYPE` key, the literal value `drive`, and the underscore in the remote name. If the token cannot be decoded, check that the pasted value is the complete JSON object with a refresh token. Include both braces and omit wrapping quotes or extra text. If Google returns HTTP `401` or `invalid_grant`, reauthorize on Windows, replace the token value, and retry in a fresh Cloud chat. If the Cloud proxy denies HTTPS, check both allowed hosts and publish pending changes. A Google Drive `403` after successful authentication requires checking the account's access to the specific folder. Keep raw errors private if they contain credentials.
+
+[rclone browser authorization](https://rclone.org/remote_setup/) · [Codex Cloud environment variables](https://learn.chatgpt.com/docs/environments/cloud-environments#configure-environment-variables-and-network-secrets)
+
+## Build and upload the SmartLingo APK on request
+
+Ask **Build the latest SmartLingo APK and upload it to ggdrive**. Use the published SmartLingo Cloud environment and the dedicated folder above. A request for a local build or a build-only check leaves the APK local.
+
+### One-time build setup
+
+- Use Node and npm versions specified by the selected Android branch. Android 0.2.10 uses Node 24.19.0 and npm 11.17.0.
+- Install a complete JDK 21 and set `JAVA_HOME`. Install Android SDK Platform 36, Build-Tools 35.0.0, and Platform-Tools, and set `ANDROID_HOME` to that SDK. Use the checked-in Gradle wrapper. Follow the Android branch's `docs/ANDROID_TESTING.md` for platform-specific setup and SDK licences.
+- Keep the signer and its passwords outside Git and out of build output. A Windows debug key and a Cloud debug key can differ. Keep access to the original key for builds intended to update an existing phone installation.
+- Complete the Drive setup [above](#connect-the-smartlingo-apk-folder-in-google-drive) once. After any settings change, save the dialog, select **Save draft** if enabled, and publish if there are unpublished changes. Start a fresh Cloud chat to verify the effective configuration. Reuse the configured token for later builds while it works.
+- If a dependency download is blocked, identify the exact host and whether the Cloud proxy or the upstream service denied it. Keep internet access restricted and use the existing downloaded tools or an isolated Windows build when possible. The uploaded file must come from the verified Android source in this run.
+
+### Run each build
+
+1. Fetch and compare all live GitHub heads using the [repository session workflow](SESSION_WORKFLOW.md#repository-check-and-synchronization-first). Identify the latest published Android build branch that includes `apps/android` and `build:apk`. Verify the full SHA against the live branch. Use the [Android delivery entry](WORK_LOG.md#2026-11-29-latest-learner-integration-and-android-apk) to find the last verified source, then recheck the live refs on each request. Keep an Android-ready build separate from newer web-only work unless the owner requests integration.
+2. Build from a clean, isolated checkout of that SHA. The environment's initial working copy may point to the older Cloud setup branch. Leave existing worktrees, installed phone data, and configuration files alone.
+3. Run the commands below in the Android checkout. On Windows, use `npm.cmd` in place of `npm`.
+
+   ```bash
+   npm ci
+   npm run android:doctor
+   npm run build:apk
+   ```
+
+4. Check `dist/android/SmartLingo-preview.apk` against `dist/android/SmartLingo-preview.provenance.json`. Verify the APK's source SHA, byte size and SHA-256, and verify its certificate with `apksigner verify --verbose --print-certs`. Check the package name and version with `aapt dump badging`. The verified package is `com.smartlingo.preview`. Keep the APK and provenance out of Git. [APK signature verification](https://developer.android.com/tools/apksigner)
+5. For an in-place upgrade, compare the signer and package ID with the APK actually installed on the phone and check that the candidate has a higher version code. Use the branch's `android:check-update` command if both APKs are available. If the original key is unavailable, say so in the handoff. A newly signed APK is suitable for a compatible fresh installation. Keep the previous installation intact if Android reports a signing conflict. [Android signing and app updates](https://developer.android.com/studio/publish/app-signing)
+
+### Upload and verify
+
+Before uploading, push the reviewed Android source to its build branch and verify that the APK receipt records that exact clean commit. Record the verified source SHA and the APK SHA-256 together in the delivery entry.
+
+Scope the preflight, upload and read-back to the explicit folder ID. If access fails, stop the upload, retain the verified APK and report the error. Use the same filename when retrying the same file.
+
+Set `version` to the package version verified for this build.
+
+```bash
+set -euo pipefail
+apk='dist/android/SmartLingo-preview.apk'
+version='0.2.10-preview'
+commit=$(git rev-parse --short=12 HEAD)
+sha=$(sha256sum "$apk" | cut -d ' ' -f 1)
+filename="SmartLingo-${version}-${commit}-${sha:0:12}.apk"
+drive=(rclone --drive-root-folder-id '1ixuZ1ZR-NnYeoA15sCN9d4AQCuoLi42_')
+remote_file="smartlingo_drive:$filename"
+
+"${drive[@]}" lsf smartlingo_drive: >/dev/null
+"${drive[@]}" copyto "$apk" "$remote_file" --checksum --immutable
+remote_sha=$("${drive[@]}" cat "$remote_file" | sha256sum | cut -d ' ' -f 1)
+test "$sha" = "$remote_sha"
+"${drive[@]}" lsjson --stat "$remote_file"
+```
+
+Compare the reported `Size` with `wc -c < "$apk"`, and use the returned Drive `ID` in `https://drive.google.com/file/d/FILE_ID/view`. This link uses the file's existing access settings. Keep those settings intact. If the exact file already exists with the matching hash, reuse its link. If the name exists with different content, stop before overwriting it. [rclone file metadata](https://rclone.org/commands/rclone_lsjson/)
+
+Hand back the direct file link, APK version and source SHA. Report whether signature verification and Drive read-back passed, and disclose any signing change. If the upload fails, retain the verified APK for retry or local download. Keep the token, raw environment output, rclone configuration and signing secrets out of chat and logs.
 
 ## Phone acceptance task
 
 On the phone open **Codex**, select the published SmartLingo environment, and send:
 
 ```text
-Verify SmartLingo in this new Cloud task without editing source files.
-Fetch origin and inspect the working tree. Use the latest origin/main,
-preserving existing work.
-If this task has existing edits or commits, preserve them and report the
-blocker rather than resetting, overwriting or claiming a fresh acceptance run.
-Report branch, HEAD, the remote baseline SHA and git status.
-Require HEAD to match that fetched remote tip. Verify it includes the
-narrow-screen focus fix from 5d80acb.
-Read AGENTS.md and docs/SESSION_CHECKPOINT.md. Report node --version
-and npm --version. Verify dependencies are installed from package-lock.json,
-run npm run setup if needed, then npm run check and npm test.
-Report actual results. Do not call paid providers, edit/publish curriculum,
-push changes, merge branches or deploy anything for this read-only check.
+Verify this SmartLingo cloud setup without changing source files.
+Fetch all GitHub branch heads and compare the live and fetched inventories.
+Inspect the working tree, the current shared learner lineage and matching
+Cloud handoffs before selecting the source. Preserve other tasks and report
+any source blocker. Report the inventory count, current branch and full SHA,
+the live source SHA and any relevant Cloud work pending integration.
+Confirm the shared Japanese learner and the narrow-screen focus fix
+from 5d80acb are present. Read AGENTS.md, docs/REPOSITORY_STATE.md and
+docs/SESSION_CHECKPOINT.md. Report Node and npm versions and check that
+installed dependencies match package-lock.json. Run npm run setup if needed,
+then npm run check and npm test. Report results and blockers.
 ```
 
-Reopen the same task to continue its existing work across devices. Start a new task for independent work. Task history and local learner browser storage are separate. A source checkout does not restore notebook entries or local editor publications.
-
-For every Cloud task with repository changes, record the outcome and remaining work in `docs/SESSION_CHECKPOINT.md`, commit it with the task and push directly to `main`. If delivery is blocked, preserve the commit and report the blocker. [Delivery workflow](SESSION_WORKFLOW.md#delivery-to-main)
-
-After the acceptance report passes, no further repository setup is required for ordinary Cloud work. Use this task brief for a real change:
-
-```text
-Work in the SmartLingo Cloud environment. Read AGENTS.md and the checkpoint.
-Fetch and start from origin/main. Implement [requested outcome] and commit
-completed changes. Merge locally if you used a topic branch, push directly
-to main, and report the commit on origin/main or the exact push blocker.
-Pull requests, manual checks, reviews, and CI waits are optional.
-```
+Reopen the same task to continue its existing work across devices. Start a new task for independent work, using its own branch. Include the requested outcome; the standing checkpoint policy covers committing/pushing validated work, while creating a draft pull request follows the task's scope. Keep merging and deployment explicit owner decisions. Task history and local learner browser storage are separate; source checkout does not restore notebook entries or local editor publications.
 
 ## GitHub verification
 
@@ -113,7 +191,7 @@ Pull requests, manual checks, reviews, and CI waits are optional.
 
 Actions have read-only repository permissions and do not receive provider secrets or publish anything. Failed browser diagnostics contain isolated test fixtures and expire after seven days. No deployment or public preview URL is created. Green checks become evidence only after the remote jobs actually finish; branch protection is not configured by adding a workflow file.
 
-If setup is interrupted, consult [the checkpoint](SESSION_CHECKPOINT.md) before continuing. A Cloud task can work while the PC is asleep. Automatic quota recovery and scheduled continuation require their own setup.
+If setup is interrupted, consult [the checkpoint](SESSION_CHECKPOINT.md) and the pull request's checks before continuing. A Cloud task can work while the PC is asleep, but quota recovery, scheduled continuation, and indefinite background work are not established by this setup.
 
 ## Official references
 

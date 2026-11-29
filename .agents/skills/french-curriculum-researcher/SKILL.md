@@ -71,7 +71,7 @@ Validate converted drafts with `lessonSchema`, meaningful existing content/appli
 
 ## Operational guardrails
 
-Respect existing `AGENTS.md`, owner authorisation and repo conventions. Make changes in small, reviewable batches. Do not add external dependencies or paid calls just for curriculum generation. Preserve UTF-8 French accents and stable IDs. Follow the repository checkpoint and delivery-to-main workflow for authorised changes. Curriculum publication requires separate authorisation. Report actual changes, validation performed, and remaining work, without claiming unrun tests passed. Adding this skill does not authorise curriculum expansion.
+Respect existing `AGENTS.md`, owner authorisation and repo conventions. Make changes in small, reviewable batches. Do not add external dependencies or paid calls just for curriculum generation. Preserve UTF-8 French accents and stable IDs. Follow the repository checkpoint and task-branch push workflow for authorised changes. Curriculum publication requires separate authorisation. Report actual changes, validation performed, and remaining work, without claiming unrun tests passed. Adding this skill does not authorise curriculum expansion.
 
 ## Example request
 

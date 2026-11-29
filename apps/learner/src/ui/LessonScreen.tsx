@@ -1,117 +1,380 @@
-import { useState } from 'react';
-import { Text, View } from 'react-native';
-import { checkAnswer, lessonProgress, type LearningEvent, type Lesson } from '@smartlingo/domain';
-import { Badge, Button, Speak } from './controls';
-import { Illustration } from './Illustration';
-import { VocabularyCard } from './VocabularyCard';
-import { colors, styles as s } from './theme';
-import type { LearningModel } from './useLearning';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { completedLessonPracticeIds, lessonProgress, type LessonPracticeResult, type LessonPracticeTask, type LearningEvent, type Lesson, type LessonPracticeSet, asTargetLanguage } from '@smartlingo/domain';
+import { getLearnerGrammar, getLessonPractice, type LearnerGrammarNote } from '@smartlingo/content';
+import { Button } from './controls';
+import { colors, designTokens as tokens, styles as s } from './theme';
+import type { LessonLearning } from './learningCapabilities';
+import { LessonConversation, LessonWords } from './LessonStudy';
+import { GrammarNote } from './GrammarNote';
+import { PictureActivity, SentenceActivity } from './LessonPractice';
+import { ListeningQuestionPlayer } from '../listening/ListeningQuestionPlayer';
+import { buildLessonListeningQuestion } from '../listening/lessonQuestions';
+import type { ListeningQuestion } from '../listening/comprehension';
+import { ContextImage } from './ContextImage';
+import type { ContextPhoto } from './contextPhotos';
+import { getLessonDialoguePhoto } from './dialoguePhotos';
+import { routePress } from './routePress';
+import { useNavigation, useVisitState } from '../app/WebNavigation';
+import { SupplementaryPractice } from './SupplementaryPractice';
+import { lessonStages, routeHref, topicRouteKey, type LessonStage } from '../app/routes';
 
-type Stage = 'vocabulary' | 'dialogue' | 'picture' | 'sentence' | 'finish';
-
-function resumeStage(lesson: Lesson, model: LearningModel): Stage {
-  const progress = lessonProgress(lesson, model.events);
-  if (progress.completed) return 'finish';
-  if (lesson.vocabulary.some(entry => !progress.viewedIds.has(entry.id))) return 'vocabulary';
-  if (!progress.pictureDone) return 'dialogue';
-  return progress.sentenceDone ? 'finish' : 'sentence';
+function resumeStage(wordsStudied: boolean, progress: ReturnType<typeof lessonProgress>): LessonStage {
+  return progress.completed || (wordsStudied && progress.pictureDone) ? 'sentence' : 'dialogue';
 }
 
-export function LessonScreen({ lesson, model, onExit }: { lesson: Lesson; model: LearningModel; onExit: () => void }) {
-  const progress = lessonProgress(lesson, model.events);
-  const [stage, setStage] = useState<Stage>(() => resumeStage(lesson, model));
-  const readyToFinish = lesson.vocabulary.every(entry => progress.viewedIds.has(entry.id)) && progress.pictureDone && progress.sentenceDone;
-  const count = lesson.vocabulary.filter(entry => progress.viewedIds.has(entry.id)).length + Number(progress.pictureDone) + Number(progress.sentenceDone);
+const focusStageKey = 'lesson.focus-stage';
+
+interface LessonSequence {
+  position: number;
+  total: number;
+  previous?: Lesson;
+  next?: Lesson;
+  open: (lesson: Lesson, stage?: LessonStage) => void;
+}
+
+interface LessonLink {
+  title: string;
+  href: string;
+  onOpen: () => void;
+}
+
+interface CourseLessonSession {
+  stage: LessonStage;
+  progress: { wordsStudied: boolean; pictureDone: boolean; sentenceDone: boolean; completed: boolean };
+  exitHref: string;
+  disabled: boolean;
+  browseOnly: boolean;
+  stageHref: (step: LessonStage) => string;
+  changeStage: (step: LessonStage, snapshot: Record<string, unknown>) => void;
+  studyDialogue: (snapshot: Record<string, unknown>) => void;
+  studyWords: (snapshot: Record<string, unknown>) => void;
+  record: (activity: LearningEvent['activity'], itemId: string, result: LearningEvent['result'], hints: number, after?: () => void) => void;
+  nextLesson?: LessonLink;
+  dialoguePhoto?: ContextPhoto;
+  listeningQuestion?: ListeningQuestion;
+  practice?: LessonPracticeSet;
+  practiceCompletedIds?: readonly string[];
+  onPracticeResult?: (task: LessonPracticeTask, result: LessonPracticeResult, assisted: boolean) => void;
+}
+
+export function LessonScreen({ lesson, model, onExit, studyDayHref, sequence, routed = false, courseSession, timeEstimate, extraDialogue, grammarNote }: {
+  lesson: Lesson; model: LessonLearning; onExit: () => void; studyDayHref?: string; sequence?: LessonSequence; routed?: boolean;
+  courseSession?: CourseLessonSession;
+  timeEstimate?: string;
+  extraDialogue?: ReactNode;
+  grammarNote?: LearnerGrammarNote;
+}) {
+  const { route, navigate, read } = useNavigation();
+  const [focusRoutedStage, setFocusRoutedStage] = useVisitState<LessonStage | null>(focusStageKey, null);
+  const topicProgress = useMemo(() => lessonProgress(lesson, model.events), [lesson, model.events]);
+  const progress = courseSession?.progress ?? topicProgress;
+  const studiedWords = courseSession ? (courseSession.progress.wordsStudied ? lesson.vocabulary.length : 0)
+    : lesson.vocabulary.filter(entry => topicProgress.viewedIds.has(entry.id)).length;
+  const wordsStudied = studiedWords === lesson.vocabulary.length;
+  const recordedItems = studiedWords + Number(progress.pictureDone) + Number(progress.sentenceDone);
+  const resume = resumeStage(wordsStudied, topicProgress);
+  const [localStage, setLocalStage] = useState(resume);
+  const [returnAfterCompletion, setReturnAfterCompletion] = useState(false);
+  const lessonRoute = routed && route.kind === 'lesson' && route.lessonId === lesson.id && route.language === lesson.language ? route : undefined;
+  const stage = courseSession?.stage ?? (lessonRoute ? lessonRoute.stage ?? resume : localStage);
+  const usesVisitState = !!lessonRoute || !!courseSession;
+  const titleId = useId();
+  const headingId = useId();
+  const focusLocalStage = useRef<LessonStage | null>(null);
+  const restoringScroll = useRef(Number(read('learner.scroll') ?? 0) > 0);
+  const compact = useWindowDimensions().width < tokens.layout.compactBreakpoint;
+  const compactCourse = compact && !!courseSession;
+  const lessonStatus = lesson.status === 'draft' ? 'Draft' : 'Published';
+  const lessonMeta = compact ? `${lesson.level} · ${lessonStatus}` : `${lesson.level} · ${lesson.topic} · ${lessonStatus}`;
+  const meaningMatch = lesson.pictureActivity.mode === 'meaning';
+  const courseListeningQuestion = courseSession?.listeningQuestion;
+  const listeningQuestion = useMemo(() => courseListeningQuestion ?? buildLessonListeningQuestion(lesson), [lesson, courseListeningQuestion]);
+  const afterGrammar = listeningQuestion ? 'listening' : 'picture';
+  const { heading } = stageLabels(stage, meaningMatch);
+  const scene = stage === 'dialogue' ? courseSession?.dialoguePhoto ?? getLessonDialoguePhoto(lesson.id) : undefined;
+  const canComplete = wordsStudied && progress.pictureDone && !progress.completed;
+  const skipStudiedPhrases = wordsStudied && !courseSession;
+  const exitBlocked = model.busy || !!model.saveError || !!courseSession?.disabled;
+  const browseOnly = courseSession?.browseOnly ?? !!model.loadError;
+  const exerciseBlocked = courseSession ? exitBlocked || browseOnly : model.blocked;
+  const returnFocus = routed || !!courseSession;
+
+  useEffect(() => {
+    if (lessonRoute && !lessonRoute.stage && !model.loading) navigate({ ...lessonRoute, stage }, { replace: true });
+  }, [lessonRoute, model.loading, navigate, stage]);
+
+  useEffect(() => {
+    if (!returnAfterCompletion || exitBlocked) return;
+    setReturnAfterCompletion(false);
+    onExit();
+  }, [exitBlocked, onExit, returnAfterCompletion]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    // The parent restores its scroll in a layout effect. Focus only after an
+    // explicit step action, without scrolling revisited history entries.
+    if (usesVisitState) {
+      if (focusRoutedStage !== stage) return;
+      setFocusRoutedStage(null);
+    } else {
+      if (focusLocalStage.current !== stage) return;
+      focusLocalStage.current = null;
+    }
+    const headingElement = document.getElementById(headingId);
+    if (!headingElement) return;
+    headingElement.tabIndex = -1;
+    headingElement.focus({ preventScroll: true });
+    headingElement.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [headingId, stage, usesVisitState, focusRoutedStage, setFocusRoutedStage]);
+
+  useLayoutEffect(() => {
+    if (!returnFocus || Platform.OS !== 'web' || restoringScroll.current) return;
+    const title = document.getElementById(titleId);
+    if (!title) return;
+    title.tabIndex = -1;
+    title.focus({ preventScroll: true });
+  }, [returnFocus, titleId]);
+
+  function setStage(next: LessonStage, afterSave = false) {
+    if (next === stage) return;
+    const snapshot = { [focusStageKey]: next };
+    if (courseSession) courseSession.changeStage(next, snapshot);
+    else if (lessonRoute) navigate({ ...lessonRoute, stage: next }, { afterSave, snapshot });
+    else {
+      focusLocalStage.current = next;
+      setLocalStage(next);
+    }
+  }
+
+  const stageHref = (next: LessonStage) => courseSession?.stageHref(next) ?? (lessonRoute ? routeHref({ ...lessonRoute, stage: next }) : undefined);
+  const topicHref = lessonRoute ? routeHref({ kind: 'topics', language: lessonRoute.language, topic: topicRouteKey(lesson.topic) }) : undefined;
+  const exitHref = courseSession?.exitHref ?? studyDayHref ?? topicHref;
+  const returnLabel = courseSession ? 'Exit lesson' : studyDayHref ? 'Back to guided lesson' : undefined;
+
+  function lessonLink(target: Lesson | undefined, stage?: LessonStage) {
+    if (!sequence || !target) return undefined;
+    const href = routeHref({ kind: 'lesson', language: asTargetLanguage(target.language), lessonId: target.id, stage });
+    return { title: target.subtitle, href, onOpen: () => sequence.open(target, stage) };
+  }
+
+  const previousLesson = lessonLink(sequence?.previous);
+  const nextLesson = progress.completed ? courseSession?.nextLesson ?? lessonLink(sequence?.next, 'dialogue') : undefined;
+
+  function entry(activity: LearningEvent['activity'], itemId: string, result: LearningEvent['result'], hints: number): LearningEvent {
+    return { id: crypto.randomUUID(), lessonId: lesson.id, revision: lesson.revision, itemId, activity, result, hints,
+      occurredAt: new Date().toISOString(), ...(activity === 'completion' ? { automaticCompletion: true } : {}) };
+  }
+
   function record(activity: LearningEvent['activity'], itemId: string, result: LearningEvent['result'], hints = 0, after?: () => void) {
-    model.record({ id: crypto.randomUUID(), lessonId: lesson.id, revision: lesson.revision, itemId, activity, result, hints, occurredAt: new Date().toISOString() }, after);
+    if (courseSession) {
+      courseSession.record(activity, itemId, result, hints, after);
+      return;
+    }
+    const attempt = entry(activity, itemId, result, hints);
+    if (activity === 'sentence' && result === 'correct' && canComplete) {
+      model.recordMany([attempt, entry('completion', lesson.id, 'completed', 0)], after);
+    } else {
+      model.record(attempt, after);
+    }
   }
-  function reviewVocabulary() {
-    if (lesson.vocabulary.every(entry => progress.viewedIds.has(entry.id))) setStage('dialogue');
-    else record('vocabulary', lesson.id, 'viewed', 0, () => setStage('dialogue'));
+
+  function continueFromVocabulary() {
+    if (browseOnly || wordsStudied) setStage('grammar');
+    else if (courseSession) courseSession.studyWords({ [focusStageKey]: 'grammar' });
+    else record('vocabulary', lesson.id, 'viewed', 0, () => setStage('grammar', true));
   }
-  return <View style={{ gap: 24 }}>
-    <View style={s.row}><Button onPress={onExit}>← All lessons</Button><Badge>{lesson.level} · {lesson.topic} · {lesson.role}</Badge><Badge>{lesson.status === 'draft' ? 'Draft' : 'Published'}</Badge></View>
-    <View style={{ gap: 10 }}><Text accessibilityRole="header" style={s.title}>{lesson.subtitle}</Text></View>
-    <View style={{ gap: 8 }} accessibilityLabel={`${count} of ${lesson.vocabulary.length + 2} activities saved`}>
-      <View style={s.row}><Text style={s.eyebrow}>{stage === 'vocabulary' ? `${lesson.vocabulary.length} words together` : stage === 'finish' ? 'Your session' : stage}</Text><Text style={s.muted}>{count}/{lesson.vocabulary.length + 2} activities saved</Text></View>
-      <View style={s.progressTrack}><View style={[s.progressFill, { width: `${count / (lesson.vocabulary.length + 2) * 100}%` }]} /></View>
+
+  function recordPractice(task: LessonPracticeTask, result: LessonPracticeResult, assisted: boolean) {
+    if (courseSession) {
+      courseSession.onPracticeResult?.(task, result, assisted);
+    } else if (!exerciseBlocked && !browseOnly) {
+      record('practice', task.id, result === 'self-reviewed' ? 'viewed' : result, Number(assisted));
+    }
+  }
+
+  const topicPractice = useMemo(() => getLessonPractice(lesson), [lesson]);
+  const practical = courseSession?.practice ?? topicPractice;
+  const topicPracticeIds = useMemo(() => completedLessonPracticeIds(lesson, model.events, topicPractice),
+    [lesson, model.events, topicPractice]);
+  const completedPracticeIds = courseSession?.practiceCompletedIds ?? topicPracticeIds;
+  const language = asTargetLanguage(lesson.language);
+
+  return <View style={[layout.page, compact && layout.compactPage]}>
+    {!courseSession && <View style={[s.row, layout.breadcrumb]}>
+      <Button compact quiet icon="arrow-left" href={exitHref} disabled={exitBlocked} onPress={onExit}>{returnLabel ?? 'All lessons'}</Button>
+      <Text style={[s.muted, layout.meta]}>{lessonMeta}</Text>
+    </View>}
+    <View style={[layout.intro, compact && layout.compactIntro]}>
+      {sequence && <View style={[s.row, { justifyContent: 'space-between', gap: 8 }]}>
+        <Text style={s.eyebrow}>Lesson {sequence.position} of {sequence.total}</Text>
+        {previousLesson && <Button compact quiet icon="arrow-left" label={`Previous lesson: ${previousLesson.title}`}
+          href={previousLesson.href} onPress={previousLesson.onOpen} disabled={exitBlocked}>Previous lesson</Button>}
+      </View>}
+      {courseSession && !compact && <Text style={s.eyebrow}>{lesson.level === 'foundation' ? 'Foundations' : lesson.level}</Text>}
+      <Text nativeID={titleId} accessibilityRole="header" aria-level={1}
+        style={[s.title, compact && s.compactTitle, compactCourse && layout.compactCourseTitle]}>{lesson.subtitle}</Text>
+      <Text style={[s.body, layout.outcome, compact && s.muted, compactCourse && layout.compactCourseOutcome]}>{lesson.outcome}</Text>
+      {timeEstimate && <Text style={[s.muted, layout.meta]}>{timeEstimate}</Text>}
+      <LessonProgress stage={stage} compact={compact} meaningMatch={meaningMatch}
+        recorded={browseOnly ? undefined : recordedItems} total={lesson.vocabulary.length + 2}
+        disabled={exitBlocked} hrefForStep={stageHref} onStep={setStage} />
     </View>
-    {stage === 'vocabulary' && <View style={{ gap: 20 }}>
-      <View style={[s.split, { gap: 18 }]}>{lesson.vocabulary.map(entry => <View key={entry.id} style={{ flexGrow: 1, flexShrink: 1, flexBasis: 300, minWidth: 0 }}>
-        <VocabularyCard entry={entry} model={model} />
-      </View>)}</View>
-      <Text style={s.muted}>Continue when you have reviewed these words.</Text>
-      <View style={s.row}><Button primary disabled={model.blocked} onPress={reviewVocabulary}>Continue to dialogue →</Button></View>
-    </View>}
-    {stage === 'dialogue' && <View style={s.card}><Text accessibilityRole="header" style={s.heading}>A small conversation</Text><Text style={s.muted}>Read both roles. Try saying your lines aloud.</Text>
-      {lesson.dialogue.map((line, index) => <DialogueLine key={index} line={line} highlighted={line.role === lesson.role} />)}
-      <View style={s.notice}><Text style={s.eyebrow}>Grammar</Text><Text style={s.heading}>{lesson.grammar.title}</Text><Text style={s.body}>{lesson.grammar.explanation}</Text></View>
-      <Button primary onPress={() => setStage('picture')}>{lesson.pictureActivity.mode === 'meaning' ? 'Try meaning practice →' : 'Try picture practice →'}</Button>
-    </View>}
-    {stage === 'picture' && <PictureActivity lesson={lesson} disabled={model.blocked} done={progress.pictureDone} record={record} onNext={() => setStage('sentence')} />}
-    {stage === 'sentence' && <SentenceActivity lesson={lesson} disabled={model.blocked} done={progress.sentenceDone} record={record} onNext={() => setStage('finish')} />}
-    {stage === 'finish' && <View style={[s.card, { backgroundColor: '#E6EEDB' }]}>
-      <Text style={s.eyebrow}>{progress.completed ? 'Session saved' : 'One final step'}</Text><Text accessibilityRole="header" style={s.title}>{progress.completed ? 'A little more ready for everyday life.' : 'You’ve put the pieces together.'}</Text>
-      <Text style={s.body}>{lesson.outcome}</Text><Text style={s.muted}>Completing this session records your practice. Confidence grows with revisiting and using French in real life.</Text>
-      {!progress.completed && <Button primary disabled={model.blocked || !readyToFinish} onPress={() => record('completion', lesson.id, 'completed')}>Finish and save session</Button>}
-      {!readyToFinish && <Text style={s.muted}>Study every word and solve both activities before finishing.</Text>}
-      <View style={s.row}><Button onPress={() => setStage('vocabulary')}>Revisit the words</Button><Button primary={progress.completed} onPress={onExit}>Back to lessons →</Button></View>
-    </View>}
+    <View testID="lesson-stage" style={layout.stage}>
+      <Text key={stage} nativeID={headingId} testID="lesson-stage-heading" accessibilityRole="header"
+        aria-level={2} style={layout.stageHeading}>{heading}</Text>
+      {scene && <View testID="dialogue-context-photo" style={[layout.scene, compact && layout.compactScene]}>
+        <ContextImage photo={scene} style={layout.sceneImage} />
+      </View>}
+      {stage === 'dialogue' && <>
+        {practical?.prerequisites && <Text style={s.muted}>{practical.prerequisites}</Text>}
+        <LessonConversation lesson={lesson} />
+        <StudyActions sticky={!compactCourse}>
+          {skipStudiedPhrases && <Button quiet href={stageHref('vocabulary')} disabled={exitBlocked} onPress={() => setStage('vocabulary')}>Review key phrases</Button>}
+          {skipStudiedPhrases
+            ? <Button primary trailingIcon="arrow-right" href={stageHref('grammar')} disabled={exitBlocked}
+              onPress={() => setStage('grammar')}>Next</Button>
+            : <Button primary trailingIcon="arrow-right" href={stageHref('vocabulary')} disabled={exitBlocked}
+              onPress={() => courseSession ? courseSession.studyDialogue({ [focusStageKey]: 'vocabulary' }) : setStage('vocabulary')}>Next</Button>}
+        </StudyActions>
+        {extraDialogue}
+      </>}
+      {stage === 'vocabulary' && <>
+        <LessonWords lesson={lesson} model={model} guided={!!courseSession} />
+        <StudyActions sticky={!compact}>
+          <Button primary trailingIcon="arrow-right" disabled={exerciseBlocked && !browseOnly}
+            onPress={continueFromVocabulary}>Next</Button>
+        </StudyActions>
+      </>}
+      {stage === 'grammar' && <>
+        <GrammarNote note={grammarNote ?? (routed ? getLearnerGrammar(lesson) : lesson.grammar)} compact={compact}
+          language={language} />
+        <StudyActions sticky={!compactCourse}>
+          <Button primary trailingIcon="arrow-right" href={stageHref(afterGrammar)} disabled={exitBlocked}
+            onPress={() => setStage(afterGrammar)}>Next</Button>
+        </StudyActions>
+      </>}
+      {stage === 'listening' && (listeningQuestion
+        ? <ListeningQuestionPlayer question={listeningQuestion} revision={lesson.revision} compact={compact}
+          continuation={{ label: 'Next', skipLabel: 'Next', href: stageHref('picture'),
+            onPress: () => setStage('picture'), disabled: exitBlocked }} />
+        : <View style={s.notice}>
+          <Text style={s.body}>Listening practice is unavailable for this lesson.</Text>
+          <Button primary href={stageHref('picture')} disabled={exitBlocked} onPress={() => setStage('picture')}>Next</Button>
+        </View>)}
+      {stage === 'picture' && <PictureActivity lesson={lesson} routed={usesVisitState} disabled={exerciseBlocked} browseOnly={browseOnly}
+        done={progress.pictureDone} record={record} nextHref={stageHref('sentence')} onNext={() => setStage('sentence')} />}
+      {stage === 'sentence' && <SentenceActivity lesson={lesson} routed={usesVisitState} disabled={exerciseBlocked} browseOnly={browseOnly}
+        done={progress.sentenceDone || (!courseSession && progress.completed)} completed={progress.completed} canComplete={canComplete && progress.sentenceDone}
+        record={record} nextHref={exitHref} onNext={onExit} returnLabel={returnLabel} nextLesson={nextLesson} extraPractice={practical
+          ? <SupplementaryPractice language={language} practice={practical} completedIds={completedPracticeIds}
+            disabled={exerciseBlocked} browseOnly={browseOnly} guided={!!courseSession} onResult={recordPractice} />
+          : undefined}
+        onComplete={() => record('completion', lesson.id, 'completed', 0, () => setReturnAfterCompletion(true))} />}
+    </View>
   </View>;
 }
 
-type ActivityProps = { lesson: Lesson; disabled: boolean; done: boolean; record: (activity: LearningEvent['activity'], itemId: string, result: LearningEvent['result'], hints?: number, after?: () => void) => void; onNext: () => void };
-
-function DialogueLine({ line, highlighted }: { line: Lesson['dialogue'][number]; highlighted: boolean }) {
-  const [voiceError, setVoiceError] = useState('');
-  return <View style={[s.notice, highlighted && { backgroundColor: '#E5EEDC', marginLeft: 16 }]}>
-    <Text style={s.eyebrow}>{line.role}</Text><View style={s.row}>
-      <Text style={[s.heading, { flex: 1, minWidth: 0 }]}>{line.target}</Text><Speak text={line.target} onError={setVoiceError} />
-    </View><Text style={s.body}>{line.meaning}</Text>
-    {!!voiceError && <Text accessibilityRole="alert" style={[s.muted, { color: colors.danger }]}>{voiceError}</Text>}
-  </View>;
+function StudyActions({ children, sticky = true }: { children: ReactNode; sticky?: boolean }) {
+  const row = <View style={[s.row, layout.actions]}>{children}</View>;
+  if (Platform.OS !== 'web' || !sticky) return row;
+  return <div style={{ position: 'sticky', bottom: 0, zIndex: 1,
+    paddingBlock: 8, backgroundColor: colors.paper, borderTop: '1px solid ' + colors.line }}>{row}</div>;
 }
 
-function PictureActivity({ lesson, disabled, done, record, onNext }: ActivityProps) {
-  const [feedback, setFeedback] = useState('');
-  const [hint, setHint] = useState(false);
-  const [hintUsed, setHintUsed] = useState(false);
-  const target = lesson.vocabulary.find(entry => entry.id === lesson.pictureActivity.entryId)!;
-  const meaningMode = lesson.pictureActivity.mode === 'meaning';
-  function choose(id: string) {
-    const correct = id === target.id;
-    record('picture', target.id, correct ? 'correct' : 'incorrect', Number(hintUsed), () => setFeedback(correct
-      ? meaningMode ? 'That’s it. You matched the meaning.' : 'That’s it. You matched the picture.'
-      : meaningMode ? 'Try again. Match the meaning with the French phrase.' : 'Take another look. Compare the object in the picture with the words. You can try again.'));
+function stageLabels(stage: LessonStage, meaningMatch: boolean) {
+  switch (stage) {
+    case 'vocabulary': return { label: 'Key phrases', short: 'Phrases', heading: 'Key phrases' };
+    case 'dialogue': return { label: 'Read dialogue', short: 'Read', heading: 'Read a conversation' };
+    case 'grammar': return { label: 'Grammar', short: 'Grammar', heading: 'Grammar' };
+    case 'listening': return { label: 'Listen', short: 'Listen', heading: 'Listening practice' };
+    case 'picture': return { label: meaningMatch ? 'Match meanings' : 'Match a picture', short: 'Match', heading: meaningMatch ? 'Match the meaning' : 'Match a picture' };
+    case 'sentence': return { label: 'Build a sentence', short: 'Build', heading: 'Build a sentence' };
   }
-  return <View style={s.card}><Text style={s.eyebrow}>{meaningMode ? 'Meaning practice' : 'Picture practice'}</Text><Text accessibilityRole="header" style={s.heading}>{lesson.pictureActivity.prompt}</Text>
-    {meaningMode ? <View style={[s.notice, { backgroundColor: '#E7ECD9' }]}><Text accessibilityRole="header" style={s.heading}>{target.meaning}</Text></View>
-      : <View style={[s.notice, { backgroundColor: '#E7ECD9' }]}><Illustration picture={target.picture} alt={target.pictureAlt} size={290} /></View>}
-    <View style={{ gap: 10 }}>{lesson.pictureActivity.choices.map(id => <Button key={id} disabled={disabled || done} onPress={() => choose(id)}>{lesson.vocabulary.find(entry => entry.id === id)!.target}</Button>)}</View>
-    <Text accessibilityLiveRegion="polite" style={[s.body, { color: done ? '#2C653B' : colors.ink }]}>{feedback || (done ? `✓ ${meaningMode ? 'Meaning' : 'Picture'} matched. Your result is saved.` : 'Choose a phrase. There’s no timer.')}</Text>
-    <Button onPress={() => { setHint(!hint); setHintUsed(true); }}>{hint ? 'Hide hint' : 'Show a hint'}</Button>{hint && <Text style={s.body}>{meaningMode ? target.example : target.meaning}</Text>}
-    {done && <Button primary onPress={onNext}>Build a sentence →</Button>}
+}
+
+function LessonProgress({ stage, compact, meaningMatch, recorded, total, disabled, hrefForStep, onStep }: {
+  stage: LessonStage; compact: boolean; meaningMatch: boolean; recorded?: number; total: number;
+  disabled: boolean; hrefForStep: (step: LessonStage) => string | undefined; onStep: (step: LessonStage) => void;
+}) {
+  const current = lessonStages.indexOf(stage);
+  return <View style={[layout.progress, compact && layout.compactProgress]}>
+    <View style={layout.progressLabels}>
+      <Text style={layout.stepCount}>Step {current + 1} of {lessonStages.length}</Text>
+      {recorded !== undefined && <Text style={layout.recorded}>
+        {compact ? `${recorded}/${total} items recorded` : `${recorded} of ${total} study items recorded`}
+      </Text>}
+    </View>
+    {recorded !== undefined && <View accessibilityRole="progressbar" accessibilityLabel="Lesson study progress"
+      aria-valuemin={0} aria-valuemax={total} aria-valuenow={recorded} style={[s.progressTrack, layout.progressTrack]}>
+      <View style={[s.progressFill, { width: `${recorded / total * 100}%` }]} />
+    </View>}
+    <View role="navigation" accessibilityLabel="Lesson steps" style={[layout.steps, compact && layout.compactSteps]}>
+      {lessonStages.map((step, index) => {
+        const { label, short } = stageLabels(step, meaningMatch);
+        return <LessonStep key={step} step={step} number={index + 1} label={label} text={compact ? short : label}
+          current={step === stage} compact={compact} disabled={disabled} href={hrefForStep(step)} onPress={() => onStep(step)} />;
+      })}
+    </View>
   </View>;
 }
 
-function SentenceActivity({ lesson, disabled, done, record, onNext }: ActivityProps) {
-  const [selected, setSelected] = useState<number[]>([]);
-  const [hint, setHint] = useState(false);
-  const [hintUsed, setHintUsed] = useState(false);
-  const [feedback, setFeedback] = useState('');
-  const exercise = lesson.sentenceActivity;
-  const answer = selected.map(index => exercise.tokens[index]).join(' ');
-  function check() {
-    const result = checkAnswer(answer, exercise);
-    record('sentence', exercise.id, result, Number(hintUsed), () => setFeedback(result === 'correct' ? 'That works. Your sentence is saved.' : result === 'almost' ? 'Very close. Check the accents, then try again.' : 'Try a different order. Tap a chosen piece to return it, or use the hint.'));
-  }
-  return <View style={s.card}><Text style={s.eyebrow}>Sentence building</Text><Text accessibilityRole="header" style={s.heading}>{exercise.prompt}</Text>
-    <View style={[s.notice, { minHeight: 110, backgroundColor: '#E7ECD9' }]}><Text style={s.eyebrow}>Your sentence</Text><View style={s.row}>
-      {selected.length ? selected.map((index, position) => <Button key={index} disabled={disabled || done} label={`Remove ${exercise.tokens[index]}`} onPress={() => setSelected(selected.filter((_, at) => at !== position))}>{exercise.tokens[index]} ×</Button>) : <Text style={s.muted}>Tap the pieces below to put them in order.</Text>}
-    </View></View>
-    <View style={s.row}>{exercise.tokens.map((token, index) => <Button key={index} primary disabled={selected.includes(index) || disabled || done} onPress={() => setSelected([...selected, index])}>{token}</Button>)}</View>
-    <View style={s.row}><Button primary disabled={disabled || done || selected.length !== exercise.tokens.length} onPress={check}>Check sentence</Button><Button disabled={disabled || done || !selected.length} onPress={() => { setSelected([]); setFeedback(''); }}>Clear</Button><Button onPress={() => { setHint(!hint); setHintUsed(true); }}>{hint ? 'Hide hint' : 'Show a hint'}</Button></View>
-    {hint && <Text style={s.body}>{exercise.hint}</Text>}<Text accessibilityLiveRegion="polite" style={s.body}>{feedback || (done ? '✓ Sentence solved. Your result is saved.' : 'You can change your answer and try again.')}</Text>
-    {done && <><Text style={s.body}>{exercise.explanation}</Text><Button primary onPress={onNext}>Continue →</Button></>}
-  </View>;
+function LessonStep({ step, number, label, text, current, compact, disabled, href, onPress }: {
+  step: LessonStage; number: number; label: string; text: string; current: boolean;
+  compact: boolean; disabled: boolean; href?: string; onPress: () => void;
+}) {
+  const [focused, setFocused] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  return <Pressable testID={'lesson-step-' + step} accessibilityRole={href ? 'link' : 'button'} accessibilityLabel={label}
+    aria-current={current ? 'step' : undefined} disabled={disabled} accessibilityState={{ disabled }}
+    {...routePress(disabled ? undefined : href, onPress)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+    onHoverIn={() => setHovered(true)} onHoverOut={() => setHovered(false)}
+    style={({ pressed }) => [layout.segment, compact && layout.compactSegment, hovered && !disabled && layout.hoverSegment,
+      current && layout.activeSegment, pressed && layout.pressedSegment, disabled && layout.disabledSegment]}>
+    <View aria-hidden style={layout.stepNumber}>
+      <Text style={[layout.numberText, current && layout.activeNumberText]}>{number}</Text>
+    </View>
+    <Text style={[layout.stepLabel, compact && layout.compactLabel, current && layout.activeLabel, focused && layout.focusLabel]}>{text}</Text>
+  </Pressable>;
 }
+
+const layout = StyleSheet.create({
+  page: { width: '100%', maxWidth: 960, alignSelf: 'center', minWidth: 0, gap: 24 },
+  compactPage: { gap: 16 },
+  breadcrumb: { gap: 8 },
+  meta: { flexShrink: 1, minWidth: 0 },
+  intro: { gap: 8, minWidth: 0, paddingTop: 4 },
+  compactIntro: { gap: 4 },
+  compactCourseTitle: { fontSize: 28, lineHeight: 36 },
+  compactCourseOutcome: { fontSize: 16, lineHeight: 24 },
+  outcome: { color: colors.muted, maxWidth: 690 },
+  stage: { minWidth: 0, gap: 16 },
+  stageHeading: { position: 'absolute', top: 0, left: 0, width: 1, height: 1, opacity: 0, overflow: 'hidden' },
+  scene: { width: 200, aspectRatio: 2 },
+  compactScene: { width: 112 },
+  sceneImage: { flex: 1, borderRadius: tokens.radius.md },
+  actions: { justifyContent: 'flex-end', gap: 8 },
+  progress: { gap: 8, marginTop: 8 },
+  compactProgress: { marginTop: 4 },
+  progressLabels: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12, rowGap: 2 },
+  stepCount: { ...tokens.typography.smallLabel, color: colors.ink, fontVariant: ['tabular-nums'] },
+  recorded: { ...tokens.typography.caption, color: colors.muted, fontVariant: ['tabular-nums'] },
+  progressTrack: { height: 4 },
+  steps: { flexDirection: 'row', gap: 4, borderBottomWidth: 1, borderColor: colors.line },
+  compactSteps: { gap: 2 },
+  segment: { flex: 1, minWidth: 0, minHeight: tokens.control.minimumTarget, flexDirection: 'row', alignItems: 'center',
+    justifyContent: 'center', gap: 8, paddingHorizontal: 4, paddingVertical: 8,
+    outlineStyle: 'solid', outlineWidth: 0, borderBottomWidth: 3, borderBottomColor: 'transparent' },
+  compactSegment: { flexDirection: 'column', gap: 0, paddingHorizontal: 0, paddingVertical: 4 },
+  hoverSegment: { backgroundColor: colors.sand },
+  activeSegment: { backgroundColor: colors.card, borderBottomColor: colors.yellow },
+  focusLabel: { color: colors.ink, textDecorationLine: 'underline' },
+  pressedSegment: { opacity: tokens.opacity.pressed },
+  disabledSegment: { opacity: tokens.opacity.disabled },
+  stepNumber: { minWidth: 12, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
+  numberText: { ...tokens.typography.caption, fontSize: 12, lineHeight: 16, color: colors.muted, fontVariant: ['tabular-nums'] },
+  activeNumberText: { color: colors.ink },
+  stepLabel: { ...tokens.typography.smallLabel, flexShrink: 1, fontSize: 13, lineHeight: 16, textAlign: 'center', color: colors.muted },
+  compactLabel: { fontSize: 11 },
+  activeLabel: { color: colors.ink, fontWeight: '600' },
+});

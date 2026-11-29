@@ -1,10 +1,45 @@
-# French course catalogue — review draft
+# Course catalogue - review drafts
 
-Snapshot: 2026-11-16. Original editorial material requiring owner review. The app now uses this explicit topic order for fresh starts, Explore and the topic sidebar. Returning learners resume their previously studied lesson; free exploration and owner publication overrides remain available. Complete bilingual examples, dialogues and grammar are in the app and linked source modules.
+Source inventory checked 2026-11-24 against the exported content modules. French and Japanese share Today, Learn, Review, Report and Profile after homepage language selection. In Learn, Lessons opens topic study. Listening & videos and Speaking provide sentence comprehension, external resources and guided dialogue. English meanings, examples and explanations remain visible.
+
+| Language | Topic banks | Short lessons | Vocabulary appearances | Canonical IDs | Exact written forms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| French | 31 | 145 | 922 | 835 | 826 |
+| Japanese | 16 | 69 | 414 | 385 | 385 |
+
+These counts come from `lessons` and `japaneseLessons` in [the content entry point](../packages/content/src/index.ts). They describe bundled drafts, not published curriculum, acquired words or proficiency. The French and Japanese daily-course views reuse selected vocabulary and are counted separately from these short lessons; Japanese letters are a separate activity.
+
+## Japanese catalogue and letters
+
+[Japanese short lessons](../packages/content/src/japanese-lessons.ts) include 13 banks of 30 distinct entries across five six-entry lessons each. Four [starter lessons](../packages/content/src/topics/japanese.ts) cover everyday greetings and courtesy, first introductions, and ordering a drink at a café. They add five new senses and reuse 19 canonical vocabulary entries with their existing IDs. The combined inventory contains 8 foundation, 21 A1, 20 A2 and 20 B1-labelled task drafts. The [topic vocabulary record](curriculum/japanese-topic-vocabulary.md) lists the original 13 banks. Entries provide kana readings, English meanings, examples with readings and translations, and usage notes. Practice combines meaning matching and sentence building with a typed reading check and a practical reply. Each bank has a fresh unit check.
+
+The [Japanese daily course](../packages/content/src/japanese-course.ts) has 13 draft lessons with 78 vocabulary appearances, bilingual study and dialogue, and 91 new practical skill and checkpoint tasks across three units. Guided-course progress is independent from the 69 library lessons. [Course sources](curriculum/japanese-course-sources.md) records provenance.
+
+Today recommends Hiragana before Katakana. Choose **Japanese letters** from Learn to study kana, or choose **Courses** to open the guided course. [The alphabet module](../packages/content/src/japanese-alphabet.ts) contains 53 draft lessons. The original 20 rows cover 46 basic forms per script. New sound-pattern lessons and six checkpoints add voiced/contracted sounds, small っ and ッ, long vowels, loanword patterns, word reading, typing and timing. Recognition and saved kana progress resume separately. [Curriculum map](curriculum/japanese-curriculum-redesign.md) covers all Japanese entry points.
+
+All Japanese text remains original AI-assisted material for owner and qualified Japanese review. Labels describe selected task demands; neither route claims complete CEFR coverage, JLPT equivalence or assessed proficiency. [Japanese audio](JAPANESE_AUDIO.md) documents optional device speech and the free local fallback; audio availability is not pronunciation approval.
+
+## French catalogue
+
+The French editorial snapshot is dated 2026-11-16 and the inventory was rechecked on 2026-11-22. The app uses the explicit topic order in Learn → Lessons and the topic sidebar. Returning learners can resume their previously studied lesson. Free exploration and owner publication overrides remain available. Complete bilingual examples, dialogues and grammar are in the app and linked source modules. The original drafts require owner review.
+
+The [latest curriculum review pack](curriculum/README.md) owns the full-payload ledger, proposed two-pass progression, six bridge drafts and five support-correction candidates. Those candidates are unregistered and unpublished; they are not included in the inventory below.
 
 The [word-by-word topic audit](CURRICULUM_TOPIC_AUDIT.md) describes the historical 120-lesson inventory. Its greeting-first opening has now been converted into three runtime drafts. Broader gap lists and the 30-area teaching map remain proposals. [Implementation decision](decisions/0019-greetings-first-drafts.md).
 
-25 banks · 123 lessons · 765 vocabulary appearances · 722 canonical senses · 713 distinct written forms. Recycled senses are included in bank counts, not counted again as new. The compact opening bank has 24 expressions across three lessons; the other banks retain 30–35 expressions across five lessons. Supported practice is not proficiency certification.
+31 banks · 145 lessons · 922 vocabulary appearances · 835 canonical senses · 826 distinct written forms. Recycled senses contribute to bank counts. The curriculum remains draft material for owner review.
+
+Each French topic draft includes an optional real-life response with a bilingual model and self-check after sentence building. The 12 new guided lessons offer the same optional response after the sentence exercise. Allow about 10–12 minutes with practice. [French pacing and practice review](curriculum/french-lesson-pacing.md)
+
+### Guided courses and new topics
+
+| Guided course | Lessons available | Topic additions |
+| --- | ---: | --- |
+| [A1 · First steps in France](curriculum/french-daily-a1.md) | 9 | Workshop check-in (2 lessons, 15 senses) and Neighbourhood wayfinding (2 lessons, 13 senses). |
+| [A2 · Everyday independence](curriculum/french-daily-a2.md) | 4 | Changing appointments (4 lessons, 32 senses). |
+| [B1 · Explain, solve and participate](curriculum/french-daily-b1.md) | 4 | Travel when plans change (4 lessons, 32 senses). |
+
+Choose a course from Today or Learn. Course progress is independent of the topic library. The 12 additions share one authored draft per situation across both paths. The five existing A1 lessons retain their progress scopes. [Expansion and learner tasks](plans/0056-french-course-expansion.md) · [Lesson 1 authorship](curriculum/french-course-lesson-one.md)
 
 ## Everyday greetings and politeness
 
@@ -106,7 +141,7 @@ Suggested prior topics: Essential conversation tools, Numbers and quantities. 30
 
 | Lesson and estimated level | Can-do outcome | Targets |
 | --- | --- | --- |
-| At the bakery (A1) | Ask for a baguette politely and thank the baker. | bonjour · une baguette · un croissant · un sac · s’il vous plaît · merci |
+| Your morning at the bakery (A1) | Ask for a baguette politely and thank the baker. | bonjour · une baguette · un croissant · un sac · s’il vous plaît · merci |
 | Choose your bread (A1) | Choose a loaf, its bake and whether it is sliced. | un pain de campagne · du pain complet · quel pain · une tranche · tranché · bien cuit |
 | Choose a sweet treat (A1) | Choose pastries, give a quantity and finish an order. | un pain au chocolat · une brioche · un chausson aux pommes · une tartelette · et avec ça ? · j’en prends deux |
 | Buy lunch to take away (A2) | Order a slice of quiche to take away and request heating. | un sandwich · une quiche · une part · une formule · à emporter · réchauffer |
@@ -130,7 +165,7 @@ Suggested prior topics: Essential conversation tools, Numbers and quantities. 34
 
 | Lesson and estimated level | Can-do outcome | Targets |
 | --- | --- | --- |
-| At the restaurant (A1) | Order a coffee politely and ask for the bill. | bonjour · un café · de l’eau · la carte · l’addition · s’il vous plaît |
+| Order a coffee and ask for the bill (A1) | Order a coffee politely and ask for the bill. | bonjour · un café · de l’eau · la carte · l’addition · s’il vous plaît |
 | Find a table (A1) | Ask for a table for two and agree where to sit. | une table · réserver une table · une réservation · une terrasse · pour deux · à l’intérieur · une personne |
 | Choose a meal (A1) | Ask about the dish of the day and choose a set meal. | une entrée · un plat · un dessert · un menu · je prends · végétarien · du poulet |
 | Explain food needs (A2) | State an egg allergy and ask staff to check ingredients. | une allergie · un œuf · contenir · une sauce · sans · à part · du lait |
@@ -304,8 +339,32 @@ Suggested prior topics: Clothes and shopping, Leisure and weather, Talking about
 | Explain what matters in a choice (A2) | Describe useful qualities when choosing a place or service. | pratique · confortable · bruyant · calme · cher · économique |
 | Give a reason and weigh two options (A2) | Give a short reason, show a drawback and explain an undecided choice. | parce que · donc · mais · pourtant · ça dépend · hésiter |
 
+## Getting around by bike
+
+Suggested prior topics are directions and transport. This bank has 30 expressions and reuses the canonical entry for *un vélo*. [Source](../packages/content/src/topics/cycling.ts)
+
+| Lesson and estimated level | Can-do outcome | Targets |
+| --- | --- | --- |
+| Rent a bike for the day (A1) | Ask for a rental bike and check when to bring it back. | un vélo · une location · louer un vélo · pour la journée · un casque · rendre le vélo |
+| Find a route for cycling (A1) | Ask about a bike lane and understand a route suggestion. | une piste cyclable · le long de · un canal · une montée · un trajet plat · rouler à vélo |
+| Find a place to lock your bike (A1) | Ask where to park and describe how you will lock the bike. | un antivol · un arceau à vélos · le cadre · une roue · attacher son vélo · la clé de l’antivol |
+| Explain a flat tyre (A2) | Describe a flat tyre and ask a repair shop what can be fixed. | un pneu · un pneu crevé · une chambre à air · une pompe à vélo · regonfler · réparer une crevaison |
+| Arrange a bike service (A2) | Describe a fault and agree when to collect the bike. | un frein · une chaîne · une révision · faire du bruit · déposer le vélo · récupérer le vélo |
+
+## Sorting and disposing of household waste
+
+Suggested prior topics are housing and calendar. This bank has 30 expressions and reuses the canonical entry for *un couvercle*. Schedules and service instructions in the dialogues are fictional examples. [Source](../packages/content/src/topics/household-waste.ts)
+
+| Lesson and estimated level | Can-do outcome | Targets |
+| --- | --- | --- |
+| Ask where to put packaging (A1) | Ask which bin a piece of packaging goes in and check a sorting sign. | un emballage · un bac de tri · une consigne de tri · une boîte en carton · un emballage vide · trier ses déchets |
+| Find the glass collection point (A1) | Ask where to take a glass jar or bottle. | un bocal · une bouteille en verre · un couvercle · un conteneur à verre · un point de collecte · sans couvercle |
+| Check the bin collection day (A1) | Ask when the rubbish is collected and when to put the bin out. | une poubelle · un jour de collecte · un sac-poubelle · sortir la poubelle · la veille au soir · tous les mardis |
+| Ask how to use a shared compost bin (A2) | Ask whether the shared compost bin takes a particular food scrap. | des déchets alimentaires · un composteur · des épluchures · du marc de café · être accepté · sur place |
+| Arrange disposal of a bulky item (A2) | Ask about collecting a bulky item and confirm the time and place. | les encombrants · une déchèterie · un enlèvement · un matelas · au bord du trottoir · sur rendez-vous |
+
 ## Sense distinctions and review
 
 Identical written forms can have different senses: une place (square/available spot), jusqu’à (distance/time), manquer (be missing/miss a service), après (preposition/adverb), une expérience (work experience/an event), ouvrir (physical/digital opening), ça me va (clothing fit/a suitable plan), un guichet (ticket/service counter), un horaire (transport/work schedule). These keep explicit separate IDs. Other same-sense reuse shares a canonical ID.
 
-Five reviewed lessons are now revision 4; fifty-five earlier lessons remain revision 3 and sixty earlier additions and three new greeting lessons remain revision 1. The latest [redundancy audit](CURRICULUM_REDUNDANCY_AUDIT.md) replaces 16 repeated slots with new useful senses while preserving the older canonical entries elsewhere. See [research and limits](CURRICULUM_RESEARCH.md) and the three linked audits. Owner review should judge usefulness, naturalness, translations, difficulty, register and answer alternatives before explicit publication. No external word-frequency ranking or human classroom validation is claimed.
+Five reviewed lessons are now revision 4; fifty-five earlier lessons remain revision 3 and sixty earlier additions and three new greeting lessons remain revision 1. The historical [redundancy audit](CURRICULUM_REDUNDANCY_AUDIT.md) replaces 16 repeated slots with new useful senses while preserving the older canonical entries elsewhere. See [research and limits](CURRICULUM_RESEARCH.md) and the three linked audits. Owner review should judge usefulness, naturalness, translations, difficulty, register and answer alternatives before explicit publication. No external word-frequency ranking or human classroom validation is claimed.

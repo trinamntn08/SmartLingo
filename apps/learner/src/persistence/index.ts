@@ -1,12 +1,13 @@
 import {
-  learningEventSchema, notebookEntrySchema, lessonSchema, reviewEventSchema,
-  type LearningEvent, type LearningRepository, type NotebookEntry, type Lesson, type LearningBackup, type RestoreReport, type ReviewEvent,
+  learningEventSchema, notebookEntrySchema, lessonSchema, reviewEventSchema, courseEventSchema,
+  type LearningEvent, type LearningRepository, type NotebookEntry, type Lesson, type LearningBackup, type RestoreReport, type ReviewEvent, type CourseEvent,
 } from '@smartlingo/domain';
-import { requestResult, transactionDone, appendImmutable } from './transactions';
+import { requestResult, transactionDone, appendImmutable, appendImmutableBatch } from './transactions';
 import { exportLearningBackup, restoreLearningBackup } from './backup-store';
+import { publishedRevisionDecision } from './published-revision';
 
 const databaseName = 'smartlingo-learning';
-const schemaVersion = 3;
+const schemaVersion = 4;
 
 export async function openLearningRepository(options: {
   factory?: IDBFactory; name?: string;
@@ -23,6 +24,7 @@ export async function openLearningRepository(options: {
       }
       if (event.oldVersion < 2) request.result.createObjectStore('publishedLessons', { keyPath: 'id' });
       if (event.oldVersion < 3) request.result.createObjectStore('reviewEvents', { keyPath: 'id' });
+      if (event.oldVersion < 4) request.result.createObjectStore('courseEvents', { keyPath: 'id' });
     };
     request.onblocked = () => {
       blocked = true;
@@ -41,7 +43,7 @@ export async function openLearningRepository(options: {
 class IndexedDbLearningRepository implements LearningRepository {
   constructor(private readonly database: IDBDatabase) {}
 
-  private async list(storeName: 'events' | 'notebook' | 'reviewEvents'): Promise<unknown[]> {
+  private async list(storeName: 'events' | 'notebook' | 'reviewEvents' | 'courseEvents'): Promise<unknown[]> {
     const transaction = this.database.transaction(storeName, 'readonly');
     const done = transactionDone(transaction);
     const [rows] = await Promise.all([requestResult(transaction.objectStore(storeName).getAll()), done]);
@@ -52,9 +54,13 @@ class IndexedDbLearningRepository implements LearningRepository {
     return (await this.list('events')).map(row => learningEventSchema.parse(row));
   }
 
-  async recordEvent(input: LearningEvent): Promise<void> {
-    const event = learningEventSchema.parse(input);
-    await appendImmutable(this.database, 'events', event, row => learningEventSchema.parse(row));
+  recordEvent(input: LearningEvent): Promise<void> {
+    return this.recordEvents([input]);
+  }
+
+  async recordEvents(inputs: readonly LearningEvent[]): Promise<void> {
+    const events = inputs.map(input => learningEventSchema.parse(input));
+    await appendImmutableBatch(this.database, 'events', events, row => learningEventSchema.parse(row));
   }
 
   async listReviewEvents(): Promise<ReviewEvent[]> { return (await this.list('reviewEvents')).map(row => reviewEventSchema.parse(row)); }
@@ -65,6 +71,15 @@ class IndexedDbLearningRepository implements LearningRepository {
 
   async listNotebook(): Promise<NotebookEntry[]> {
     return (await this.list('notebook')).map(row => notebookEntrySchema.parse(row));
+  }
+
+  async listCourseEvents(): Promise<CourseEvent[]> {
+    return (await this.list('courseEvents')).map(row => courseEventSchema.parse(row));
+  }
+
+  async recordCourseEvent(input: CourseEvent): Promise<void> {
+    const event = courseEventSchema.parse(input);
+    await appendImmutable(this.database, 'courseEvents', event, row => courseEventSchema.parse(row));
   }
 
   async captureNotebook(input: NotebookEntry): Promise<NotebookEntry> {
@@ -94,6 +109,29 @@ class IndexedDbLearningRepository implements LearningRepository {
     await done;
   }
 
+  async removeNotebookEntries(inputs: readonly NotebookEntry[]): Promise<void> {
+    const entries = inputs.map(entry => notebookEntrySchema.parse(entry));
+    const transaction = this.database.transaction('notebook', 'readwrite');
+    const done = transactionDone(transaction);
+    const store = transaction.objectStore('notebook');
+    const removals = entries.map(entry => new Promise<void>((resolve, reject) => {
+      const request = store.get(entry.id);
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        try {
+          if (request.result !== undefined) {
+            if (JSON.stringify(notebookEntrySchema.parse(request.result)) !== JSON.stringify(entry)) {
+              throw new Error('A notebook entry changed in another session. Cancel the removal and reload to see the latest entry.');
+            }
+            store.delete(entry.id);
+          }
+          resolve();
+        } catch (error) { reject(error); transaction.abort(); }
+      };
+    }));
+    await Promise.all([...removals, done]);
+  }
+
   async listPublishedLessons(): Promise<Lesson[]> {
     const transaction = this.database.transaction('publishedLessons', 'readonly');
     const done = transactionDone(transaction);
@@ -113,10 +151,11 @@ class IndexedDbLearningRepository implements LearningRepository {
       request.onsuccess = () => {
         try {
           const existing = request.result === undefined ? undefined : parsePublishedLesson(request.result);
-          if (existing?.revision === lesson.revision && JSON.stringify(existing) !== JSON.stringify(lesson)) {
+          const decision = publishedRevisionDecision(existing, lesson);
+          if (decision === 'conflict') {
             throw new Error('The server changed an immutable published revision. Existing local content was kept.');
           }
-          if (!existing || lesson.revision > existing.revision) store.put(lesson);
+          if (decision === 'write') store.put(lesson);
           resolve();
         } catch (error) { reject(error); transaction.abort(); }
       };

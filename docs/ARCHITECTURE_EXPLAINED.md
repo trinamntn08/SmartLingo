@@ -45,7 +45,7 @@ Current practical behaviour:
 | Edit, preview and publish a curriculum revision | Local API and its curriculum database |
 | Generate an AI reply, transcription or neural clip | Local API, network and configured provider credentials; an explicit action |
 
-The app currently contains 25 topic banks and 123 lessons. Bundled curriculum remains draft material for owner review. Software working correctly does not mean every lesson has been approved for public release.
+The app includes French and Japanese topic libraries and guided courses. Bundled curriculum remains draft material for owner review. The catalogue records the current inventory and review limits. [Course catalogue](COURSE_CATALOGUE.md)
 
 ## 2 How the repository is organised
 
@@ -126,8 +126,8 @@ sequenceDiagram
   participant GitHub as GitHub and Actions
   Phone->>Cloud: Describe one change
   Cloud->>Cloud: Implement and commit the change
-  Cloud->>GitHub: Push completed work directly to main
-  GitHub-->>Cloud: Confirm commit on main
+  Cloud->>GitHub: Push the assigned task branch
+  GitHub-->>Cloud: Confirm the branch commit
   GitHub->>GitHub: Run CI independently
   Cloud-->>Phone: Report verified delivery
 ```
@@ -136,7 +136,7 @@ sequenceDiagram
 
 Use the latest `origin/main` as the app baseline. The owner confirms republishing the Cloud environment and opening it on the phone. [Cloud workflow](CLOUD_WORKFLOW.md#source-baseline)
 
-Start a remote task by reading `AGENTS.md` and the checkpoint and fetching `origin/main`. Commit completed changes and push directly to `main`. If you used a topic branch, integrate it locally first. GitHub Actions runs independently of delivery. [Delivery workflow](SESSION_WORKFLOW.md#delivery-to-main)
+Start a remote task by reading `AGENTS.md` and the checkpoint, verifying the full GitHub branch inventory, and selecting the relevant baseline. Commit validated changes and push the assigned task branch. Delivery to `main` requires an explicit owner request. GitHub Actions runs independently of delivery. [Session workflow](SESSION_WORKFLOW.md#automatic-checkpoint-commits) · [Delivery to main](SESSION_WORKFLOW.md#delivery-to-main)
 
 ### Five different actions called publishing
 

@@ -1,5 +1,7 @@
-import { lessonSchema, type Lesson } from '@smartlingo/domain';
+import { getPreferredListeningTurn } from './listening-turns';
+import { courseDayProgressRevision, isTargetLanguage, type CourseDay, type Lesson, type LessonPracticeSet, type OpenCourse, type TargetLanguage } from '@smartlingo/domain';
 import { buildTopic } from './build-topic';
+import { frenchSeedLessons } from './topics/preview-lessons';
 import { foodHomeTopics } from './topics/food-home';
 import { dailyLifeTopics } from './topics/daily-life';
 import { reuseSharedVocabulary } from './shared-vocabulary';
@@ -10,299 +12,39 @@ import { communicationTopics } from './topics/communication';
 import { foodTravelTopics } from './topics/food-travel';
 import { studyWorkTopics } from './topics/study-work';
 import { experienceTopics } from './topics/experiences';
+import { cyclingTopic } from './topics/cycling';
+import { householdWasteTopic } from './topics/household-waste';
+import { buildOpenCoursePilot } from './open-course-pilot';
+import { buildFrenchCourses } from './french-courses';
+import { everydayPractice } from './french-practice/everyday';
+import { foundationPractice } from './french-practice/foundations';
+import type { FrenchTransferTask } from './french-practice/types';
+import { a1CourseAliases, a1CourseTasks, a1CourseTopics } from './topics/french-course-a1';
+import { a2CourseAliases, a2CourseTasks, a2CourseTopics } from './topics/french-course-a2';
+import { b1CourseAliases, b1CourseTasks, b1CourseTopics } from './topics/french-course-b1';
+import { frenchBriefGrammar } from './french-grammar';
+import type { LearnerGrammarNote } from './grammar-note';
+import { japaneseBriefGrammar } from './japanese-grammar';
+import { japaneseLessons } from './japanese-lessons';
+import { japaneseCourse } from './japanese-course';
+import { getJapaneseDailyGuide, japaneseDailyGuides, japaneseDailyUnits } from './japanese-daily-practice';
+import { frenchCoursePractice } from './daily-course-practice';
+import { frenchOpeningStudy } from './french-opening-study';
+import { projectCourseStudy, reflectionPractice, selfReviewTask, type CourseStudyMaterial } from './course-study';
 
+export type { FrenchTransferTask } from './french-practice/types';
 export { getWordVisual, wordVisuals, type WordVisual } from './visuals';
 export { getVocabularyPhoto } from './photos';
 export { previousSeedFingerprints } from './seed-baselines';
 export { courseSequence, orderCourseLessons } from './course-sequence';
-
-// Original preview curriculum. Publication requires owner review.
-const drafts = [
-  {
-    "id": "fr.restaurant.customer",
-    "revision": 3,
-    "status": "draft",
-    "language": "fr-FR",
-    "explanationLanguage": "en",
-    "title": "Order a coffee and ask for the bill",
-    "subtitle": "At the restaurant",
-    "outcome": "Order a coffee politely and ask for the bill.",
-    "level": "A1",
-    "topic": "Restaurant",
-    "role": "Customer",
-    "durationMinutes": 8,
-    "vocabulary": [
-      {
-        "id": "fr.bonjour",
-        "target": "bonjour",
-        "meaning": "hello / good morning",
-        "example": "Bonjour madame, je voudrais un café.",
-        "exampleMeaning": "Hello, madam, I would like a coffee.",
-        "note": "A polite greeting when you arrive.",
-        "picture": "greeting",
-        "pictureAlt": "A person waving hello"
-      },
-      {
-        "id": "fr.cafe",
-        "target": "un café",
-        "meaning": "a coffee (usually an espresso)",
-        "example": "Je voudrais un café, s’il vous plaît.",
-        "exampleMeaning": "I would like a coffee, please.",
-        "gender": "masculine",
-        "note": "In France, un café usually means an espresso.",
-        "picture": "cup",
-        "pictureAlt": "A small cup of coffee on a saucer"
-      },
-      {
-        "id": "fr.eau",
-        "target": "de l’eau",
-        "meaning": "some water",
-        "example": "De l’eau, s’il vous plaît.",
-        "exampleMeaning": "Some water, please.",
-        "gender": "feminine",
-        "note": "De l’ introduces an unspecified amount before a vowel.",
-        "picture": "water",
-        "pictureAlt": "A glass and a jug of water"
-      },
-      {
-        "id": "fr.carte",
-        "target": "la carte",
-        "meaning": "the menu",
-        "example": "La carte, s’il vous plaît.",
-        "exampleMeaning": "The menu, please.",
-        "gender": "feminine",
-        "note": "At a restaurant, la carte lists the individual dishes.",
-        "picture": "menu",
-        "pictureAlt": "An open restaurant menu with food symbols"
-      },
-      {
-        "id": "fr.addition",
-        "target": "l’addition",
-        "meaning": "the bill",
-        "example": "L’addition, s’il vous plaît.",
-        "exampleMeaning": "The bill, please.",
-        "gender": "feminine",
-        "note": "La becomes l’ before a vowel.",
-        "picture": "bill",
-        "pictureAlt": "An itemised restaurant bill"
-      },
-      {
-        "id": "fr.silvousplait",
-        "target": "s’il vous plaît",
-        "meaning": "please",
-        "example": "Un café, s’il vous plaît.",
-        "exampleMeaning": "A coffee, please.",
-        "note": "Use vous with staff you do not know.",
-        "picture": "please",
-        "pictureAlt": "Two hands together in a polite request"
-      }
-    ],
-    "dialogue": [
-      {
-        "role": "Server",
-        "target": "Bonjour ! Vous désirez ?",
-        "meaning": "Hello! What would you like?"
-      },
-      {
-        "role": "Customer",
-        "target": "Je voudrais un café et de l’eau, s’il vous plaît.",
-        "meaning": "I would like a coffee and some water, please."
-      },
-      {
-        "role": "Server",
-        "target": "Voilà votre café.",
-        "meaning": "Here is your coffee."
-      },
-      {
-        "role": "Customer",
-        "target": "Merci. L’addition, s’il vous plaît.",
-        "meaning": "Thank you. The bill, please."
-      },
-      {
-        "role": "Server",
-        "target": "Oui, tout de suite.",
-        "meaning": "Yes, right away."
-      }
-    ],
-    "grammar": {
-      "title": "A polite way to ask",
-      "explanation": "Je voudrais means “I would like”. Use it before what you want: Je voudrais un café. Add s’il vous plaît to make a polite request. You can also say: Un café, s’il vous plaît."
-    },
-    "pictureActivity": {
-      "prompt": "Which phrase names the drink in the picture?",
-      "entryId": "fr.cafe",
-      "choices": [
-        "fr.eau",
-        "fr.cafe",
-        "fr.addition"
-      ]
-    },
-    "sentenceActivity": {
-      "id": "fr.restaurant.order-coffee",
-      "prompt": "Build: “I would like a coffee, please.”",
-      "tokens": [
-        "s’il vous plaît",
-        "un café",
-        "voudrais",
-        "Je"
-      ],
-      "answers": [
-        "Je voudrais un café s’il vous plaît",
-        "S’il vous plaît je voudrais un café"
-      ],
-      "hint": "Start with Je voudrais, then add the drink and the polite phrase.",
-      "explanation": "Put Je before voudrais, then say what you would like. Add s’il vous plaît at the end or beginning.",
-      "almostAnswers": [
-        "Je voudrais un cafe s’il vous plait"
-      ]
-    },
-    "provenance": {
-      "author": "Original SmartLingo AI-assisted curriculum rework, 2026-11-15",
-      "rights": "Original text and code-drawn illustrations; no third-party course or image assets.",
-      "review": "Owner review required: French, meanings, pictures, level and accepted answers. No audio reviewed."
-    }
-  },
-  {
-    "id": "fr.bakery.customer",
-    "revision": 3,
-    "status": "draft",
-    "language": "fr-FR",
-    "explanationLanguage": "en",
-    "title": "Your morning at the bakery",
-    "subtitle": "At the bakery",
-    "outcome": "Ask for a baguette politely and thank the baker.",
-    "level": "A1",
-    "topic": "Bakery",
-    "role": "Customer",
-    "durationMinutes": 7,
-    "vocabulary": [
-      {
-        "id": "fr.bonjour",
-        "target": "bonjour",
-        "meaning": "hello / good morning",
-        "example": "Bonjour madame, je voudrais un café.",
-        "exampleMeaning": "Hello, madam, I would like a coffee.",
-        "note": "A polite greeting when you arrive.",
-        "picture": "greeting",
-        "pictureAlt": "A person waving hello"
-      },
-      {
-        "id": "fr.baguette",
-        "target": "une baguette",
-        "meaning": "a baguette",
-        "example": "Une baguette, s’il vous plaît.",
-        "exampleMeaning": "A baguette, please.",
-        "gender": "feminine",
-        "note": "Bien cuite asks for a darker, well-baked crust.",
-        "picture": "bread",
-        "pictureAlt": "A long baguette with diagonal cuts"
-      },
-      {
-        "id": "fr.croissant",
-        "target": "un croissant",
-        "meaning": "a croissant",
-        "example": "Je prends deux croissants.",
-        "exampleMeaning": "I’ll have two croissants.",
-        "gender": "masculine",
-        "note": "",
-        "picture": "croissant",
-        "pictureAlt": "A crescent-shaped croissant"
-      },
-      {
-        "id": "fr.sac",
-        "target": "un sac",
-        "meaning": "a bag",
-        "example": "Vous avez un sac pour le pain ?",
-        "exampleMeaning": "Do you have a bag for the bread?",
-        "gender": "masculine",
-        "note": "",
-        "picture": "bag",
-        "pictureAlt": "A paper shopping bag with handles"
-      },
-      {
-        "id": "fr.silvousplait",
-        "target": "s’il vous plaît",
-        "meaning": "please",
-        "example": "Un café, s’il vous plaît.",
-        "exampleMeaning": "A coffee, please.",
-        "note": "Use vous with staff you do not know.",
-        "picture": "please",
-        "pictureAlt": "Two hands together in a polite request"
-      },
-      {
-        "id": "fr.merci",
-        "target": "merci",
-        "meaning": "thank you",
-        "example": "Merci, bonne journée !",
-        "exampleMeaning": "Thank you, have a good day!",
-        "note": "A natural way to thank someone.",
-        "picture": "thanks",
-        "pictureAlt": "A small thank-you card with a heart"
-      }
-    ],
-    "dialogue": [
-      {
-        "role": "Baker",
-        "target": "Bonjour !",
-        "meaning": "Hello!"
-      },
-      {
-        "role": "Customer",
-        "target": "Une baguette, s’il vous plaît.",
-        "meaning": "A baguette, please."
-      },
-      {
-        "role": "Baker",
-        "target": "Voilà !",
-        "meaning": "Here you are!"
-      },
-      {
-        "role": "Customer",
-        "target": "Merci, bonne journée !",
-        "meaning": "Thank you, have a good day!"
-      }
-    ],
-    "grammar": {
-      "title": "Un or une?",
-      "explanation": "French nouns have grammatical gender. Learn the article with the noun: une baguette is feminine; un croissant is masculine. For a polite short request, add s’il vous plaît."
-    },
-    "pictureActivity": {
-      "prompt": "Which phrase names the bread in the picture?",
-      "entryId": "fr.baguette",
-      "choices": [
-        "fr.sac",
-        "fr.croissant",
-        "fr.baguette"
-      ]
-    },
-    "sentenceActivity": {
-      "id": "fr.bakery.order-baguette",
-      "prompt": "Build: “A baguette, please.”",
-      "tokens": [
-        "s’il vous plaît",
-        "baguette",
-        "Une"
-      ],
-      "answers": [
-        "Une baguette s’il vous plaît",
-        "S’il vous plaît une baguette"
-      ],
-      "hint": "Start with Une, add the bread, then the polite phrase.",
-      "explanation": "Use une with baguette. Add s’il vous plaît for a polite request.",
-      "almostAnswers": [
-        "Une baguette s’il vous plait"
-      ]
-    },
-    "provenance": {
-      "author": "Original SmartLingo AI-assisted curriculum rework, 2026-11-15",
-      "rights": "Original text and code-drawn illustrations; no third-party course or image assets.",
-      "review": "Owner review required: French, meanings, pictures, level and accepted answers. No audio reviewed."
-    }
-  }
-];
+export { frenchCoursePractice } from './daily-course-practice';
+export { findSlangExpressions, slangCategories, slangCategoryIds, slangExpressions,
+  type SlangCategory, type SlangExpression, type SlangRegister } from './slang';
+export { kanaScripts, japaneseAlphabetLessons, japaneseAlphabetNotes,
+  type KanaScript, type KanaCharacter, type JapaneseAlphabetLesson } from './japanese-alphabet';
 
 const existingLessons: Lesson[] = reuseSharedVocabulary([
-  ...drafts.map(draft => lessonSchema.parse(draft)),
+  ...frenchSeedLessons,
   ...foodHomeTopics.flatMap(topic => buildTopic({ ...topic, revision: 3 })),
   ...dailyLifeTopics.flatMap(topic => buildTopic({ ...topic, revision: 3 })),
   ...foundationTopics.flatMap(buildTopic),
@@ -310,9 +52,147 @@ const existingLessons: Lesson[] = reuseSharedVocabulary([
   ...studyWorkTopics.flatMap(buildTopic),
   ...communicationTopics.flatMap(buildTopic),
   ...experienceTopics.flatMap(buildTopic),
+  ...buildTopic(cyclingTopic),
+  ...buildTopic(householdWasteTopic),
 ]);
-export const lessons: Lesson[] = orderCourseLessons([
+const openingLessons = [
   ...buildGreetingsLessons(existingLessons.flatMap(lesson => lesson.vocabulary)),
   ...existingLessons,
-]);
+];
+const courseDrafts = {
+  A1: reuseSharedVocabulary(a1CourseTopics.flatMap(buildTopic), openingLessons.flatMap(lesson => lesson.vocabulary), a1CourseAliases),
+  A2: reuseSharedVocabulary(a2CourseTopics.flatMap(buildTopic), openingLessons.flatMap(lesson => lesson.vocabulary), a2CourseAliases),
+  B1: reuseSharedVocabulary(b1CourseTopics.flatMap(buildTopic), openingLessons.flatMap(lesson => lesson.vocabulary), b1CourseAliases),
+};
+export const lessons: Lesson[] = orderCourseLessons([...openingLessons, ...Object.values(courseDrafts).flat()]);
+const bundledLessonsById = new Map([...lessons, ...japaneseLessons].map(lesson => [lesson.id, lesson]));
+const briefGrammar = { ...frenchBriefGrammar, ...japaneseBriefGrammar };
+
+/** Alternate learner copy for the exact bundled note. Custom and newer notes display as authored. */
+export function getLearnerGrammar(lesson: Lesson): LearnerGrammarNote {
+  const bundled = bundledLessonsById.get(lesson.id);
+  if (lesson.status !== 'draft' || bundled?.revision !== lesson.revision || bundled.language !== lesson.language
+    || bundled.grammar.title !== lesson.grammar.title
+    || bundled.grammar.explanation !== lesson.grammar.explanation) return lesson.grammar;
+
+  return briefGrammar[`${lesson.id}@${lesson.revision}`] ?? lesson.grammar;
+}
+
+export { frenchPilotBriefGrammar } from './french-grammar';
+export type { GrammarExample, LearnerGrammarNote } from './grammar-note';
+export const frenchTopicPractice: Readonly<Partial<Record<string, FrenchTransferTask>>> = {
+  ...foundationPractice,
+  ...everydayPractice,
+  ...a1CourseTasks,
+  ...a2CourseTasks,
+  ...b1CourseTasks,
+};
+const frenchDraftRevisions = new Map(lessons.map(lesson => [lesson.id, lesson.revision]));
+
+export function getFrenchTopicPractice(lesson: Lesson): FrenchTransferTask | undefined {
+  if (lesson.language === 'fr-FR' && lesson.status === 'draft' && frenchDraftRevisions.get(lesson.id) === lesson.revision) {
+    return frenchTopicPractice[lesson.id];
+  }
+}
+
 export const restaurantLesson = lessons.find(lesson => lesson.id === 'fr.restaurant.customer')!;
+const french = buildFrenchCourses(buildOpenCoursePilot(openingLessons.flatMap(lesson => lesson.vocabulary)), courseDrafts, frenchTopicPractice);
+export const frenchCourses = french.courses;
+export const [openCoursePilot] = frenchCourses;
+export const frenchCourseLessonsByDay = french.lessonsByDay;
+
+interface LanguageCurriculum {
+  courses: readonly [OpenCourse, ...OpenCourse[]];
+  topicLessons: readonly Lesson[];
+  topicPractice?: (lesson: Lesson) => LessonPracticeSet | undefined;
+  topicTimeEstimate?: (lesson: Lesson) => string | undefined;
+  studyMaterial: (course: OpenCourse, day: CourseDay) => CourseStudyMaterial | undefined;
+  outlineUnits?: ReadonlyMap<string, OpenCourse['units']>;
+}
+
+const japaneseLessonsByDay = new Map(japaneseCourse.days.map(day =>
+  [day.id, bundledLessonsById.get(`ja.lesson.day-${day.dayNumber}`)]));
+const japanesePracticeByDay = new Map(japaneseDailyGuides.map(guide => [guide.dayId, {
+  tasks: [...guide.tasks, ...guide.checkpoint],
+  checkpoint: guide.checkpoint.length > 0, prerequisites: guide.preparation, revisit: guide.review,
+}] satisfies [string, LessonPracticeSet]));
+
+export const languageCurricula: Readonly<Record<TargetLanguage, LanguageCurriculum>> = {
+  'fr-FR': {
+    courses: frenchCourses, topicLessons: lessons,
+    topicPractice(lesson) {
+      const transfer = getFrenchTopicPractice(lesson);
+      return transfer && { tasks: [selfReviewTask(`${lesson.id}.transfer`, transfer.prompt, transfer.modelTarget,
+        transfer.modelMeaning, [transfer.check])] };
+    },
+    topicTimeEstimate: lesson => getFrenchTopicPractice(lesson) && '10–12 min with practice',
+    studyMaterial(course, day) {
+      const authored = frenchCourseLessonsByDay.get(day.id);
+      const material = authored ? {
+        ...authored, durationMinutes: 12,
+        sentenceActivity: { ...authored.sentenceActivity, id: `${day.id}.sentence` },
+        grammarNote: getLearnerGrammar(authored),
+        preferredListeningTurn: getPreferredListeningTurn(authored),
+      } : frenchOpeningStudy(course, day, courseDayProgressRevision(course, day));
+      if (!material) return undefined;
+      return { ...material, practice: reflectionPractice(day),
+        guide: { objectives: [day.outcome] }, relatedLessonIds: frenchCoursePractice[day.id] ?? (authored && [authored.id]) };
+    },
+  },
+  'ja-JP': {
+    courses: [japaneseCourse], topicLessons: japaneseLessons,
+    topicPractice: lesson => lesson.japanesePractice,
+    outlineUnits: new Map([[japaneseCourse.id, japaneseDailyUnits]]),
+    studyMaterial(_course, day) {
+      const authored = japaneseLessonsByDay.get(day.id);
+      if (!authored) return undefined;
+      const guide = getJapaneseDailyGuide(day.id);
+      const practice = japanesePracticeByDay.get(day.id) ?? authored.japanesePractice;
+      return {
+        ...authored, grammarNote: getLearnerGrammar(authored), japanesePractice: practice, practice,
+        guide: guide && { objectives: guide.canDos, preparation: guide.preparation, review: guide.review,
+          details: [{ label: 'Script focus', text: guide.script }, { label: 'Register', text: guide.register }] },
+        checkpointIds: guide?.checkpoint.map(task => task.id),
+        relatedLessonIds: [authored.id],
+      };
+    },
+  },
+};
+
+export const bundledTopicLessons = Object.values(languageCurricula).flatMap(curriculum => curriculum.topicLessons);
+
+export function getLessonPractice(lesson: Lesson): LessonPracticeSet | undefined {
+  return isTargetLanguage(lesson.language) ? languageCurricula[lesson.language].topicPractice?.(lesson) : undefined;
+}
+
+export function getLessonTimeEstimate(lesson: Lesson): string | undefined {
+  return isTargetLanguage(lesson.language) ? languageCurricula[lesson.language].topicTimeEstimate?.(lesson) : undefined;
+}
+
+export function courseOutlineUnits(course: OpenCourse) {
+  return course.units ?? languageCurricula[course.language].outlineUnits?.get(course.id);
+}
+
+export function buildCourseStudy(course: OpenCourse, day: CourseDay) {
+  const material = languageCurricula[course.language].studyMaterial(course, day);
+  if (!material) throw new Error(`Missing study material for ${day.id}`);
+  return projectCourseStudy(course, day, material);
+}
+
+export function buildCourseLesson(course: OpenCourse, day: CourseDay) {
+  return buildCourseStudy(course, day).lesson;
+}
+
+export function coursePracticeTasks(courses: readonly OpenCourse[]) {
+  return new Map(courses.flatMap(course => course.days.flatMap(day => {
+    const tasks = languageCurricula[course.language].studyMaterial(course, day)?.practice?.tasks;
+    return tasks?.length ? [[day.id, tasks] as const] : [];
+  })));
+}
+
+export type { CourseStudyGuide } from './course-study';
+export { getPreferredListeningTurn } from './listening-turns';
+
+export { japaneseCourse, japaneseLessons, japaneseDailyUnits };
+export { japaneseDailyGuides, getJapaneseDailyGuide, type JapaneseDailyGuide } from './japanese-daily-practice';
+export { currentJapaneseStudyExplanation } from './japanese-study-copy';

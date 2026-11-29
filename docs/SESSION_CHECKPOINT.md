@@ -1,12 +1,15 @@
 # Session checkpoint
 
-Updated 2026-11-29 (Europe/Paris).
+On 2026-11-29, Europe/Paris, reconciled the published browser preview with live main `018f8ca975cc08542289bba2e75d2696c85c5c8a` after matching all 89 GitHub refs. The combined source includes shared courses, Android 0.2.10 build history, the focused-button regression and the dedicated Drive rule. Repository, TypeScript, 360 tooling/application, 18 Chromium, four cold-offline and 10 Android browser checks passed. All 814 export entries match the existing preview at port 8082. The commit containing this entry is the combined source for authorized delivery to main. Compare the live main SHA with that commit when checking delivery. [Work log](WORK_LOG.md#2026-11-29-integrate-completed-smartlingo-work-into-main)
 
-## Completed
+On 2026-11-29 at 10:03 CET, all 88 GitHub heads matched the fetched refs. Live `main` is `018f8ca975cc08542289bba2e75d2696c85c5c8a` and contains the Cloud workflow documentation. The latest browser preview, shared-course refactor, Android delivery and dedicated Drive repository rule are on separately published branches. Port 8082 returned the previously verified browser build `e788a1fbe28b`. The request was to verify merge status. [Work log](WORK_LOG.md#2026-11-29-check-what-reached-main)
 
-- The owner confirmed that completed features and tasks should be pushed straight to `main`. Use a normal push after committing or merging locally. Pull requests, manual checks, reviews, and CI waits are optional. [Delivery workflow](SESSION_WORKFLOW.md#delivery-to-main) · [ADR 0022](decisions/0022-delivery-to-main.md)
-- Fetched `main` at `1c6e943` and confirmed it is an ancestor of the current app branch at `b56c7c1`. This checkpoint includes the workflow update and carries the app history to `main` in the same fast-forward push.
+Completed on 2026-11-29, Europe/Paris. The local preview branch starts from verified `a70d5e8ed90ec7a21c64335469589c13bb3b8962` after matching all 87 GitHub branches. Port 8082 serves verified export `e788a1fbe28b` with 814 matching assets. Tested both languages at 1440 and 320 px and the restored Japanese browser presentation. Repository, TypeScript, all 360 tooling/application tests, 52 targeted Chromium cases and 10 cold-offline cases passed, with two existing duplicate publication cases skipped. Chrome tab automation stopped when it could not verify the current URL. Next is owner review at `http://localhost:8082`. [Work log](WORK_LOG.md#2026-11-29-build-the-latest-local-browser-preview)
 
-## Handoff
+Updated 2026-11-29 UTC. Completed the shared French and Japanese course system in `/workspace/SmartLingo-shared-course` on `refactor/shared-course-system`. The worktree started at the verified bilingual integration `fa4b7af60fbba91b6bb6a3d4c0a574691675a3b4`. The original Cloud checklist and earlier Android delivery remain in their own source histories. [Work log](WORK_LOG.md#2026-11-29-shared-course-system)
 
-Fetch the latest `origin/main` for new app tasks. Separate existing work outside the app branch remains available on its original branches. [Cloud workflow](CLOUD_WORKFLOW.md#source-baseline)
+The content registry and one reader serve the guided catalogue, outline, lessons, supplementary practice and report. The web curriculum editor and optional conversation support both languages over the existing workflows. Source comparison matched 30 existing guided projections, their grammar notes and 214 topic payloads. Legacy URLs and progress and backup formats carry forward.
+
+`npm run check`, 34 tooling and 326 application tests passed. The production web export reproduced offline build `c4b5f35a693453df8557ed1f60dd0d41476b87a6db80be89612647283ed12573`. Playwright covered desktop and narrow Chromium with 226 passes and two intentional duplicate-writer skips, 36 passed cold-offline checks across isolated fixtures, and 10 passed Android browser contracts. Live providers and physical devices remain unverified. This commit is the task checkpoint. [Plan](plans/0063-shared-course-system.md) · [Architecture](decisions/0050-shared-course-system.md)
+
+Account usage is unavailable and automatic resumption is unconfigured.

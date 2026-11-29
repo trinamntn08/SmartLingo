@@ -1,0 +1,42 @@
+import { expect, test } from '@playwright/test';
+import { openCoursePilot } from '@smartlingo/content';
+import { guidedLessonButton, openProfileSection } from '../e2e/learner-journeys';
+
+test('a downloaded related lesson bookmark returns to the exact course step offline', async ({ request, page, context, baseURL }) => {
+  await request.post('/__test__/mode');
+  await context.route('**/127.0.0.1:3001/**', route => route.abort());
+  await context.addInitScript(() => Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: undefined }));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Profile', exact: true }).click();
+  await openProfileSection(page, 'Offline & backups');
+  await page.getByRole('button', { name: 'Download for offline use', exact: true }).click();
+  await expect(page.getByText('Ready for offline use', { exact: true })).toBeVisible();
+
+  await context.setOffline(true);
+  await page.close();
+  const cold = await context.newPage();
+  await cold.goto(baseURL!);
+  const button = (name: string) => cold.getByRole('button', { name, exact: true });
+  await button('Learn').click();
+  await guidedLessonButton(cold).click();
+  await cold.getByRole('navigation', { name: 'Lesson steps' }).getByRole('link', { name: 'Build a sentence', exact: true }).click();
+  await expect(cold).toHaveURL(/\/lesson-sentence$/);
+  await expect(cold.getByRole('heading', { name: 'Related practice', exact: true })).toHaveCount(0);
+  const courseStepUrl = cold.url();
+  const bookmark = new URLSearchParams({ course: openCoursePilot.id, day: openCoursePilot.days[0].id, section: 'lesson-sentence' });
+  await cold.goto(`/lesson/fr/fr.greetings.hello-goodbye/dialogue?${bookmark}`);
+  await expect(cold).toHaveURL(/\/dialogue\?course=/);
+  expect(new URL(cold.url()).searchParams.get('section')).toBe('lesson-sentence');
+  await cold.getByRole('navigation', { name: 'Lesson steps' }).getByRole('link', { name: 'Listen', exact: true }).click();
+  await expect(cold).toHaveURL(/\/listening\?course=/);
+  await cold.reload();
+  await button('Play sentence').click();
+  await expect(cold.getByTestId('listening-question-player').getByRole('alert')).toContainText('Audio could not play');
+  await expect(cold.getByTestId('listening-transcript')).toBeVisible();
+  for (const card of ['Au revoir', 'et', 'bonne journée']) await button(card).click();
+  await button('Check answer').click();
+  await expect(cold.getByTestId('listening-feedback')).toContainText('You used transcript support');
+  await button('Back to guided lesson').click();
+  await expect(cold).toHaveURL(courseStepUrl);
+  await expect(cold.getByRole('heading', { name: 'Build a sentence', exact: true })).toBeVisible();
+});

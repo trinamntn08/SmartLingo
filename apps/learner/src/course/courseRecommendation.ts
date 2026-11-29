@@ -1,0 +1,37 @@
+import { compareStudyInstants, courseDayProgress, courseDayProgressRevision, courseLessonEventStage, courseLessonStageForBlock,
+  type CourseDay, type CourseEvent, type CourseProgressIndex, type OpenCourse } from '@smartlingo/domain';
+
+export interface CourseRecommendation {
+  day: CourseDay; status: 'start' | 'resume' | 'next' | 'complete' | 'unavailable';
+}
+
+export function courseResumeStage(day: CourseDay, progress: ReturnType<typeof courseDayProgress>) {
+  return courseLessonStageForBlock(day, progress.lastBlockId) ?? (progress.completed ? 'sentence' : 'dialogue');
+}
+
+export function courseRecommendation(course: OpenCourse, index: CourseProgressIndex, unavailable: boolean): CourseRecommendation {
+  if (unavailable) return { day: course.days[0], status: 'unavailable' };
+  const last = index.resume(course) ?? course.days[0];
+  const day = index.progress(course, last).completed ? index.next(course) : last;
+  if (!day) return { day: last, status: 'complete' };
+  const started = index.forDay(course, day).some(event => event.courseId === course.id && event.dayId === day.id
+    && event.courseRevision === courseDayProgressRevision(course, day)
+    && event.kind !== 'support' && event.kind !== 'practice' && (courseLessonEventStage(event) || day.blocks.some(block => block.id === event.blockId)));
+  return { day, status: started ? 'resume' : day.id === last.id ? 'start' : 'next' };
+}
+
+/** Use the most recent valid activity, including activity saved by earlier APKs. */
+export function latestCourseStudy(courses: readonly OpenCourse[], events: readonly CourseEvent[]): CourseEvent | undefined {
+  let latest: CourseEvent | undefined;
+  const byId = new Map(courses.map(course => [course.id, course]));
+  for (const event of events) {
+    if (event.kind === 'support' || event.kind === 'practice') continue;
+    const course = byId.get(event.courseId);
+    const day = course?.days.find(item => item.id === event.dayId);
+    if (!course || !day || courseDayProgressRevision(course, day) !== event.courseRevision) continue;
+    if (!(courseLessonEventStage(event) || day.blocks.some(block => block.id === event.blockId))) continue;
+    const order = latest ? compareStudyInstants(event.occurredAt, latest.occurredAt) : 1;
+    if (!latest || order > 0 || (order === 0 && event.id > latest.id)) latest = event;
+  }
+  return latest;
+}

@@ -23,6 +23,16 @@ test('French choice honors an explicit voice, prefers local France French, and f
   assert.equal(selectFrenchVoice([voice('France underscore', 'fr_FR'), canadian])?.name, 'France underscore');
 });
 
+test('Japanese starts at natural speed and preserves a previously saved learning speed', () => {
+  const key = 'smartlingo.audio-preferences.ja-JP.v1';
+  let raw: string | null = null;
+  const storage: PreferenceStorage = { getItem: () => raw, setItem: (_, value) => { raw = value; } };
+  const fresh = createAudioPreferenceStore(() => storage, key, 1);
+  assert.equal(fresh.get().rate, 1);
+  fresh.save({ voiceId: '', rate: 0.85 });
+  assert.equal(createAudioPreferenceStore(() => storage, key, 1).get().rate, 0.85);
+});
+
 test('audio preferences persist separately and reject corrupt or unsupported saved values', () => {
   let raw: string | null = null;
   const storage: PreferenceStorage = { getItem: () => raw, setItem: (key, value) => { assert.equal(key, 'smartlingo.audio-preferences.v1'); raw = value; } };
@@ -77,6 +87,41 @@ test('playback rereads voices and preferences, uses the selected locale, and rec
   throwOnSpeak = true;
   await assert.rejects(player.speak('Bonjour'), /could not play/);
   player.stop();
+});
+
+test('the first speaker click waits for a French voice and stopping cancels pending discovery', async () => {
+  const france = voice('France', 'fr-FR');
+  let voices: SpeechSynthesisVoice[] = [];
+  const spoken: SpeechSynthesisUtterance[] = [];
+  const synthesis = Object.assign(new EventTarget(), {
+    getVoices: () => voices,
+    speak: (utterance: SpeechSynthesisUtterance) => { spoken.push(utterance); },
+    cancel: () => {},
+  });
+  const player = new DeviceSpeechPlayer({
+    synthesis: () => synthesis,
+    utterance: text => ({ text, onend: null, onerror: null }) as SpeechSynthesisUtterance,
+  });
+
+  const cancelled = player.speak('Bonjour');
+  player.stop();
+  await cancelled;
+  voices = [france];
+  synthesis.dispatchEvent(new Event('voiceschanged'));
+  assert.equal(spoken.length, 0);
+
+  voices = [];
+  const playing = player.speak('Merci');
+  voices = [voice('English', 'en-US')];
+  synthesis.dispatchEvent(new Event('voiceschanged'));
+  assert.equal(spoken.length, 0);
+  voices = [france];
+  synthesis.dispatchEvent(new Event('voiceschanged'));
+  assert.equal(spoken.length, 1);
+  assert.equal(spoken[0]?.text, 'Merci');
+  assert.equal(spoken[0]?.voice, france);
+  player.stop();
+  await playing;
 });
 
 test('voice discovery subscribes and removes its own listener without overwriting other listeners', () => {

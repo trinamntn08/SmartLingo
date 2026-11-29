@@ -11,7 +11,7 @@ const reply = { requestId, reply: { french: 'Bonjour !', english: 'Hello!', feed
 test('practice client validates commands, uses explicit safe POST and checks response identity', async context => {
   const calls: RequestInit[] = [];
   context.mock.method(globalThis, 'fetch', async (_url: string, options: RequestInit) => { calls.push(options); return Response.json(reply); });
-  assert.equal((await practiceApi.turn(command)).reply.english, 'Hello!');
+  assert.deepEqual((await practiceApi.turn(command)).reply, { target: 'Bonjour !', english: 'Hello!', feedback: '', phrase: null });
   assert.equal(calls[0].method, 'POST');
   assert.equal(calls[0].credentials, 'omit');
   assert.equal(calls[0].redirect, 'error');
@@ -34,6 +34,19 @@ test('practice rejects malformed replies and maps setup, expired and limit failu
     assert.equal(fetch.mock.callCount(), 1);
     context.mock.restoreAll();
   }
+});
+
+test('practice client keeps the legacy French session payload and sends Japanese language to the same route', async context => {
+  const calls: unknown[] = [];
+  context.mock.method(globalThis, 'fetch', async (url: string, options: RequestInit) => {
+    assert.equal(new URL(url).pathname, '/ai/practice/sessions');
+    calls.push(JSON.parse(String(options.body)));
+    return Response.json({ sessionId, maxTurns: 8, expiresAt: '2099-01-01T00:00:00.000Z' });
+  });
+  const situation = { topic: 'Shopping', role: 'Customer', level: 'A1' as const };
+  await practiceApi.start({ ...situation, language: 'fr-FR' });
+  await practiceApi.start({ ...situation, language: 'ja-JP' });
+  assert.deepEqual(calls, [{ context: situation }, { context: { ...situation, language: 'ja-JP' } }]);
 });
 
 test('practice has a bounded timeout and honors external cancellation', async context => {

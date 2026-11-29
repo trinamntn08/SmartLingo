@@ -1,25 +1,32 @@
 # SmartLingo — implementation plan
 
-Status: local learner, first editor/publication, backup and manual recognition review implemented; see docs/STATUS.md for verified scope and remaining milestone work.
-Updated: 2026-11-14.
+Target product requirements, reconciled with current source on 2026-11-22. This plan describes intended behaviour; [STATUS](docs/STATUS.md) is authoritative for what this checkout implements and which milestone gates remain open. [Repository state](docs/REPOSITORY_STATE.md) distinguishes the current Japanese-enabled learner from separate Android and hosted work. Commands belong in [README](README.md) and [local operations](docs/LOCAL_OPERATIONS.md).
 
 ## 1. Product direction
 
-Build an approachable language-learning app for adults who want to function confidently in a new country and eventually master its language. Launch French first, with English explanations. The initial learner is an English-speaking newcomer to France, including complete beginners. English and Japanese are future target languages.
+Build an approachable language-learning app for adults who want to function confidently in a new country and eventually master its language. Launch French first, with English explanations. The initial learner is an English-speaking newcomer to France, including complete beginners. The owner's 2026-11-19 request adds Japanese daily-course drafts through estimated B1 tasks; [plan 0029](docs/plans/0029-japanese-course-b1.md) records this bounded extension. English remains a future target language.
 
-Initially this is a personal app running locally. Preserve a path to a commercial product without implementing subscriptions, public hosting, or a full account system now. The developer implements; the owner tests and reviews the curriculum.
+The personal app runs locally. A learner-only free website is designed in [plan 0025](docs/plans/0025-free-web-testing.md), with implementation on a separate task branch; no live service or hosted API is established here. Preserve a path to a commercial product while deferring subscriptions and a full account system. The developer implements; the owner tests and reviews the curriculum.
 
 The first content is practical A1–A2 material, not a claim of a complete CEFR course or certification. Long-term mastery requires a much larger curriculum and assessment work.
 
 ## 2. Decisions and explicit assumptions
 
+Owner correction, 2026-11-21: the homepage offers French or Japanese, followed by the same core learner widgets and flow. [Plan 0032](docs/plans/0032-shared-language-learning.md) and [ADR 0026](docs/decisions/0026-shared-language-learning.md) implement that shared interface while preserving existing content/history and explicitly scoped optional services.
+
+The owner's subsequent minimum of 30 entries for every Japanese topic is implemented by [plan 0033](docs/plans/0033-japanese-topic-vocabulary.md): append short original lessons while preserving all earlier payloads and progress.
+
+Owner visual/report direction, 2026-11-21: use the supplied friendly dashboard reference for shared French/Japanese Today and an in-app learning report. [Plan 0034](docs/plans/0034-friendly-learning-report.md) and [ADR 0027](docs/decisions/0027-read-only-learning-report.md) define the real saved-activity metrics and responsive cream/burgundy/gold widgets. Reference fixture names, points, child age bands and levels are not learner facts.
+
+The shared learner uses Today, Learn, Review, Report and Profile. [Plan 0036](docs/plans/0036-unified-learning-hub.md) combines vocabulary, listening/videos and guided speaking; Japanese starts with 20 basic hiragana/katakana row lessons and independent saved continuation. The owner's 2026-11-22 simplification is implemented in [plan 0039](docs/plans/0039-calm-learner-redesign.md): one Today recommendation, topics in Learn, metrics in Report, grouped settings and focused study steps. Broader pronunciation content and owner/device acceptance remain open.
+
 | Area | Decision | Basis |
 | --- | --- | --- |
 | Delivery | Web beta, then Android and iOS | Owner choice |
 | Audience | English-speaking adults, especially newcomers to France | Owner choice |
-| Teaching language | French; English explanations | Owner choice |
-| French variety | Metropolitan French initially | Recommended default; owner did not explicitly answer this part |
-| Future languages | English and Japanese | Owner choice |
+| Teaching language | French and Japanese in one shared learner; English explanations | Owner extensions, 2026-11-19 through 2026-11-22 |
+| French variety | Practical metropolitan French | Current owner project constraints |
+| Future languages | English; broader coverage and review for implemented French/Japanese | Japanese shared learner is implemented |
 | Learning paths | Guided course plus free topic exploration | Owner choice |
 | Starting level | Include absolute beginners and foundational sounds | Owner choice |
 | Grammar | Optional explanation beside a phrase or activity | Owner choice |
@@ -28,7 +35,7 @@ The first content is practical A1–A2 material, not a claim of a complete CEFR 
 | Dialogues | Scripted, branching, and AI-assisted | Owner choice |
 | Feedback | Supportive A1–A2 tolerance | Owner choice |
 | Motivation | Calm progress; games later | Owner choice |
-| Translation | Hidden until tapped | Owner choice |
+| Translation | Directly visible in study; deliberate recall reveal in practice | Owner correction, 2026-11-14; ADR 0008 |
 | Audio | AI voice acceptable; reusable human audio optional | Owner choice |
 | Content | Original material informed by public resources; owner reviews | Recommended implementation of owner's request |
 | Admin | Edit all learning content and relevant presentation settings | Owner choice; scope defined below |
@@ -40,11 +47,13 @@ The first content is practical A1–A2 material, not a claim of a complete CEFR 
 | Dark mode | Later release; theme tokens now | Owner choice |
 | Working name | SmartLingo | Owner choice |
 
-The owner answered question 5 with a level rather than topic priorities. Default first topics: greetings and essentials, restaurants/cafés, shopping and daily errands. School/university, transport, and workplace communication follow. Restaurants and workplace scenarios cover both customer/visitor and employee roles.
+French begins with greetings and essentials, then practical daily situations including restaurants/cafés, shopping, transport, education and work. Japanese recommends basic hiragana before katakana, with topic vocabulary and daily courses freely accessible. Support both customer/visitor and employee roles where useful. The current ordering is in the [course catalogue](docs/COURSE_CATALOGUE.md); the French [curriculum review pack](docs/curriculum/README.md) proposes a separate A1/A2 revisit route.
 
 ## 3. Scope boundaries
 
-### First testable slice
+### Original first testable slice
+
+Historical starting scope, retained to explain the milestone design. The current catalogue is larger; this is not the present feature inventory or pending backlog.
 
 - Responsive home, topic list, lesson screen, vocabulary detail, review screen, notebook, speaking screen, and basic editor.
 - One complete restaurant lesson, plus a small greetings foundation lesson.
@@ -58,9 +67,9 @@ The owner answered question 5 with a level rather than topic priorities. Default
 
 ### Personal web beta
 
-- Six topic collections, roughly 18 lessons, and 150–250 unique words/expressions. These are planning targets, subject to review after the first lessons.
+- A reviewed practical curriculum in short lessons. The early six-collection/18-lesson sizing estimate has been superseded; use the current catalogue and prioritise approval/usability over volume.
 - Beginner foundations: greetings, alphabet/sound awareness, articles, numbers, basic polite requests.
-- The six collections: essentials, restaurants, shopping/errands, transport, school/university, workplace.
+- Core situations include essentials, restaurants, shopping/errands, transport, school/university and workplace, with linked daily-life topics.
 - Listening support in each lesson; pictures, vocabulary, and sentence building are the primary exercise modes.
 - Scripted dialogues, a few branching scenarios, and contextual AI conversation.
 - Scheduled reviews, manual flashcard mode, saved mistakes, custom vocabulary.
@@ -72,23 +81,24 @@ The owner answered question 5 with a level rather than topic priorities. Default
 
 - Android and iOS release, optional accounts and cross-device sync.
 - Larger A1–A2 curriculum, then B1/B2 based on demand and review capacity.
-- English/Japanese courses, dark mode, culture, game elements.
+- English as a target language, broader Japanese coverage, dark mode, culture and game elements. Japanese basic kana, topic lessons and selected B1-labelled course tasks are already implemented drafts.
 - Validated pronunciation assessment, richer adaptive learning, exams, billing, public community features.
 
 ## 4. Learning flow
 
-Onboarding: choose beginner/A1/A2 self-assessment, reason for learning, interests, and a proposed 10-minute daily goal. All choices remain editable. Allow skipping onboarding and browsing freely. Do not treat self-assessment or app activity as a certified level.
+Choose French or Japanese, then start the recommended lesson from the top of Today. A returning learner can continue from Today in one action. Japanese recommends basic kana first, with a course and short topic lessons also available. Course and topic lessons use the same five-step reader. The course outline lists lessons. Planned onboarding includes editable, optional self-assessment, study goals and interests. Activity records describe practice.
 
 Today: continue a lesson, review due items, or start a suggested short session. Do not punish missed days.
 
 Lesson sequence:
 1. State a concrete outcome: e.g. order a drink politely.
-2. Introduce 6–10 useful items with meaning, picture where appropriate, and audio.
-3. Show these in a short sentence/dialogue. Display meanings, translations and grammar explanations directly in study views (owner preference updated 2026-11-14).
-4. Practise matching and sentence building with helpful hints.
-5. Attempt recall with reduced support.
-6. Offer a contextual speaking role-play.
-7. Show what was practised, useful corrections, and review/save actions.
+2. Start with a short, bilingual dialogue. Display translations and grammar explanations directly in study views.
+3. Study 6–10 key phrases in context with visible meanings, pictures where appropriate and audio.
+4. Listen for a useful detail or meaning. Offer replay and an optional transcript, then show the answer and its meaning.
+5. Practise matching and sentence building with helpful hints.
+6. Attempt recall with reduced support.
+7. Offer a contextual speaking role-play.
+8. Show what was practised, useful corrections, and review/save actions.
 
 Do not force speaking to finish every lesson. A learner must be able to study without a microphone. For conversations, offer employee/customer roles where relevant, sentence suggestions, slower responses, replay, and an English help button.
 
@@ -107,7 +117,7 @@ Do not force speaking to finish every lesson. A learner must be able to study wi
 
 ## 6. AI speaking and vocabulary assistant
 
-First implement push-to-talk: record a short turn, transcribe, generate a contextual French response, and synthesise audio. This makes transcripts, corrections, failures, and cost easier to inspect. Keep the provider behind an adapter. Smooth real-time conversation is the next speaking milestone, after the basic learning loop works.
+The target speaking journey combines a short recording, editable transcription, contextual response and replay behind provider adapters. The implemented recorded-input/text flow and explicit saved neural speech are separate features; [local operations](docs/LOCAL_OPERATIONS.md) describes their controls and privacy boundaries. Smooth real-time conversation and automatic response-audio generation remain future work.
 
 The assistant uses selected topic, role, level, current target phrases, and recent conversation. Use short sentences, patient pacing, and limited new vocabulary. Give at most one or two useful corrections per turn or a summary at the end, depending on settings. Accept a request for English help.
 
@@ -125,36 +135,38 @@ Audio controls: obvious recording state, stop/cancel, replay, retry, text fallba
 
 ## 7. Audio, pictures, and content production
 
+Owner planning direction, 2026-11-17: develop a plan for an A1–B1 daily course usable directly inside the website, using eligible open materials and original authoring. The final source constraint excludes proprietary Taxi reproduction and seeking publisher permission. [Plan 0027](docs/plans/0027-open-course-integration.md) and [ADR 0022](docs/decisions/0022-open-course-planning.md) define the source/licence checks, integration stages and unresolved coverage. French currently has five original draft lessons in its A1 opening unit. Japanese has 13 original draft guided lessons and library lessons through selected estimated B1 tasks.
+
+Owner direction, 2026-11-22. Use the [French daily-course plan](docs/plans/0043-french-daily-course.md) for the proposed A1–B1 route. Each course has eight seven-lesson units. Today recommends one lesson per study day, with resume and free exploration. Use SmartLingo-approved generated photography throughout the learner and editor, including the full French daily-course image path. [Imagery decision](docs/decisions/0037-model-generated-imagery.md)
+
 Create original lessons and examples using reputable public references for research. Record sources, media attribution, and reuse permissions. Personal use is not a reason to copy entire courses or unlicensed image/audio collections; original content also makes later commercialisation easier.
 
-Owner expansion request (2026-11-14): provide 30–50 distinct words/phrases per practical A1–A2 topic, grouped into short 6–10-item lessons. Let learners search French/English vocabulary and read meanings, examples and explanations directly in a topic bank. Keep ordinary study copy concise; disclose synthetic device speech in Profile rather than beside every Listen button. [Research and limits](docs/CURRICULUM_RESEARCH.md) accompany the draft catalogue.
+Use coherent topic banks, normally 30–50 distinct words/phrases across short 6–10-item lessons. The 24-expression greetings opening is an intentional compact exception. Foundation and A2-only banks are valid when the task demands justify them. The [content guide](docs/CONTENT_GUIDE.md) owns authoring rules; the [catalogue](docs/COURSE_CATALOGUE.md) lists bundled content and the [review pack](docs/curriculum/README.md) holds unpublished refinements, recycling and B1/B2 extension goals. Word counts and lesson completion do not establish complete CEFR coverage.
 
-Owner curriculum rework request (2026-11-15): audit every topic and word, strengthen task coherence and beginner examples, and expand useful coverage. The draft now contains 24 banks and 120 short lessons; [review catalogue](docs/COURSE_CATALOGUE.md) and [research](docs/CURRICULUM_RESEARCH.md) distinguish unique senses, recycling and owner-review limits. Foundation and A2-only banks are allowed where their communicative demands justify them. This does not establish complete CEFR coverage.
+Provide topic discovery and switching in Learn, with search and a clear All topics return. Clicking SmartLingo returns home. Topic pages show the lesson list first, with an optional searchable vocabulary section below. Keep English support visible within both. Disclose synthetic speech in Profile. [Lesson-first navigation](docs/decisions/0041-lesson-first-navigation.md)
 
-Owner browsing request and correction (2026-11-14): show topics in a persistent left-hand desktop list, with direct switching and a horizontal list on phones. Clicking SmartLingo returns to the home page. Put word grids before optional lessons, and show the whole lesson vocabulary together rather than a serial Next word flow. Include clear drawings/photos for concrete vocabulary with honest alt text; retain directly visible text support. [ADR 0010](docs/decisions/0010-visual-word-overviews.md) records vocabulary overview progress and the separate bundled media catalogue.
-
-Use simple illustrations for objects/actions when clear. Use realistic photographs selectively for menus, places, and practical contexts when permission allows. Abstract words need not have artificial pictures. Include meaningful alt text and avoid ambiguous exercise images.
+Use simple illustrations for objects/actions when clear. Use SmartLingo-generated photographs selectively for places and practical contexts. Abstract words need not have artificial pictures. Include meaningful alt text and avoid ambiguous exercise images.
 
 Generate stable AI audio for approved content and cache it by text + language + voice + generation-settings hash. Reuse it rather than generate on every playback. A text change invalidates related audio until regenerated/reviewed. Clearly identify synthetic speech.
 
 Content lifecycle: draft -> owner review -> published -> revised/archived. AI drafts never enter the published curriculum automatically. Review French accuracy, English meaning, naturalness, level, answer alternatives, image suitability, and audio. Keep source/provenance and version history.
 
-Owner greeting-first implementation request (2026-11-16): add the researched 24-expression opening as three eight-item foundation drafts, before Essentials and transaction topics. Use actual course ordering in Today/Explore/sidebar while preserving existing lesson resume, canonical IDs/history and published overrides. This bounded conversion adds one compact bank (25 banks/123 lessons total); broader audit restructuring remains separate. See [plan 0023](docs/plans/0023-greetings-first.md).
-
 ## 8. Screens and visual direction
 
-Learner navigation: Today, Explore, Practice, Review, Profile. Notebook is accessible from Review and the global save action. Editor is a separate local route.
+Current learner navigation: homepage language choice, then Today, Learn, Review, Report and Profile. Notebook is accessible from Review and vocabulary save actions. The French editor is a separate local route. The list below distinguishes implemented destinations from planned controls.
 
-- Today: next activity, continue lesson, reviews due, understated progress.
-- Explore: topic cards, level filter, roles, free search.
-- Topic: useful outcomes, lesson list, progress, download status.
+Owner direction, 2026-11-22. Browser Back and Forward now cover learner screens and activity steps in the local web preview, with direct URLs for lessons and sections. [Browser navigation and validation plan](docs/plans/0045-web-navigation-and-lesson-links.md)
+
+- French Today recommends a guided lesson. Learn opens the same lesson and saved section and lets learners explore vocabulary, lessons, listening and speaking. Japanese retains its kana-first recommendation. At the end of a French guided lesson, relevant library lessons offer optional practice with a return to that study section. Review opens saved words.
+- Learn: Japanese letters when relevant, Lessons with topic cards and filters, Listening & videos and Speaking.
+- Topic: numbered lesson cards with useful outcomes and saved progress, plus direct continuation from the completed lesson.
 - Lesson: one main activity, progress, audio, practice hints, directly visible meanings/grammar/translations.
 - Vocabulary: article + word, visible meaning, example/translation, explanation, image, audio, notebook action.
-- Practice: choose a skill or situation without following a course.
-- Speaking: role selection, short brief, microphone, transcript, help, correction summary.
-- Review: due queue, flashcards, mistakes, notebook.
-- Profile/settings: goals, backup, audio/privacy options, usage, typography.
-- Editor: curriculum tree, searchable entries, visual preview, publication status.
+- Speaking within Learn: scripted role selection, model/partner playback and visible meanings/readings in either language; optional French AI conversation/recording remains separate.
+- Review: language-scoped notebook, saved words, due recognition queue and manual supported/independent ratings. A dedicated mistakes collection remains planned.
+- Report: read-only current-revision lesson/word/topic totals and weekly saved activity. No proficiency, points or inferred study-time metric.
+- Profile: expandable audio, offline/backups, French curriculum tools and information groups. Goals, broader learner controls and typography preferences remain planned.
+- Editor: implemented French draft fields, saved-revision preview and explicit publication; full curriculum-tree/media management remains planned.
 
 Match references closely: warm cream base, white rounded cards, dark text, yellow primary accents, green secondary accents, subtle raised borders/shadows, generous spacing. Preserve intent rather than reproducing desktop screenshots at phone scale. English replaces Vietnamese interface copy. Build semantic theme tokens for later dark mode and additional scripts.
 
@@ -164,20 +176,19 @@ Accessibility: keyboard navigation, visible focus, screen-reader labels, scalabl
 
 Implementation must follow the [architecture standards](docs/ARCHITECTURE.md#implementation-standards): clean, modular, maintainable, extensible code; one coherent responsibility per function; and clear separation between UI, learning rules, storage, and external services. Apply the linked review criteria to every implementation slice.
 
-Recommended baseline: a TypeScript monorepo with an Expo/React Native learner app, a Node.js/Fastify local API, shared schemas/learning logic, and an editor rendered for web. Verify exact package versions and compatibility during scaffolding; do not assume native and web audio implementations are identical.
+Implemented baseline: a TypeScript monorepo with an Expo/React Native web learner, a Node.js/Fastify local API, shared schemas/learning logic, and a web editor. Native storage/audio adapters remain planned. Exact package versions are pinned in the manifests/lockfile; do not assume web and native APIs are interchangeable.
 
 Why: one main language for UI/server/types, a shared learner codebase for the three requested platforms, and a local server that can protect API credentials and serve editable content. A separate platform adapter handles browser/mobile storage and recording.
 
-Suggested structure:
+Repository structure (see [architecture](docs/ARCHITECTURE.md) for current responsibilities):
 
     apps/learner/          Expo app, web and future native targets
     apps/api/              local API, content database, AI adapters
     packages/domain/       schemas, answer checking, review scheduling
-    packages/content/      validated seed content and import/export schema
-    packages/ui/           theme and shared components as useful
+    packages/content/      validated draft content and bundled media metadata
     docs/                  implementation decisions and authoring guidance
 
-Local API: SQLite for content, revisions, and optional local backup data; filesystem media store; schema migrations. Browser learning state/notebook: IndexedDB with an explicit schema version and export. Native learning state later: SQLite through the same storage interface. Design idempotent learning events and stable IDs now, but defer a complex synchronisation engine.
+The API uses SQLite for immutable curriculum revisions and a separate generated-speech cache/attempt ledger. Browser learning state/notebook uses versioned IndexedDB with backup/restore. Native SQLite is planned behind the same storage contracts; a shared UI package is deferred until concrete reuse warrants it. Keep idempotent learning events and stable IDs; defer a complex synchronisation engine.
 
 The API may be needed to load uncached content; after a pack is downloaded, ordinary lessons/reviews must work without it. API speaking always needs network access and the local API process. Browser offline persistence is subject to device storage and eviction; export is the durable beta backup option.
 
@@ -186,6 +197,8 @@ Future hosting: move the API to a hosted service and consider managed PostgreSQL
 Use runtime schema validation at content/API boundaries. Keep AI model identifiers configurable and select available models after testing French quality, latency, and account pricing. Do not hardcode pricing or make provider-specific objects the core data model.
 
 ## 10. Core data model
+
+Conceptual target model, not a claim that each row is a separate implemented table or feature. Current contracts live in `packages/domain/src/`; current migrations belong to the API/persistence adapters.
 
 | Entity | Key fields/relationships |
 | --- | --- |
@@ -206,9 +219,11 @@ Use runtime schema validation at content/API boundaries. Keep AI model identifie
 | Conversation | topic, role, optional retained transcript, saved items |
 | API usage | request ID, operation, provider-reported usage, optional cost estimate |
 
-Store French morphology as extensible language-specific data, not mandatory columns for every language. Japanese scripts/readings and English-specific details will require their own content work later.
+Store French morphology as extensible language-specific data, not mandatory columns for every language. Shared Japanese lessons/course/notebook use kana readings and language-aware metadata; basic kana study has separate event-scoped progress. Device speech and optional free local Japanese audio are implemented. Broader script/kanji instruction, pronunciation assessment and English-specific details require further work.
 
 ## 11. Editor scope
+
+Target scope below. The current editor is a validated subset; [local operations](docs/LOCAL_OPERATIONS.md#run-the-preview) lists its implemented fields and publication flow.
 
 'Edit everything' means edit topics, lesson order, outcomes, vocabulary, translations, example sentences, grammar notes, dialogue roles/lines, exercise variants/answers/feedback, pictures, audio choices, level tags, sources, labels, and theme settings. It does not mean an arbitrary application-code editor.
 
@@ -264,25 +279,16 @@ Delivery recommendation: use milestone gates instead of a calendar promise. Star
 - Manual device checks: small screen layout, keyboard, audio, denied microphone, offline transitions, reduced motion.
 - Validate sample French, translations, audio, and accepted answers with owner review. No certification claims based on app scores.
 
-## 15. First implementation backlog (priority order)
+## 15. Remaining work (planning only)
 
-1. Initialise project tooling, ignored secrets, local run instructions, and validated configuration.
-2. Implement domain/content schemas and stable seed IDs.
-3. Build reference-inspired theme and responsive navigation.
-4. Build the restaurant lesson end to end with original sample content.
-5. Add persisted progress, notebook, and basic review.
-6. Add editable content and preview/publish workflow.
-7. Implement speech generation/cache and API-backed push-to-talk.
-8. Add vocabulary capture from text/voice and supportive corrections.
-9. Expand approved topics and offline packs.
-10. Validate beta acceptance criteria and prepare mobile adapters.
+The original scaffolding/first-lesson backlog has been completed. Choose the next bounded task from [current status](docs/STATUS.md#remaining-work), rather than replaying those steps. Current priorities are owner/device acceptance and content review, optional learner-only hosting, focused editor/learner controls and unresolved build-tool audit work. A listed opportunity does not authorise implementation or publication.
 
 ## 16. Remaining dependencies and non-blocking decisions
 
 - Owner supplies an API key through local environment configuration when API testing begins; never through a committed file or a public chat artifact. Ordinary lesson implementation does not depend on the key.
-- Owner reviews draft French/English content and early UX previews.
-- Proposed defaults for French variety, first topics, 10-minute goal, voice retention, and offline scope can be changed without restarting planning.
-- Public branding, billing, future account restrictions, hosting, store accounts, and launch date remain intentionally undecided.
+- Owner reviews draft French/Japanese content, English support, readings, media and early UX previews.
+- The optional 10-minute goal and future onboarding/preferences need product review; metropolitan French, greetings-first entry and directly visible study support are current constraints.
+- Public branding, billing, future account restrictions, hosted API/accounts, store release and launch date remain open. A free learner-only hosting proposal is separate from those larger decisions.
 
 ## 17. Reference notes and current technical sources
 

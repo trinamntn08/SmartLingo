@@ -1,12 +1,14 @@
 # Codex project setup
 
-For GitHub-backed work that can continue from a phone while the PC is off, follow [the Cloud workflow](CLOUD_WORKFLOW.md). The owner confirmed republishing and phone access on 2026-11-16. A fresh Cloud task's source and runtime acceptance report remains to record. [App baseline](CLOUD_WORKFLOW.md#source-baseline)
+For GitHub-backed work that can continue from a phone while the PC is off, follow [the Cloud workflow](CLOUD_WORKFLOW.md). The owner confirmed environment publication and phone access on 2026-11-16. See [the session checkpoint](SESSION_CHECKPOINT.md) for the latest environment and source evidence.
 
-Verified against official documentation on 2026-11-14.
+Repository files reviewed on 2026-11-16. Client-specific setup guidance and official sources below were checked on 2026-11-14; recheck them before relying on a changed client interface or configuration API.
 
-**Local installation observation:** root AGENTS.md, Git hook configuration, and all fifteen Codex agent/skill/hook/resource files are installed in the reviewed local checkout, including the supplied curriculum researcher and its planning assets. Matching sources are retained under tooling/codex and tooling/agents. This does not prove a new Cloud task has loaded the roles or trusted hooks. Runtime discovery and hook trust remain client-specific and unverified.
+**Installation state:** root AGENTS.md, Git hook configuration, and the prepared Codex agent/skill/hook/resource files are installed, including the supplied curriculum researcher and its planning assets. Matching sources are retained under tooling/codex and tooling/agents. Runtime discovery and hook trust remain unverified.
 
-In that local checkout Git is initialized, the initial setup commit exists, origin is configured for the owner-selected repository, and core.hooksPath is set. Fresh clones still need `npm run setup`; local Git configuration is not transported by a push. The earlier Git metadata permission failures are historical; use the [current checkpoint](SESSION_CHECKPOINT.md) for actual results rather than assuming they still apply.
+Git history and the owner-selected origin are established. Run `npm run setup` in each clone to configure its local Git hook path; tracked files alone do not carry that setting. Consult the [current checkpoint](SESSION_CHECKPOINT.md) for remote verification.
+
+For application work, consult [repository and branch state](REPOSITORY_STATE.md). Verify `origin/main` and the relevant feature refs before selecting the shared French and Japanese learner or a separate delivery target. Verify runtime skill discovery in the active client. Use the French curriculum skill for French teaching material.
 
 `npm run setup:finish` is a one-time bootstrap helper for repositories without history. It checks for conflicts/pre-staged changes/existing history, installs prepared config, verifies the setup, stages explicit bootstrap paths, sets the pre-commit executable index bit for POSIX clones, and commits locally. It never creates a remote, pushes, or sets hook trust. Do not rerun it to continue this already-initialized project. If it stops in a new bootstrap, inspect git status; it preserves files rather than resetting them.
 
@@ -17,8 +19,8 @@ In that local checkout Git is initialized, the initial setup commit exists, orig
 | AGENTS.md | Durable repository instructions and delegation rules |
 | references/AGENTS.md | Preserve design inputs and their unverified rights |
 | .codex/config.toml | At most three concurrent subagents; inherit other settings |
-| .codex/agents/*.toml | UI, API, curriculum, and independent review roles |
-| .agents/skills/*/SKILL.md | Reusable project feature/content/review workflows |
+| .codex/agents/*.toml | UI, API, curriculum, visual media and independent review roles |
+| .agents/skills/*/SKILL.md | Reusable project feature, content, visual media and review workflows |
 | .codex/hooks.json | Session-start context and advisory stop checks |
 | scripts/codex-hook.cjs | Hook implementation; Node built-ins only |
 | .githooks/pre-commit | Check repository and staged files before committing |
@@ -34,13 +36,13 @@ In that local checkout Git is initialized, the initial setup commit exists, orig
 
 Non-managed hooks require exact-definition trust; changed hooks may need another review. Do not bypass that review. A cloud-orchestrated Work session may not execute repository command hooks. Unsupported clients can still read AGENTS.md and run manual checks. Files being present does not establish that a runtime has loaded them.
 
-The readiness check on 2026-11-14 found `codex-cli 0.167.0-alpha.4.1` on PATH. `npm run doctor` verifies executable availability, not project configuration loading or hook trust; no runtime activation is established by that result.
+Run `npm run doctor` to report the current Node, Git, hook path and available Codex CLI version. Its executable-availability checks do not establish project configuration loading or hook trust.
 
 ## Hooks
 
 Follow [the session workflow](SESSION_WORKFLOW.md) and maintain [the checkpoint](SESSION_CHECKPOINT.md) while working. Check usage when the client exposes it, preserve progress before limits, and resume only already authorised tasks. Hooks do not schedule a future run or replenish allowance. Automatic resuming requires a confirmed scheduler with repository access; it is not configured by this repository.
 
-The primary agent commits completed work and pushes it directly to `main`. The advisory Stop hook reports repository check results independently. [Delivery workflow](SESSION_WORKFLOW.md#delivery-to-main)
+The primary agent is authorised to commit completed, reviewed, validated steps and push the assigned task branch under the [checkpoint policy](SESSION_WORKFLOW.md#automatic-checkpoint-commits). The advisory Stop hook does not commit/push or replace review and validation; the active agent verifies the remote head.
 
 - SessionStart: return concise context pointing at product plan and current status. Handle startup/resume/clear/compact/fork.
 - Stop: run lightweight repository checks and return an advisory warning on failure. Do not block/continue the conversation, edit files, spend credits, auto-commit, or auto-push.
@@ -56,6 +58,7 @@ Install Git hooks with `npm run setup` in every fresh clone; Git does not copy l
 | ui-builder | Responsive learner UI and visual/accessibility work | apps/learner, packages/ui |
 | api-builder | API, persistence, provider adapters | apps/api, assigned packages/domain |
 | curriculum-author | Original A1-A2 content and feedback | assigned packages/content files |
+| visual-asset-maker | Photos, illustrations and icons that follow the homepage visual style | assigned asset files |
 | change-reviewer | Independent evidence-based review | instructionally read-only |
 
 Primary agent owns integration, shared contracts, dependency/lockfile coordination, and final checks. Do not run all roles for every small task. Custom agents inherit parent permissions; read-only instructions are not an enforced read-only sandbox.
@@ -68,6 +71,7 @@ If named roles are unavailable, the primary may spawn a built-in agent and suppl
 
 - `Use $sll-deliver-feature to build the first restaurant lesson. Delegate independent UI and API work after agreeing the content contract.`
 - `Use $sll-author-french to draft a beginner café lesson for owner review.`
+- `Use $sll-create-visuals to make a French market lesson cover that matches the homepage photos.`
 - `Use $french-curriculum-researcher to audit topic coherence and propose A1/A2 coverage gaps against existing lessons.`
 - `Use $sll-review-change to review the current diff without editing it.`
 

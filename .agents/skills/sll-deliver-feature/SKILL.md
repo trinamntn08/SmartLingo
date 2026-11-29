@@ -11,5 +11,5 @@ description: Implement a complete SmartLingo product slice, including learner UI
 4. Set interface contracts before parallel work. Delegate independent tasks with exclusive file ownership when beneficial.
 5. Implement the actual journey, including persisted state, useful feedback, and relevant empty/error/offline states.
 6. Keep API keys server-side and AI calls explicit. Preserve manual/text alternatives.
-7. Update docs/STATUS.md and material architecture decisions. Record the outcome and remaining work.
-8. Commit the completed feature and push directly to main using docs/SESSION_WORKFLOW.md.
+7. Run npm run check and appropriate application checks. Verify the learner journey and record actual results.
+8. Update docs/STATUS.md and material architecture decisions. Commit the reviewed step and verify its task-branch push using docs/SESSION_WORKFLOW.md. Main delivery requires explicit owner authorization.

@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
-import { lessons as bundledLessons } from '@smartlingo/content';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { bundledTopicLessons } from '@smartlingo/content';
 import { mergeLessonCatalogue, type LearningRepository, type Lesson } from '@smartlingo/domain';
 import { openLearningRepository } from '../persistence';
+import { isAndroidApp } from '../platform/runtime';
 import { localContentApi } from './api';
 
 export function useCatalogue() {
@@ -12,6 +13,7 @@ export function useCatalogue() {
   const inFlight = useRef(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const lessons = useMemo(() => mergeLessonCatalogue(bundledTopicLessons, published), [published]);
   useEffect(() => {
     let active = true;
     void (async () => {
@@ -28,7 +30,7 @@ export function useCatalogue() {
   }, []);
 
   async function refreshPublished() {
-    if (inFlight.current) return;
+    if (inFlight.current || isAndroidApp()) return;
     inFlight.current = true; setBusy(true); setError(''); setMessage('');
     try {
       const incoming = await localContentApi.getPublished();
@@ -40,5 +42,5 @@ export function useCatalogue() {
     } catch (failure) { setError(failure instanceof Error ? failure.message : 'Published content could not be loaded. Your current catalogue was kept.'); }
     finally { inFlight.current = false; setBusy(false); }
   }
-  return { lessons: mergeLessonCatalogue(bundledLessons, published), loading, busy, error, message, refreshPublished };
+  return { lessons, loading, busy, error, message, refreshPublished };
 }

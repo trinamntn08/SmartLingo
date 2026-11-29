@@ -1,29 +1,29 @@
 # Development workflow
 
-Read [AGENTS.md](AGENTS.md), [status](docs/STATUS.md), and the relevant [product plan](PROJECT_PLAN.md) before a task.
+First follow [repository check and synchronization](docs/SESSION_WORKFLOW.md#repository-check-and-synchronization-first), even for a status/progress request. Inspect local work, fetch origin, compare relevant local/live remote heads and safely synchronize before reporting or editing. Then read [AGENTS.md](AGENTS.md), [current status](docs/STATUS.md), [the latest checkpoint](docs/SESSION_CHECKPOINT.md) and the relevant [product requirements](PROJECT_PLAN.md). The [documentation index](docs/README.md) distinguishes current guides from dated records.
 
 ## Branches and scope
 
-Fetch `origin/main` before starting a task and use it as the base. Use a topic branch or an isolated worktree when concurrent tasks need separate checkouts. Preserve unrelated owner edits. [SmartLingo on GitHub](https://github.com/trinamntn08/SmartLingo)
+Use `feat/<topic>`, `fix/<topic>`, `docs/<topic>` or `chore/<topic>` for one reviewable outcome. Preserve unrelated owner edits. Inspect live remote history before integrating with the [owner-selected repository](https://github.com/trinamntn08/SmartLingo); uploaded topic branches are not automatically merged into main.
 
-For independent parallel tasks, assign exclusive files and agree shared schemas first. One agent owns dependency manifests and lockfiles. The primary agent integrates and verifies the combined result.
+Read [repository and branch state](docs/REPOSITORY_STATE.md) before selecting a baseline. Verify current `origin/main` and the full branch inventory, then choose the source relevant to the task. Historical Android deliveries and the older hosted implementation have separate refs. Preserve other worktrees.
 
-## Commits and direct pushes
+For parallel work, assign exclusive files and agree shared schemas first. One owner controls manifests/lockfiles; the primary integrates and verifies. Do not move other sessions' unfinished work or stop their servers. Commands from an unmerged task branch are not installed features of this checkout.
 
-Follow the implementation standards for focused functions, cohesive modules and explicit typed boundaries. [Implementation standards](docs/ARCHITECTURE.md#implementation-standards)
+Keep branch-specific native builds in dedicated worktrees when practical. Switching a build directory to a branch without its native ignore rules can expose old generated assets/caches as untracked files. Inspect before cleanup; preserve valuable artifacts outside the source tree with verified paths/hashes instead of deleting broadly or hiding unknown source behind a directory-wide ignore. The [maintenance review](docs/CODEBASE_REVIEW.md) records the resolved Android example.
 
-Stage only task paths and include the session checkpoint with the outcome and any remaining work. Commit completed work and push directly to `main` without asking again. Merge locally if the task used a separate branch, then confirm the push and report the commit. Pull requests, manual checks, reviews, and CI waits are optional. Configured Git hooks run at commit time. [Delivery workflow](docs/SESSION_WORKFLOW.md#delivery-to-main)
+## Validation and checkpoints
 
-Deployment and curriculum publication require separate authorisation. Use normal pushes so remote history is preserved.
+Follow [architecture standards](docs/ARCHITECTURE.md#implementation-standards) and the [testing guide](docs/TESTING.md). Run `npm run check`, `npm test` and meaningful checks for the changed journey; record actual results and unrun suites. Documentation-only edits do not require paid calls, browser rebuilds or real owner data merely to claim verification.
 
-## Local data
+The authoritative [checkpoint procedure](docs/SESSION_WORKFLOW.md#automatic-checkpoint-commits) covers diff review, deliberate staging, staged checks, automatic focused commits/task-branch pushes and recovery after failure. The owner's 2026-11-16 extension supplies standing task-branch push authorisation; merging, deployment, curriculum publication and direct main updates remain separate. Verify the remote SHA and report the actual commit/upload result; never bypass failed checks or create an empty checkpoint commit.
 
-Use [the environment example](.env.example) as configuration reference. The API reads its process environment; it does not automatically load a real `.env` file. Keep keys, databases, recordings, transcripts, generated audio, and exported learner data out of Git. Keep reproducible seed content separately under packages/content.
+The pre-commit hook runs structural/whitespace and staged-secret checks, not the entire application suite or a review. Its presence does not establish that a client loaded or trusted it.
 
-The paid provider path should have deterministic mocked checks and an explicitly requested manual live check. Do not claim voice evaluation is tested from a text-only mock.
+## Local data and documentation
 
-## Documentation
+Keep keys, databases, recordings, transcripts, generated audio, exports and installed dependencies out of Git. Reproducible seed content belongs in `packages/content`; optional API settings are documented in [.env.example](.env.example) and [local operations](docs/LOCAL_OPERATIONS.md). No real environment file is read automatically by the API. Use deterministic provider fakes for ordinary tests; only explicitly authorised live checks may spend credits.
 
-Update [status](docs/STATUS.md) after meaningful milestones. Record material architecture changes using [the ADR template](docs/templates/ADR.md). Use [the execution-plan template](docs/templates/EXECUTION_PLAN.md) for substantial work. Label proposed capabilities and commands accurately.
+Record every work request, including status checks, reviews and documentation changes, in the dated [work log](docs/WORK_LOG.md). Start the entry before substantial work and update it with progress, actual checks, outcome, synchronization/commit evidence and next action. Keep the checkpoint current during work and at handoff; update STATUS for capability changes. Use [execution plans](docs/templates/EXECUTION_PLAN.md) for substantial work and [decision records](docs/templates/ADR.md) for material choices. Link current procedures instead of repeating them across status, setup and plans. Preserve dated sources and unique audit evidence.
 
-No application license has been chosen. Public distribution/commercial release requires a deliberate license and media-rights decision.
+No application licence has been chosen. Public distribution/commercial release requires a deliberate licence and media-rights decision.

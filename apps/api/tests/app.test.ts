@@ -1,4 +1,8 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { lessons, restaurantLesson } from '@smartlingo/content';
 import { createApp } from '../src/app';
@@ -48,6 +52,39 @@ test('damaged content returns a controlled error and closes the injected reposit
   assert.equal(closed, true);
 });
 
+test('published catalogue rejects corrupt history below a readable draft and publication', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'smartlingo-catalogue-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const path = join(directory, 'curriculum.sqlite');
+  const repository = new SqliteLessonRepository(path);
+  const app = createApp(repository);
+  try {
+    const published = { ...restaurantLesson, revision: restaurantLesson.revision + 1, status: 'published' as const };
+    const draft = { ...restaurantLesson, revision: published.revision + 1 };
+    repository.seed([restaurantLesson]);
+    repository.saveLesson(published);
+    repository.saveLesson(draft);
+
+    const writer = new DatabaseSync(path);
+    try {
+      const update = writer.prepare('UPDATE lesson_revisions SET payload = ? WHERE id = ? AND revision = ?');
+      update.run('{private-curriculum-marker', restaurantLesson.id, restaurantLesson.revision);
+
+      const catalogue = await app.inject('/published-lessons');
+      assert.equal(catalogue.statusCode, 500);
+      assert.deepEqual(catalogue.json(), { error: 'Content is unavailable. Check the local content database.' });
+      const detail = await app.inject(`/lessons/${restaurantLesson.id}`);
+      assert.equal(detail.statusCode, 200);
+      assert.deepEqual(detail.json(), { lesson: draft });
+
+      update.run(JSON.stringify(restaurantLesson), restaurantLesson.id, restaurantLesson.revision);
+      const recovered = await app.inject('/published-lessons');
+      assert.equal(recovered.statusCode, 200);
+      assert.deepEqual(recovered.json(), { lessons: [published] });
+    } finally { writer.close(); }
+  } finally { await app.close(); }
+});
+
 test('server configuration defaults to loopback and refuses unsafe or malformed input', () => {
   assert.deepEqual(readServerConfig({}), { host: '127.0.0.1', port: 3001 });
   assert.deepEqual(readServerConfig({ HOST: '::1', PORT: '4321' }), { host: '::1', port: 4321 });
@@ -57,4 +94,18 @@ test('server configuration defaults to loopback and refuses unsafe or malformed 
   for (const PORT of ['', '0', '-1', '65536', '1.5', ' 3001', '3e3', 'abc', '9007199254740993']) {
     assert.throws(() => readServerConfig({ PORT }), /PORT/);
   }
+});
+
+test('invalid Japanese service options reject before opening a speech database', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'smartlingo-app-startup-'));
+  const repository = new SqliteLessonRepository(':memory:');
+  try {
+    for (const japaneseSpeech of [{ timeoutMs: 0 }, { timeoutMs: 25_001 }, { statusTimeoutMs: 0 }]) {
+      assert.throws(() => createApp(repository, {
+        speech: { databasePath: join(directory, 'speech.sqlite') }, japaneseSpeech,
+      }), /Invalid Japanese speech timeout/);
+      assert.deepEqual(readdirSync(directory), [], 'Invalid options must not create speech database files');
+      assert.deepEqual(repository.listLessons(), [], 'Failed construction leaves repository cleanup with its caller');
+    }
+  } finally { repository.close(); rmSync(directory, { recursive: true }); }
 });

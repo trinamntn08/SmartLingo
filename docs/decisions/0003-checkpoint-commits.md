@@ -1,7 +1,7 @@
 # ADR 0003: Automatic local checkpoint commits
 
 Date: 2026-11-14
-Status: accepted for local checkpoints. See ADR 0022 for the current delivery workflow.
+Status: accepted (explicit owner instruction); extended by [ADR 0021](0021-automatic-task-branch-pushes.md) on 2026-11-16 to include automatic verified task-branch pushes.
 
 ## Context
 
@@ -9,11 +9,11 @@ The owner requested automatic commits after each step, a review of the preparati
 
 ## Decision
 
-The primary agent creates a focused local commit after each small, coherent step is complete, without asking for permission again. Include the task's checkpoint notes and stage task paths deliberately. Report the resulting commit.
+The primary agent creates a focused local commit after each small, coherent step is complete, reviewed, and validated, without asking for permission again. Include the task's checkpoint/status updates, deliberately stage task paths, review the staged diff, run staged checks, commit, and verify the result. Report the actual hash.
 
-Preserve unrelated work. On interruption or commit failure, keep the changes and record how to resume. [Session workflow](../SESSION_WORKFLOW.md#automatic-checkpoint-commits)
+Follow the [session workflow](../SESSION_WORKFLOW.md#automatic-checkpoint-commits). Keep unrelated work out of the commit. On interruption or failed checks/commit, preserve changes and record recovery instructions rather than claiming a successful checkpoint.
 
-The agent creates checkpoints while actively working. Later decisions added automatic branch pushes and delivery to `main`. [ADR 0021](0021-automatic-task-branch-pushes.md) · [ADR 0022](0022-delivery-to-main.md)
+This is an active-agent workflow, not a background service or a change to the advisory Stop hook. The original local-commit authorisation did not cover pushing; ADR 0021 now supplies that separate standing authorisation for completed task branches. Merging, deployment, curriculum publication, Git identity changes and rewriting history remain separately scoped.
 
 ## Alternatives
 
@@ -23,4 +23,4 @@ The agent creates checkpoints while actively working. Later decisions added auto
 
 ## Consequences
 
-Break authorised implementation into coherent steps with acceptance criteria and a checkpoint commit for each completed step. Push the completed task directly to `main`. [ADR 0022](0022-delivery-to-main.md)
+Break authorised implementation into reviewable steps with acceptance criteria and one checkpoint commit per completed step. Validation failures prevent a step from being recorded as complete. Local commits support recovery; off-device backup requires a verified push under ADR 0021 rather than merely a successful local commit.

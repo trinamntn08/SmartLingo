@@ -1,0 +1,68 @@
+import { useState } from 'react';
+import { Platform, StyleSheet, Text, View } from 'react-native';
+import { languageNames, type TargetLanguage } from '@smartlingo/domain';
+import { Speak } from '../audio/Speak';
+import { getJapaneseDialoguePronunciation } from '../content/japaneseDialoguePronunciation';
+import { colors, styles as s } from './theme';
+
+interface DialogueTurn {
+  role: string;
+  target: string;
+  meaning: string;
+  reading?: string;
+}
+
+export function BilingualDialogue({ turns, highlightedRole = turns[0]?.role, language = 'fr-FR', study = false }: {
+  turns: readonly DialogueTurn[];
+  highlightedRole?: string;
+  language?: TargetLanguage;
+  study?: boolean;
+}) {
+  return <View style={t.transcripts}>
+    <Transcript turns={turns} language={language} highlightedRole={highlightedRole} study={study} />
+    <Transcript turns={turns} language="en" highlightedRole={highlightedRole} study={study} />
+  </View>;
+}
+
+function Transcript({ turns, language, highlightedRole, study }: {
+  turns: readonly DialogueTurn[]; language: TargetLanguage | 'en'; highlightedRole?: string; study: boolean;
+}) {
+  const target = language !== 'en';
+  const label = target ? languageNames[language] : 'English';
+  const languageProps = Platform.OS === 'web' ? { lang: language } : { accessibilityLanguage: language };
+
+  return <View testID={`dialogue-${label.toLowerCase()}-transcript`} style={[t.transcript, target && !study && t.targetTranscript]}>
+    <Text accessibilityRole="header" aria-level={3} style={[t.transcriptHeading, study && t.studyHeading]}>{label}</Text>
+    {turns.map((turn, index) => <View key={index} style={t.turn}>
+      <Text style={[s.muted, t.role, turn.role === highlightedRole && t.highlightedRole]}>{turn.role}</Text>
+      {target ? <SpokenTurn turn={turn} language={language} /> : <Text {...languageProps} style={s.body}>{turn.meaning}</Text>}
+    </View>)}
+  </View>;
+}
+
+function SpokenTurn({ turn, language }: { turn: DialogueTurn; language: TargetLanguage }) {
+  const [voiceError, setVoiceError] = useState('');
+  const pronunciation = language === 'ja-JP' ? getJapaneseDialoguePronunciation(turn.target, turn.reading) : undefined;
+  const reading = pronunciation ?? turn.reading;
+  const readingLanguage = pronunciation ? 'ja-Latn' : language;
+  const readingLanguageProps = Platform.OS === 'web' ? { lang: readingLanguage } : { accessibilityLanguage: readingLanguage };
+  return <>
+    <Speak language={language} text={turn.target} onError={setVoiceError} courseClip={language === 'ja-JP'} wordStyle={[s.body, t.targetSentence]} />
+    {!!reading && <Text {...readingLanguageProps} style={s.muted}>{reading}</Text>}
+    {!!voiceError && <Text accessibilityRole="alert" style={[s.muted, t.voiceError]}>{voiceError}</Text>}
+  </>;
+}
+
+const t = StyleSheet.create({
+  transcripts: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch', gap: 16, minWidth: 0 },
+  transcript: { flexBasis: 284, flexGrow: 1, flexShrink: 1, minWidth: 0, padding: 16, gap: 12, borderRadius: 12,
+    borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
+  targetTranscript: { backgroundColor: colors.paper },
+  studyHeading: { marginBottom: 4 },
+  transcriptHeading: { ...s.heading, fontSize: 20, lineHeight: 28 },
+  turn: { gap: 4, minWidth: 0, borderTopWidth: 1, borderColor: colors.line, paddingTop: 8 },
+  role: { fontSize: 14, lineHeight: 20 },
+  highlightedRole: { color: colors.ink, fontWeight: '600' },
+  targetSentence: { fontWeight: '500' },
+  voiceError: { color: colors.danger },
+});

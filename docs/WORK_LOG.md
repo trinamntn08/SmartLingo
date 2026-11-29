@@ -2,6 +2,13 @@
 
 Track every work request here, including status checks, reviews and documentation tasks. Follow [the session workflow](SESSION_WORKFLOW.md#repository-check-and-synchronization-first) before reporting status or editing. Keep one dated entry per task, update it as work progresses, and preserve previous entries. Full implementation evidence belongs in linked plans, decisions and Git history; [the checkpoint](SESSION_CHECKPOINT.md) owns the latest recovery action.
 
+## 2026-11-29 Draft a repository cleanup prompt
+
+- Start. At 11:42 CET, Europe/Paris, inspected 24 worktrees and matched all 92 fetched origin branch names and full SHAs with live GitHub. Local and live `feat/github-apk-drive` matched at `b85d12e92b796abb6e01bf69d0d5016d2faddcc8` (0 ahead, 0 behind), with one pre-existing untracked local file preserved. Used this synchronized baseline for the documentation checkpoint in an isolated worktree.
+- Scope. Draft a copy-ready prompt for a disk-space audit and bounded local cleanup without changing application source or risking learner data. The prior residual Android cleanup at `786219d` is in the baseline ancestry. No separate relevant Cloud cleanup was found in fetched history. The browser and Android histories need no integration for this writing request.
+- Review. Checked the ignore rules, local operations, branch history and the earlier Android build preservation record. The prompt requires evidence of regenerability, protects active preview files and persisted learner data, and calls for measured savings and verification. This request did not authorize executing the cleanup.
+- Validation and handoff. `npm.cmd run check` passed on the verified source with installed dependencies. The scoped diff showed only the work log and checkpoint changes. The prompt is delivered in chat. The next action, if separately requested, is the read-only disk inventory.
+
 ## 2026-11-29 Build and deliver Android APKs from GitHub Actions
 
 - Start. At 11:24 CET, Europe/Paris, inspected 24 worktrees and matched all 91 fetched refs with live GitHub. The primary checkout matched the pushed scroll fix at `12fa9a2b2b8a177f07c57bc7f6b90e55a81f4192` (0/0). Started `feat/github-apk-drive` from live main `c541fb6db13fc7856ab644c1c8873cf10a027b84`. The existing untracked local file and other worktrees were preserved.

@@ -1,5 +1,7 @@
 # Session checkpoint
 
+On 2026-11-29 at 09:35 CET, verified all 85 fetched GitHub branch heads against live origin. The original `docs/cloud-drive-setup` checkout matched origin at `f52b78126c6b99dc4d9528f83dfc810849cfba5d` before this documentation checkpoint. The new bilingual course and modular refactors are available on separate refs, alongside the Android 0.2.9 and 0.2.10 lines. Repository and TypeScript checks passed. Port 8082 refused the loopback connection. The fetch is complete. A future preview integration can start by comparing the fetched changes with the sidebar source at `072f5e626ec1c46baee568c2dfb455e1994df67e`. [Work log](WORK_LOG.md#2026-11-29-fetch-the-latest-github-branches)
+
 On 2026-11-28, documented the on-request APK build and Drive delivery workflow and linked it from the README and Codex instructions. Runbook links and Bash snippet syntax passed. Start future APK work from the latest verified Android source and the [APK runbook](CLOUD_WORKFLOW.md#build-and-upload-the-smartlingo-apk-on-request). [Work log](WORK_LOG.md#2026-11-28-write-the-on-request-android-apk-runbook)
 
 On 2026-11-28, built and uploaded the latest Android preview from live Android branch `build/android-0.2.7` at `8bbfa9c`. APK signature and Drive read-back matched the build. The Cloud APK uses a new debug key. In-place upgrade compatibility remains unverified. [Work log](WORK_LOG.md#2026-11-28-build-and-upload-android-027)

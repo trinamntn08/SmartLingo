@@ -1,6 +1,6 @@
 # Task: bundle the latest learner features for Android
 
-Status: in progress
+Status: completed
 
 ## Outcome
 
@@ -19,3 +19,7 @@ The 83 live GitHub branch heads matched the fresh checkout. The Android baseline
 ## Validation
 
 Run repository, unit, browser, offline and Android contract checks. Verify bundled bytes, signed package and source provenance before delivery. Confirm the Drive file's bytes and SHA-256 against the build output. Record device and signing limits separately from automated results.
+
+## Handoff
+
+Built and verified Android `0.2.10-preview` from the exact published source. Google Drive read-back matched the local SHA-256 and size. The [work log](../WORK_LOG.md#2026-11-29-latest-learner-integration-and-android-apk) records the complete verification, private download link and signing limits.

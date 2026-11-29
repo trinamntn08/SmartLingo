@@ -95,7 +95,7 @@ Ask **Build the latest SmartLingo APK and upload it to Drive**. Use the publishe
 
 ### One-time build setup
 
-- Use Node and npm versions specified by the selected Android branch. The verified Android 0.2.7 branch uses Node 24.19.0 and npm 11.17.0.
+- Use Node and npm versions specified by the selected Android branch. Android 0.2.10 uses Node 24.19.0 and npm 11.17.0.
 - Install a complete JDK 21 and set `JAVA_HOME`. Install Android SDK Platform 36, Build-Tools 35.0.0, and Platform-Tools, and set `ANDROID_HOME` to that SDK. Use the checked-in Gradle wrapper. Follow the Android branch's `docs/ANDROID_TESTING.md` for platform-specific setup and SDK licences.
 - Keep the signer and its passwords outside Git and out of build output. A Windows debug key and a Cloud debug key can differ. Keep access to the original key for builds intended to update an existing phone installation.
 - Complete the Drive setup [above](#connect-the-smartlingo-apk-folder-in-google-drive) once. After any settings change, save the dialog, select **Save draft** if enabled, and publish if there are unpublished changes. Start a fresh Cloud chat to verify the effective configuration. Reuse the configured token for later builds while it works.
@@ -103,7 +103,7 @@ Ask **Build the latest SmartLingo APK and upload it to Drive**. Use the publishe
 
 ### Run each build
 
-1. Fetch and compare all live GitHub heads using the [repository session workflow](SESSION_WORKFLOW.md#repository-check-and-synchronization-first). Identify the latest published Android build branch that includes `apps/android` and `build:apk`. Verify the full SHA against the live branch. Use the [Android delivery entry](WORK_LOG.md#2026-11-28-android-modular-refactor-and-apk-delivery) to find the last verified source, then recheck the live refs on each request. Keep an Android-ready build separate from newer web-only work unless the owner requests integration.
+1. Fetch and compare all live GitHub heads using the [repository session workflow](SESSION_WORKFLOW.md#repository-check-and-synchronization-first). Identify the latest published Android build branch that includes `apps/android` and `build:apk`. Verify the full SHA against the live branch. Use the [Android delivery entry](WORK_LOG.md#2026-11-29-latest-learner-integration-and-android-apk) to find the last verified source, then recheck the live refs on each request. Keep an Android-ready build separate from newer web-only work unless the owner requests integration.
 2. Build from a clean, isolated checkout of that SHA. The environment's initial working copy may point to the older Cloud setup branch. Leave existing worktrees, installed phone data, and configuration files alone.
 3. Run the commands below in the Android checkout. On Windows, use `npm.cmd` in place of `npm`.
 
@@ -127,7 +127,7 @@ On the build runner, use a unique filename that includes the version, source SHA
 ```bash
 set -euo pipefail
 apk='dist/android/SmartLingo-preview.apk'
-version='0.2.9-preview'
+version='0.2.10-preview'
 commit=$(git rev-parse --short=12 HEAD)
 sha=$(sha256sum "$apk" | cut -d ' ' -f 1)
 filename="SmartLingo-${version}-${commit}-${sha:0:12}.apk"

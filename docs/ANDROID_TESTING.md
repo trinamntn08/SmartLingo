@@ -82,7 +82,7 @@ The application ID is `com.smartlingo.preview`. The source version is `0.2.11-pr
 
 ### Build and deliver through GitHub Actions
 
-Use **Build Android APK and upload to ggdrive** when you have the filename and SHA-256 of the exact previous installer in the dedicated SmartLingo APK folder. The workflow runs on `main` and uses the configured original signing key. The successful run summary gives the folder link, the verified filename and its SHA-256. [GitHub Actions setup and run instructions](CLOUD_WORKFLOW.md#build-and-upload-from-github-actions)
+Run **Build Android APK and upload to ggdrive** on `main`. The workflow signs and uploads the APK directly. Supply the exact previous installer filename and SHA-256 in ggdrive if you need the run to verify an in-place update. The successful run summary gives the folder, the verified filename and its SHA-256. [GitHub Actions setup and run instructions](CLOUD_WORKFLOW.md#build-and-upload-from-github-actions)
 
 ### Build for local debugging
 

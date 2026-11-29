@@ -112,7 +112,7 @@ If rclone cannot find the remote, check the exact `TYPE` key, the literal value 
 
 ## Build and upload from GitHub Actions
 
-The **Build Android APK and upload to ggdrive** workflow builds an in-place update from `main` and delivers it to the [dedicated SmartLingo APK folder](https://drive.google.com/drive/folders/1ixuZ1ZR-NnYeoA15sCN9d4AQCuoLi42_). GitHub enables **Run workflow** after [the workflow file](../.github/workflows/android-apk.yml) lands on the default branch. [GitHub manual workflow guide](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
+The **Build Android APK and upload to ggdrive** workflow signs and verifies an APK from `main` and delivers it to the dedicated SmartLingo APK folder. The GitHub runner handles the entire build and upload. Provide a previous installer only when you want the run to verify in-place update compatibility. [Dedicated Drive folder](https://drive.google.com/drive/folders/1ixuZ1ZR-NnYeoA15sCN9d4AQCuoLi42_) · [GitHub manual workflow guide](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
 
 ### Configure release credentials once
 
@@ -121,8 +121,8 @@ In the SmartLingo repository, open **Settings → Environments → New environme
 | Secret | Value |
 | --- | --- |
 | `RCLONE_CONFIG_SMARTLINGO_DRIVE_TOKEN` | Complete rclone OAuth JSON object, including the refresh token, for an account that can read and upload files in the dedicated folder. Follow the authorization steps [above](#connect-the-smartlingo-apk-folder-in-google-drive). |
-| `SMARTLINGO_ANDROID_KEYSTORE_B64` | Base64-encoded bytes of the original signing keystore for the phone's installed APK. |
-| `SMARTLINGO_ANDROID_KEY_ALIAS` | Alias of the original signing key. |
+| `SMARTLINGO_ANDROID_KEYSTORE_B64` | Base64-encoded bytes of the SmartLingo signing keystore. For in-place updates, use the original signing key. |
+| `SMARTLINGO_ANDROID_KEY_ALIAS` | Alias of the signing key. |
 | `SMARTLINGO_ANDROID_STORE_PASSWORD` | Password of that keystore. |
 | `SMARTLINGO_ANDROID_KEY_PASSWORD` | Password of the key, if it differs from the store password. |
 
@@ -132,9 +132,9 @@ Install `age` and run `age-keygen -o '<private-key-path-outside-the-repository>'
 
 ### Run the build and get the APK
 
-1. Find the exact installer used on the phone in **ggdrive** and its SHA-256 in the delivery record. A local original can be checked with `Get-FileHash -Algorithm SHA256 -LiteralPath '<original.apk>'` on Windows or `sha256sum '<original.apk>'` on Linux. If you have multiple installations, select the installer for the phone you want to update.
-2. Open **Actions → Build Android APK and upload to ggdrive → Run workflow**. Select `main`. Enter the full filename, including `.apk`, in `previous_apk` and its 64-character SHA-256 in `previous_sha256`. Select **Run workflow**. [SmartLingo Actions](https://github.com/trinamntn08/SmartLingo/actions)
-3. Open the run summary when it succeeds. Follow its folder link and download the exact filename shown. The summary includes the APK version, source SHA and verified SHA-256. The workflow reads the previous APK from the dedicated folder, checks its hash, and uses the original signing key. The signed update must use the same Android package and certificate and have a higher version code. The workflow uploads with immutable naming, confirms the bytes read back from the same folder, and keeps the existing Drive permissions.
+1. Open **Actions → Build Android APK and upload to ggdrive → Run workflow** and select `main`. Leave both fields blank for a signed APK delivery. [SmartLingo Actions](https://github.com/trinamntn08/SmartLingo/actions)
+2. For an in-place update check, enter the exact earlier filename in ggdrive in `previous_apk` and its full SHA-256 in `previous_sha256`. The run verifies the previous bytes, package and signer and requires a higher Android version code.
+3. Select **Run workflow**. Open the successful run summary to get the folder, filename, source SHA and verified download SHA-256. The workflow uploads with immutable naming, confirms the downloaded bytes, and keeps existing Drive permissions.
 
 Both **Verify SmartLingo** and **Build Android APK and upload to ggdrive** run only on explicit dispatch. Routine pushes and pull request updates use local validation. If the previous APK is unavailable, its hash differs, or the signer or version code fails validation, use the failed step to identify the issue. [Android installation and recovery](ANDROID_TESTING.md#4-keep-learning-data-during-an-update)
 
@@ -149,13 +149,19 @@ age --decrypt -i '<private-key-file>' -o smartlingo-apk-retry.tar smartlingo-apk
 tar -xf smartlingo-apk-retry.tar
 ```
 
-Compare the SHA-256 of `SmartLingo-preview.apk` with the `sha256` field in `SmartLingo-preview.provenance.json`. Use `Get-FileHash -Algorithm SHA256 -LiteralPath 'SmartLingo-preview.apk'` on Windows or `sha256sum SmartLingo-preview.apk` on Linux. When Drive access is restored, put those two files in `dist/android` of a clean checkout at the receipt's source commit. Retrieve the same previous installer and follow [Upload and verify](#upload-and-verify) to retry with those exact bytes. If Drive already holds a matching copy, the verification can reuse it.
+Compare the SHA-256 of `SmartLingo-preview.apk` with the `sha256` field in `SmartLingo-preview.provenance.json`. Use `Get-FileHash -Algorithm SHA256 -LiteralPath 'SmartLingo-preview.apk'` on Windows or `sha256sum SmartLingo-preview.apk` on Linux. When Drive access is restored, put those two files in `dist/android` of a clean checkout at the receipt's source commit. Run `node scripts/android-drive-release.mjs upload` for a standalone release. For an update receipt, retrieve the same earlier installer and pass its path after `upload`. If Drive already holds a matching copy, the verification can reuse it.
 
 ## Build and upload the SmartLingo APK on request
 
-Ask **Build the latest SmartLingo APK update and upload it to ggdrive**. This request authorizes the agent to run the GitHub Actions workflow and complete the Drive delivery. Use the GitHub Actions setup above and identify the exact installer already on the phone from the verified delivery record. If the target installation cannot be identified, ask which installer to use before dispatching.
+Ask **Build the latest SmartLingo APK and upload it to ggdrive**. This request authorizes the agent to run the GitHub Actions workflow and complete the Drive delivery. Use the optional inputs when the owner requests verification for an in-place update, using the exact earlier APK from the verified delivery record.
 
-Verify live `main` and use the authenticated GitHub Actions UI or CLI to dispatch the release once. With the CLI, pass the verified installer filename and SHA-256:
+Verify live `main` and use the authenticated GitHub Actions UI or CLI to dispatch the release once. For a standalone APK use:
+
+```sh
+gh workflow run android-apk.yml --repo trinamntn08/SmartLingo --ref main
+```
+
+For an in-place update check use:
 
 ```sh
 gh workflow run android-apk.yml --repo trinamntn08/SmartLingo --ref main \

@@ -12,6 +12,8 @@ The French and Japanese catalogue now supplies material to one guided reader, wi
 
 Both topic catalogues use the same local curriculum workshop and publication cache. Both languages can start an optional local-web conversation with the same text, recording, transcription and notebook controls. [Course architecture](decisions/0050-shared-course-system.md) · [Validation](SESSION_CHECKPOINT.md)
 
+The local browser preview uses the shared course system and the earlier Japanese browser presentation. The Japanese outline opens with all three units and no level filter, and the Japanese Learn card and reader omit the draft-preview label. The guided catalogue keeps direct Hiragana and Katakana links. [Browser preview plan](plans/0064-local-browser-preview.md)
+
 ## Shared course interface
 
 French and Japanese use one course catalogue, launch card, Learn entry, course picker, outline and lesson reader. Learn opens topics with **Courses** in the same place for either language. Japanese retains the first-run Hiragana recommendation and its own **Japanese letters** section. The shared course model preserves existing lesson order, progress, and links. [Decision](decisions/0049-shared-course-interface.md)

@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { CourseDay, OpenCourse } from '@smartlingo/domain';
+import { isAndroidApp } from '../platform/runtime';
 import { Button } from '../ui/controls';
 import { colors, designTokens, styles as s } from '../ui/theme';
 
@@ -35,6 +36,7 @@ export function CourseLaunchCard({ course, day, status, loading, href, onOpen, d
   const compact = useWindowDimensions().width < designTokens.layout.compactBreakpoint;
   const showProgress = !featured || status === 'unavailable' || status === 'complete';
   const message = loading ? 'Loading course progress…' : showProgress ? progressMessages[status] : undefined;
+  const showDraftPreview = course.language === 'fr-FR' || isAndroidApp();
 
   return <View testID="open-course-panel" style={[
     s.card,
@@ -53,7 +55,7 @@ export function CourseLaunchCard({ course, day, status, loading, href, onOpen, d
         <Text style={[s.body, launch.outcome]}>{day.outcome}</Text>
       </>}
       {!featured && <Text style={launch.note}>
-        {course.days.length} guided {course.days.length === 1 ? 'lesson' : 'lessons'} · Draft preview
+        {course.days.length} guided {course.days.length === 1 ? 'lesson' : 'lessons'}{showDraftPreview && ' · Draft preview'}
       </Text>}
       {message && <Text accessibilityLiveRegion="polite" style={launch.note}>{message}</Text>}
     </View>

@@ -5,6 +5,7 @@ import type { CourseDay, CourseProgressIndex, OpenCourse } from '@smartlingo/dom
 import { KanaStudyLinks } from '../alphabet/KanaStudyLinks';
 import { useNavigation, useVisitState } from '../app/WebNavigation';
 import { routeHref, type AppRoute } from '../app/routes';
+import { isAndroidApp } from '../platform/runtime';
 import { Button } from '../ui/controls';
 import { SidebarRow, sidebarStyles } from '../ui/SidebarRow';
 import { colors, designTokens, styles as s } from '../ui/theme';
@@ -33,7 +34,7 @@ const levelName = (value: CourseLevel) => value === 'All' ? 'All levels' : value
 const lessonCount = (count: number) => `${count} ${count === 1 ? 'lesson' : 'lessons'}`;
 
 export function CourseOutline({ id, sidebar, course, route, day, progressIndex, progress,
-  level, onLevelChange, blocked, onDay }: CourseOutlineProps) {
+  level: selectedLevel, onLevelChange, blocked, onDay }: CourseOutlineProps) {
   const { navigate } = useNavigation();
   const [unitChoices, setUnitChoices] = useVisitState<Record<string, boolean>>('course.outline.units', {});
   const scroll = useRef<HTMLDivElement>(null);
@@ -42,12 +43,14 @@ export function CourseOutline({ id, sidebar, course, route, day, progressIndex, 
   const units = courseOutlineUnits(course);
   const activeUnit = units?.find(unit => unit.dayIds.includes(day.id));
   const japanese = course.language === 'ja-JP';
+  const canFilter = !japanese || isAndroidApp();
+  const level = canFilter ? selectedLevel : 'All';
   const completedDays = useMemo(() => progress === 'available' ? new Set(course.days
     .filter(item => progressIndex.progress(course, item).completed).map(item => item.id)) : undefined, [course, progressIndex, progress]);
   const visibleDays = level === 'All' ? course.days : course.days.filter(item => item.level === level);
   const availableLevels = levels.filter(value => value === 'All' || course.days.some(item => item.level === value));
   const proficiencyLevels = availableLevels.filter(value => value !== 'All' && value !== 'foundation');
-  const showLevelFilters = units?.length ? proficiencyLevels.length > 1 : availableLevels.length > 2;
+  const showLevelFilters = canFilter && (units?.length ? proficiencyLevels.length > 1 : availableLevels.length > 2);
   const coursesRoute = { kind: 'courses', language: course.language } as const;
   const topicsRoute = { kind: 'topics', language: course.language } as const;
 

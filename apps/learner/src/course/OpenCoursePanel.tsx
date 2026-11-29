@@ -44,6 +44,7 @@ export function OpenCoursePanel({ course, route, recommendedDay, learning, model
   const compact = width < designTokens.layout.compactBreakpoint;
   const android = isAndroidApp();
   const compactAndroid = compact && android;
+  const showDraftPreview = course.language === 'fr-FR' || android;
   const sidebar = Platform.OS === 'web' && width >= 900 && height >= 640
     ? (width >= designTokens.layout.fullNavBreakpoint ? 'wide' : 'medium') : undefined;
   const { backTo, navigate, read } = useNavigation();
@@ -147,8 +148,8 @@ export function OpenCoursePanel({ course, route, recommendedDay, learning, model
     <View style={[s.row, layout.header]}>
       {!compactAndroid && <View style={layout.context}>
         <Text accessibilityRole="header" style={[s.heading, { fontSize: 21 }]}>{course.title}</Text>
-        <Text style={s.muted}>{sidebar ? 'Draft preview'
-          : `${course.days.length} guided ${course.days.length === 1 ? 'lesson' : 'lessons'} · Draft preview`}</Text>
+        {showDraftPreview && <Text style={s.muted}>{sidebar ? 'Draft preview'
+          : `${course.days.length} guided ${course.days.length === 1 ? 'lesson' : 'lessons'} · Draft preview`}</Text>}
       </View>}
       <View style={[s.row, layout.navigation, compact && layout.compactNavigation]}>
         <Button compact quiet icon="arrow-left" iconOnly={compactAndroid} label={compactAndroid && outlineOpen ? 'Close course outline' : 'Close course'}

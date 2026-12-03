@@ -21,6 +21,8 @@ All Japanese text remains original AI-assisted material for owner and qualified 
 
 ## French catalogue
 
+**Newcomer course review, 3 December 2026.** The [teaching observations and sources](curriculum/newcomer-course/teaching-notes.md) explain the design. The [coverage audit](curriculum/newcomer-course/coverage.md) traces the existing guided and topic lessons. The [foundation-through-A2 map](curriculum/newcomer-course/course-map.md) and [topic additions and priorities](curriculum/newcomer-course/topic-map.md) guide further authoring. The [four-lesson home repair unit](curriculum/newcomer-course/repair-unit.md) includes local media and remains outside the bundled counts pending review.
+
 The French editorial snapshot is dated 2026-11-16 and the inventory was rechecked on 2026-11-22. The app uses the explicit topic order in Learn → Lessons and the topic sidebar. Returning learners can resume their previously studied lesson. Free exploration and owner publication overrides remain available. Complete bilingual examples, dialogues and grammar are in the app and linked source modules. The original drafts require owner review.
 
 The [latest curriculum review pack](curriculum/README.md) owns the full-payload ledger, proposed two-pass progression, six bridge drafts and five support-correction candidates. Those candidates are unregistered and unpublished; they are not included in the inventory below.

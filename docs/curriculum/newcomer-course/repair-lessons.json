@@ -1,0 +1,631 @@
+{
+  "reviewStatus": "draft",
+  "exampleOrigin": "editorial_example",
+  "lessons": [
+    {
+      "id": "fr.housing.describe-an-ongoing-fault",
+      "revision": 1,
+      "status": "draft",
+      "language": "fr-FR",
+      "explanationLanguage": "en",
+      "title": "Report an ongoing fault",
+      "subtitle": "Leave a message the agency can act on",
+      "outcome": "Write or say a repair request that identifies the fault, its location and when it started.",
+      "level": "A2",
+      "topic": "Home and housing",
+      "role": "Resident",
+      "durationMinutes": 10,
+      "vocabulary": [
+        {
+          "id": "fr.housing.leak",
+          "target": "une fuite",
+          "meaning": "a leak",
+          "example": "Il y a une fuite sous l’évier.",
+          "exampleMeaning": "There is a leak under the kitchen sink.",
+          "gender": "feminine",
+          "note": "",
+          "picture": "context",
+          "pictureAlt": "An open vocabulary notebook"
+        },
+        {
+          "id": "fr.housing.tap",
+          "target": "un robinet",
+          "meaning": "a tap; a faucet",
+          "example": "Le robinet de la cuisine coule.",
+          "exampleMeaning": "The kitchen tap is leaking.",
+          "gender": "masculine",
+          "note": "",
+          "picture": "context",
+          "pictureAlt": "An open vocabulary notebook"
+        },
+        {
+          "id": "fr.housing.kitchen",
+          "target": "une cuisine",
+          "meaning": "a kitchen",
+          "example": "La cuisine est à gauche.",
+          "exampleMeaning": "The kitchen is on the left.",
+          "gender": "feminine",
+          "note": "Here a room, not cooking or cuisine as a style.",
+          "picture": "context",
+          "pictureAlt": "An open vocabulary notebook"
+        },
+        {
+          "id": "fr.health.depuis",
+          "target": "depuis",
+          "meaning": "since / for, continuing to now",
+          "example": "J’ai mal depuis hier.",
+          "exampleMeaning": "I have been in pain since yesterday.",
+          "note": "Use with a starting point or duration for a situation still continuing.",
+          "picture": "context",
+          "pictureAlt": "An open vocabulary notebook"
+        },
+        {
+          "id": "fr.housing.arrange-visit",
+          "target": "faire venir quelqu’un",
+          "meaning": "to arrange for someone to come",
+          "example": "Vous pouvez faire venir quelqu’un demain ?",
+          "exampleMeaning": "Can you arrange for someone to come tomorrow?",
+          "note": "Learn as a request chunk; someone else will come to help.",
+          "picture": "context",
+          "pictureAlt": "An open vocabulary notebook"
+        },
+        {
+          "id": "fr.housing.drip",
+          "target": "goutter",
+          "meaning": "to drip",
+          "example": "Le robinet goutte même quand il est fermé.",
+          "exampleMeaning": "The tap drips even when it is turned off.",
+          "note": "Two t’s in goutter. Goûter, with one t, means to taste.",
+          "picture": "context",
+          "pictureAlt": "An open vocabulary notebook"
+        },
+        {
+          "id": "fr.housing.kitchen-sink",
+          "target": "un évier",
+          "meaning": "a kitchen sink",
+          "example": "Il y a de l’eau sous l’évier.",
+          "exampleMeaning": "There is water under the kitchen sink.",
+          "gender": "masculine",
+          "note": "Masculine. Use sous l’évier for the space under the kitchen sink; a bathroom washbasin is usually un lavabo.",
+          "picture": "context",
+          "pictureAlt": "An open vocabulary notebook"
+        }
+      ],
+      "dialogue": [
+        {
+          "role": "Agency",
+          "target": "Agence des Tilleuls, bonjour. Quel est le problème ?",
+          "meaning": "Hello, Tilleuls Property Agency. What’s the problem?"
+        },
+        {
+          "role": "Resident",
+          "target": "Bonjour. Le robinet de la cuisine goutte depuis mardi.",
+          "meaning": "Hello. The kitchen tap has been dripping since Tuesday."
+        },
+        {
+          "role": "Agency",
+          "target": "Il y a aussi de l’eau sous l’évier ?",
+          "meaning": "Is there also water under the kitchen sink?"
+        },
+        {
+          "role": "Resident",
+          "target": "Non, sous l’évier, c’est sec. Vous pouvez faire venir quelqu’un pour le robinet ?",
+          "meaning": "No, it’s dry under the sink. Can you arrange for someone to come and look at the tap?"
+        },
+        {
+          "role": "Agency",
+          "target": "Oui. Je note votre demande.",
+          "meaning": "Yes. I’ll make a note of your request."
+        }
+      ],
+      "grammar": {
+        "title": "A fault that is still there",
+        "explanation": "Use the present tense with depuis for an ongoing fault. Le robinet goutte depuis mardi means the tap started dripping on Tuesday and still drips. Depuis deux jours gives the duration instead. Pendant deux jours on its own does not tell the agency that the leak continues."
+      },
+      "pictureActivity": {
+        "mode": "meaning",
+        "prompt": "Which word names the kitchen sink?",
+        "entryId": "fr.housing.kitchen-sink",
+        "choices": [
+          "fr.housing.tap",
+          "fr.housing.kitchen-sink",
+          "fr.housing.leak"
+        ]
+      },
+      "sentenceActivity": {
+        "id": "fr.housing.describe-an-ongoing-fault.sentence",
+        "prompt": "Build “The kitchen tap has been dripping since Tuesday.”",
+        "tokens": [
+          "depuis mardi",
+          "goutte",
+          "de la cuisine",
+          "le robinet"
+        ],
+        "answers": [
+          "Le robinet de la cuisine goutte depuis mardi.",
+          "Depuis mardi le robinet de la cuisine goutte."
+        ],
+        "almostAnswers": [],
+        "hint": "Keep de la cuisine with le robinet. Put depuis mardi at the beginning or end.",
+        "explanation": "Use goutte in the present for an ongoing drip. Goutte with two t’s is a form of goutter."
+      },
+      "provenance": {
+        "author": "SmartLingo AI-assisted editorial draft, 2026-12-03",
+        "rights": "Original SmartLingo scenario, dialogue, exercise and new entries, with unchanged canonical SmartLingo vocabulary support for recycled senses. Media credits and production status are separate in the unit review pack.",
+        "review": "Revision 1, for owner and French-language review. Estimated A2. Unregistered review candidate."
+      }
+    },
+    {
+      "id": "fr.appointment-changes.respond-to-a-repair-callback",
+      "revision": 1,
+      "status": "draft",
+      "language": "fr-FR",
+      "explanationLanguage": "en",
+      "title": "Reply to a repair callback",
+      "subtitle": "Listen for an offer and work around a shift",
+      "outcome": "Reply to a proposed visit with one time that fits both the technician’s message and your own schedule.",
+      "level": "A2",
+      "topic": "Changing appointments",
+      "role": "Resident",
+      "durationMinutes": 10,
+      "vocabulary": [
+        {
+          "id": "fr.health.creneau",
+          "target": "un créneau",
+          "meaning": "a time slot",
+          "example": "Vous avez un créneau vendredi ?",
+          "exampleMeaning": "Do you have a time slot on Friday?",
+          "gender": "masculine",
+          "note": "Common in appointment scheduling.",
+          "picture": "context",
+          "pictureAlt": "An open vocabulary notebook"
+        },
+        {
+          "id": "fr.appointment-changes.between-times",
+          "target": "entre… et…",
+          "meaning": "between… and…",
+          "example": "Je suis disponible entre dix heures et midi.",
+          "exampleMeaning": "I am available between ten o’clock and noon.",
+          "note": "Give both limits; do not replace et with à in this pattern.",
+          "picture": "context",
+          "pictureAlt": "An open vocabulary notebook"
+        },
+        {
+          "id": "fr.appointment-changes.from-time",
+          "target": "à partir de…",
+          "meaning": "from… onwards",
+          "example": "Je suis disponible à partir de seize heures.",
+          "exampleMeaning": "I am available from four p.m. onwards.",
+          "note": "Gives the earliest possible time, rather than an exact appointment.",
+          "picture": "context",
+          "pictureAlt": "An open vocabulary notebook"
+        },
+        {
+          "id": "fr.appointment-changes.work-until",
+          "target": "je travaille jusqu’à…",
+          "meaning": "I work until…",
+          "example": "Je travaille jusqu’à quinze heures.",
+          "exampleMeaning": "I work until three p.m.",
+          "note": "Jusqu’à gives the end of the working period.",
+          "picture": "context",
+          "pictureAlt": "An open vocabulary notebook"
+        },
+        {
+          "id": "fr.appointment-changes.suits-me",
+          "target": "cela me convient",
+          "meaning": "that suits me",
+          "example": "Onze heures, cela me convient.",
+          "exampleMeaning": "Eleven o’clock suits me.",
+          "note": "Polite neutral acceptance; ça me convient is a natural spoken alternative.",
+          "picture": "context",
+          "pictureAlt": "An open vocabulary notebook"
+        },
+        {
+          "id": "fr.appointment-changes.call-back",
+          "target": "rappeler quelqu’un",
+          "meaning": "to call someone back",
+          "example": "Je peux vous rappeler à midi ?",
+          "exampleMeaning": "Can I call you back at noon?",
+          "note": "Rappeler quelqu’un takes a direct object. Vous rappeler means to call you back here.",
+          "picture": "context",
+          "pictureAlt": "An open vocabulary notebook"
+        },
+        {
+          "id": "fr.appointment-changes.come-round",
+          "target": "passer chez vous",
+          "meaning": "to come round to your home",
+          "example": "Je peux passer chez vous vers onze heures.",
+          "exampleMeaning": "I can come round to your home at around eleven.",
+          "note": "In this message passer refers to a visit. Chez moi means at my place; chez vous refers to the listener’s home.",
+          "picture": "context",
+          "pictureAlt": "An open vocabulary notebook"
+        }
+      ],
+      "dialogue": [
+        {
+          "role": "Technician",
+          "target": "Bonjour, je peux passer chez vous mercredi entre neuf heures et onze heures.",
+          "meaning": "Hello, I can come round on Wednesday between nine and eleven."
+        },
+        {
+          "role": "Resident",
+          "target": "Mercredi, je travaille jusqu’à midi. Vous avez un autre créneau ?",
+          "meaning": "On Wednesday I work until noon. Do you have another slot?"
+        },
+        {
+          "role": "Technician",
+          "target": "Oui, je suis libre à partir de quatorze heures. Je peux venir à quatorze heures trente.",
+          "meaning": "Yes, I’m free from two p.m. onwards. I can come at half past two."
+        },
+        {
+          "role": "Resident",
+          "target": "Mercredi à quatorze heures trente, cela me convient. Merci pour votre appel.",
+          "meaning": "Wednesday at half past two works for me. Thank you for your call."
+        }
+      ],
+      "grammar": {
+        "title": "A window, a starting time and a booking",
+        "explanation": "Entre dix heures et midi gives a window with two ends. À partir de quinze heures marks the earliest possible time. To make a definite appointment within an offered window, propose à plus a time and ask the other person to confirm."
+      },
+      "pictureActivity": {
+        "mode": "meaning",
+        "prompt": "Which expression introduces both ends of a time window?",
+        "entryId": "fr.appointment-changes.between-times",
+        "choices": [
+          "fr.health.creneau",
+          "fr.appointment-changes.from-time",
+          "fr.appointment-changes.between-times"
+        ]
+      },
+      "sentenceActivity": {
+        "id": "fr.appointment-changes.respond-to-a-repair-callback.sentence",
+        "prompt": "Build “I work until noon on Thursday.”",
+        "tokens": [
+          "midi",
+          "je travaille",
+          "jusqu’à",
+          "jeudi"
+        ],
+        "answers": [
+          "Jeudi je travaille jusqu’à midi.",
+          "Je travaille jeudi jusqu’à midi.",
+          "Je travaille jusqu’à midi jeudi."
+        ],
+        "almostAnswers": [],
+        "hint": "Keep jusqu’à with the time when work ends.",
+        "explanation": "Jusqu’à gives the end of the shift. À partir de would give its starting time."
+      },
+      "provenance": {
+        "author": "SmartLingo AI-assisted editorial draft, 2026-12-03",
+        "rights": "Original SmartLingo scenario, dialogue, exercise and new entries, with unchanged canonical SmartLingo vocabulary support for recycled senses. Media credits and production status are separate in the unit review pack.",
+        "review": "Revision 1, for owner and French-language review. Estimated A2. Unregistered review candidate."
+      }
+    },
+    {
+      "id": "fr.housing.give-access-instructions",
+      "revision": 1,
+      "status": "draft",
+      "language": "fr-FR",
+      "explanationLanguage": "en",
+      "title": "Explain how to get in",
+      "subtitle": "Get the visitor to the correct entrance",
+      "outcome": "Give a visitor the correct route into a building and an alternative when the doorbell fails.",
+      "level": "A2",
+      "topic": "Home and housing",
+      "role": "Resident",
+      "durationMinutes": 10,
+      "vocabulary": [
+        {
+          "id": "fr.housing.courtyard",
+          "target": "une cour",
+          "meaning": "a courtyard",
+          "example": "L’entrée est dans la cour.",
+          "exampleMeaning": "The entrance is in the courtyard.",
+          "gender": "feminine",
+          "note": "Feminine. La cour has no final s. Le cours with an s is a class or course.",
+          "picture": "context",
+          "pictureAlt": "An open vocabulary notebook"
+        },
+        {
+          "id": "fr.housing.building",
+          "target": "un bâtiment",
+          "meaning": "a building",
+          "example": "Mon appartement est dans le bâtiment de gauche.",
+          "exampleMeaning": "My flat is in the building on the left.",
+          "gender": "masculine",
+          "note": "Masculine. Use de gauche or de droite to tell two buildings apart.",
+          "picture": "context",
+          "pictureAlt": "An open vocabulary notebook"
+        },
+        {
+          "id": "fr.housing.doorbell",
+          "target": "une sonnette",
+          "meaning": "a doorbell",
+          "example": "La sonnette est à côté de la porte.",
+          "exampleMeaning": "The doorbell is next to the door.",
+          "gender": "feminine",
+          "note": "Feminine. Sonnez means ring the bell when you are at the door.",
+          "picture": "context",
+          "pictureAlt": "An open vocabulary notebook"
+        },
+        {
+          "id": "fr.housing.downstairs",
+          "target": "en bas",
+          "meaning": "downstairs / down at the entrance",
+          "example": "Je vous attends en bas.",
+          "exampleMeaning": "I’ll wait for you downstairs.",
+          "note": "Here en bas means downstairs by the entrance. En haut means upstairs.",
+          "picture": "context",
+          "pictureAlt": "An open vocabulary notebook"
+        },
+        {
+          "id": "fr.housing.enter-via",
+          "target": "entrer par…",
+          "meaning": "to go in through…",
+          "example": "Vous pouvez entrer par la cour.",
+          "exampleMeaning": "You can go in through the courtyard.",
+          "note": "Par identifies the way in. Contrast être dans la cour, to be in the courtyard.",
+          "picture": "context",
+          "pictureAlt": "An open vocabulary notebook"
+        },
+        {
+          "id": "fr.housing.ground-floor",
+          "target": "le rez-de-chaussée",
+          "meaning": "the ground floor",
+          "example": "J’habite au rez-de-chaussée.",
+          "exampleMeaning": "I live on the ground floor.",
+          "gender": "masculine",
+          "note": "Au combines à and le.",
+          "picture": "context",
+          "pictureAlt": "An open vocabulary notebook"
+        },
+        {
+          "id": "fr.digital.call-verb",
+          "target": "appeler",
+          "meaning": "to call",
+          "example": "Je peux vous appeler demain ?",
+          "exampleMeaning": "Can I call you tomorrow?",
+          "note": "Appeler quelqu’un: no à before the person.",
+          "picture": "context",
+          "pictureAlt": "An open vocabulary notebook"
+        },
+        {
+          "id": "fr.directions.opposite",
+          "target": "en face de",
+          "meaning": "opposite / across from",
+          "example": "La poste est en face de la mairie.",
+          "exampleMeaning": "The post office is opposite the town hall.",
+          "note": "Keep de before the landmark.",
+          "picture": "context",
+          "pictureAlt": "An open vocabulary notebook"
+        }
+      ],
+      "dialogue": [
+        {
+          "role": "Technician",
+          "target": "Je suis devant la porte sur rue. Je sonne ici ?",
+          "meaning": "I’m at the street door. Do I ring here?"
+        },
+        {
+          "role": "Resident",
+          "target": "Entrez par la cour. C’est le bâtiment en face de vous.",
+          "meaning": "Come in through the courtyard. It’s the building opposite you."
+        },
+        {
+          "role": "Technician",
+          "target": "Votre appartement est au rez-de-chaussée ?",
+          "meaning": "Is your flat on the ground floor?"
+        },
+        {
+          "role": "Resident",
+          "target": "Oui. La sonnette ne marche pas. Appelez-moi quand vous êtes en bas.",
+          "meaning": "Yes. The doorbell doesn’t work. Call me when you’re down at the entrance."
+        },
+        {
+          "role": "Technician",
+          "target": "D’accord, je vous appelle devant l’entrée.",
+          "meaning": "All right, I’ll call you at the entrance."
+        }
+      ],
+      "grammar": {
+        "title": "Give a visitor a short instruction",
+        "explanation": "Entrez and appelez address a visitor as vous. In a positive instruction the pronoun follows the verb with a hyphen: appelez-moi (call me). With vous pouvez plus an infinitive, put me before the infinitive, as in Vous pouvez m’appeler ? Both suit a service exchange."
+      },
+      "pictureActivity": {
+        "mode": "meaning",
+        "prompt": "Which term names the button or bell a visitor rings?",
+        "entryId": "fr.housing.doorbell",
+        "choices": [
+          "fr.housing.doorbell",
+          "fr.housing.courtyard",
+          "fr.housing.building"
+        ]
+      },
+      "sentenceActivity": {
+        "id": "fr.housing.give-access-instructions.sentence",
+        "prompt": "Build “Go in through the courtyard.”",
+        "tokens": [
+          "la cour",
+          "entrez",
+          "par"
+        ],
+        "answers": [
+          "Entrez par la cour."
+        ],
+        "almostAnswers": [],
+        "hint": "Start with the instruction, then say which way to go in.",
+        "explanation": "Par names the route. La cour is the courtyard. Le cours is a class."
+      },
+      "provenance": {
+        "author": "SmartLingo AI-assisted editorial draft, 2026-12-03",
+        "rights": "Original SmartLingo scenario, dialogue, exercise and new entries, with unchanged canonical SmartLingo vocabulary support for recycled senses. Media credits and production status are separate in the unit review pack.",
+        "review": "Revision 1, for owner and French-language review. Estimated A2. Unregistered review candidate."
+      }
+    },
+    {
+      "id": "fr.housing.follow-up-after-a-repair",
+      "revision": 1,
+      "status": "draft",
+      "language": "fr-FR",
+      "explanationLanguage": "en",
+      "title": "Ask for another visit",
+      "subtitle": "Describe what changed after the first visit",
+      "outcome": "Ask the agency for a return visit by saying what improved and which fault remains.",
+      "level": "A2",
+      "topic": "Home and housing",
+      "role": "Resident",
+      "durationMinutes": 10,
+      "vocabulary": [
+        {
+          "id": "fr.housing.window",
+          "target": "une fenêtre",
+          "meaning": "a window",
+          "example": "La fenêtre ferme mal.",
+          "exampleMeaning": "The window doesn’t close properly.",
+          "gender": "feminine",
+          "note": "",
+          "picture": "context",
+          "pictureAlt": "An open vocabulary notebook"
+        },
+        {
+          "id": "fr.housing.repair",
+          "target": "une réparation",
+          "meaning": "a repair",
+          "example": "La réparation est prévue demain matin.",
+          "exampleMeaning": "The repair is scheduled for tomorrow morning.",
+          "gender": "feminine",
+          "note": "",
+          "picture": "context",
+          "pictureAlt": "An open vocabulary notebook"
+        },
+        {
+          "id": "fr.health.depuis",
+          "target": "depuis",
+          "meaning": "since / for, continuing to now",
+          "example": "J’ai mal depuis hier.",
+          "exampleMeaning": "I have been in pain since yesterday.",
+          "note": "Use with a starting point or duration for a situation still continuing.",
+          "picture": "context",
+          "pictureAlt": "An open vocabulary notebook"
+        },
+        {
+          "id": "fr.opinions.better-adverb",
+          "target": "mieux",
+          "meaning": "better",
+          "example": "Je dors mieux ici.",
+          "exampleMeaning": "I sleep better here.",
+          "note": "Adverb; use to describe an action, not a noun.",
+          "picture": "context",
+          "pictureAlt": "An open vocabulary notebook"
+        },
+        {
+          "id": "fr.housing.service-visit",
+          "target": "votre passage",
+          "meaning": "your visit (when you came by)",
+          "example": "Merci pour votre passage hier.",
+          "exampleMeaning": "Thank you for coming by yesterday.",
+          "gender": "masculine",
+          "note": "Passage is masculine (un passage). Here it refers to a visit by the person you are addressing.",
+          "picture": "context",
+          "pictureAlt": "An open vocabulary notebook"
+        },
+        {
+          "id": "fr.housing.draught",
+          "target": "un courant d’air",
+          "meaning": "a draught / a draft of air",
+          "example": "Je sens un courant d’air près de la fenêtre.",
+          "exampleMeaning": "I can feel a draught near the window.",
+          "gender": "masculine",
+          "note": "Masculine. Courant d’air is one noun phrase. Plural des courants d’air.",
+          "picture": "context",
+          "pictureAlt": "An open vocabulary notebook"
+        },
+        {
+          "id": "fr.housing.still-persists",
+          "target": "toujours",
+          "meaning": "still (a situation continues)",
+          "example": "Le robinet goutte toujours.",
+          "exampleMeaning": "The tap is still dripping.",
+          "note": "Here toujours describes a problem that continues. In other contexts it can mean always.",
+          "picture": "context",
+          "pictureAlt": "An open vocabulary notebook"
+        },
+        {
+          "id": "fr.housing.come-back",
+          "target": "revenir",
+          "meaning": "to come back",
+          "example": "Vous pouvez revenir vendredi ?",
+          "exampleMeaning": "Can you come back on Friday?",
+          "note": "Revenir means to make a return visit. Rappeler quelqu’un means to call someone back.",
+          "picture": "context",
+          "pictureAlt": "An open vocabulary notebook"
+        }
+      ],
+      "dialogue": [
+        {
+          "role": "Agency",
+          "target": "Bonjour, la réparation de la fenêtre a bien marché ?",
+          "meaning": "Hello, did the window repair work?"
+        },
+        {
+          "role": "Resident",
+          "target": "La fenêtre ferme mieux depuis votre passage. Merci.",
+          "meaning": "The window closes better since you came round. Thank you."
+        },
+        {
+          "role": "Agency",
+          "target": "Vous sentez encore de l’air ?",
+          "meaning": "Can you still feel air coming in?"
+        },
+        {
+          "role": "Resident",
+          "target": "Oui, il y a toujours un courant d’air en bas de la fenêtre. Vous pouvez revenir ?",
+          "meaning": "Yes, there’s still a draught at the bottom of the window. Can you come back?"
+        },
+        {
+          "role": "Agency",
+          "target": "Bien sûr. Je vous rappelle pour fixer un autre rendez-vous.",
+          "meaning": "Of course. I’ll call you back to arrange another appointment."
+        }
+      ],
+      "grammar": {
+        "title": "Better does not mean fixed",
+        "explanation": "Mieux describes how a verb happens: la fenêtre ferme mieux (the window closes better). Mais introduces what still needs attention: mais il y a toujours un courant d’air. In this context encore can also mean still."
+      },
+      "pictureActivity": {
+        "mode": "meaning",
+        "prompt": "What refers to air coming through a gap?",
+        "entryId": "fr.housing.draught",
+        "choices": [
+          "fr.housing.repair",
+          "fr.housing.draught",
+          "fr.housing.service-visit"
+        ]
+      },
+      "sentenceActivity": {
+        "id": "fr.housing.follow-up-after-a-repair.sentence",
+        "prompt": "Build “The window closes better since you came round.”",
+        "tokens": [
+          "depuis votre passage",
+          "mieux",
+          "la fenêtre",
+          "ferme"
+        ],
+        "answers": [
+          "La fenêtre ferme mieux depuis votre passage.",
+          "Depuis votre passage la fenêtre ferme mieux."
+        ],
+        "almostAnswers": [
+          "La fenetre ferme mieux depuis votre passage."
+        ],
+        "hint": "Keep ferme mieux together. Depuis votre passage can come first or last.",
+        "explanation": "Mieux describes ferme. In fenêtre, restore the circumflex over ê when writing."
+      },
+      "provenance": {
+        "author": "SmartLingo AI-assisted editorial draft, 2026-12-03",
+        "rights": "Original SmartLingo scenario, dialogue, exercise and new entries, with unchanged canonical SmartLingo vocabulary support for recycled senses. Media credits and production status are separate in the unit review pack.",
+        "review": "Revision 1, for owner and French-language review. Estimated A2. Unregistered review candidate."
+      }
+    }
+  ]
+}

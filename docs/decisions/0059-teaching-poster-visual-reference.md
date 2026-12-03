@@ -18,6 +18,8 @@ The broad, low-contrast letterforms, heavy headings and short lines give the pos
 
 ## Applying it across screens
 
+The owner confirmed the original brand colours on 3 December 2026. Preserve the white book on deep green (`#145448`) with its gold dot (`#F2C45C`), the charcoal (`#242722`) Inter Semibold SmartLingo wordmark and the original Android launcher artwork across interface redesigns.
+
 - **Language selection and Today.** A clear headline and one obvious next action carry the page. Retain the SmartLingo mark and original language photography.
 - **Lessons and practice.** Put the target phrase first, keep readings adjacent and give the English meaning room below. Keep contrastive examples in reading order on phones, as in the poster. Only show a correction when the activity has evidence for one. A register difference can be explained in words.
 - **Review, Report, Profile and the workshop.** Use the same ink, type scale, controls and quiet surfaces. Reserve instructional feedback treatments for actual outcomes. Keep fields, metrics and longer explanations in sentence case.

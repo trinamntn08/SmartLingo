@@ -7,7 +7,6 @@ export const styles = StyleSheet.create({
   app: { flex: 1 },
   header: { backgroundColor: colors.card, borderBottomWidth: 1, borderColor: colors.line, paddingHorizontal: 32, paddingVertical: 8 },
   headerInner: { width: '100%', maxWidth: tokens.layout.shellMaxWidth - 64, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: tokens.space.lg, flexWrap: 'wrap' },
-  brand: { ...tokens.typography.brand, color: colors.ink },
   nav: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, maxWidth: '100%', flexShrink: 1 },
   main: { width: '100%', maxWidth: tokens.layout.contentMaxWidth, alignSelf: 'center', padding: tokens.space.xxxl, paddingBottom: 48, gap: tokens.space.xxl },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: tokens.space.md },

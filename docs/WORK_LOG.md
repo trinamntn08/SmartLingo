@@ -2,6 +2,13 @@
 
 Track every work request here, including status checks, reviews and documentation tasks. Follow [the session workflow](SESSION_WORKFLOW.md#repository-check-and-synchronization-first) before reporting status or editing. Keep one dated entry per task, update it as work progresses, and preserve previous entries. Full implementation evidence belongs in linked plans, decisions and Git history; [the checkpoint](SESSION_CHECKPOINT.md) owns the latest recovery action.
 
+## 2026-12-03 Preserve the SmartLingo logo
+
+- At 14:59 CET the six registered worktrees were inspected and all 107 fetched heads matched live GitHub. Clean main and its upstream matched at `109a3c56ddb0025bdb5a854684312b20d463ac14` (0/0). Started `fix/preserve-smartlingo-logo` at that head in the primary preview checkout.
+- The reference change at `697db1556d2d023d37f983dc33c9b19e476219a1` is included in main and the prior preview. Its parent `60d34b47a853d36e0e0d4eb51df52fa23faa9ca0` supplies the immediately preceding book mark, wordmark and Android launcher artwork. The all-branch asset history surfaced no subsequent logo change. The screenshot depicts the navy variant. Compare the chosen mark with the served header and document the brand exception.
+- The owner selected the pre-redesign green and gold logo. Restored the web icon and Android launcher assets byte-for-byte, returned the shared learner/editor wordmark to charcoal Inter Semibold and gave it fixed brand styling. [Brand decision](decisions/0059-teaching-poster-visual-reference.md)
+- Rechecked all 107 refs, reviewed the scoped diff and passed repository, TypeScript and web export checks. Preview `1b5c67a7a6d94742b5c612329830a9dbdac213789dea65017a4b8a4598cca0e6` at port 8082 serves the exact original icon bytes and matches the local export manifest. Chromium verified the loaded image, text colour, font, weight, tracking, responsive size and keyboard home action in French, Japanese and the editor at 320 and 1280 px. No extra worktree or disposable test artifacts were created.
+
 ## 2026-12-03 Adopt the teaching poster as the app reference
 
 - At 14:30 CET (Europe/Paris) all 106 fetched heads matched live GitHub. Inspected six worktrees. Primary checkout was clean at `8f8fbee05843db3fabbe795edde131bf640b332a`, equal to its topic upstream and 13 commits behind main. Started `feat/reference-led-interface` in the primary preview checkout at verified main `60d34b47a853d36e0e0d4eb51df52fa23faa9ca0` (0/0 against main).

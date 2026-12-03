@@ -30,8 +30,6 @@ export const designTokens = {
   opacity: { disabled: 0.5, pressed: 0.75 },
   shadow: { card: '0 3px 0 rgba(40,32,87,0.045)' },
   typography: {
-    brand: { fontFamily: displayFamily, fontSize: 22, lineHeight: 28, fontWeight: '800', letterSpacing: -0.6 },
-    compactBrand: { fontSize: 20, lineHeight: 28 },
     title: { fontFamily: displayFamily, fontSize: 40, lineHeight: 48, fontWeight: '800', letterSpacing: -1.2 },
     compactTitle: { fontSize: 32, lineHeight: 40, letterSpacing: -0.5 },
     hero: { fontFamily: displayFamily, fontSize: 56, lineHeight: 62, fontWeight: '800', letterSpacing: -1.7 },

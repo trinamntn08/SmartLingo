@@ -1,6 +1,15 @@
 import { useState } from 'react';
-import { Image, Pressable, Text, useWindowDimensions, View } from 'react-native';
-import { colors, designTokens, styles as s } from './theme';
+import { Image, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { colors, designTokens } from './theme';
+
+// The wordmark has its own fixed type and ink, independent of the interface theme.
+const brand = StyleSheet.create({
+  wordmark: {
+    fontFamily: Platform.select({ web: 'Inter, system-ui, "Segoe UI", "Yu Gothic UI", Meiryo, sans-serif' }),
+    fontSize: 22, lineHeight: 28, fontWeight: '600', letterSpacing: -0.45, color: '#242722',
+  },
+  compactWordmark: { fontSize: 20 },
+});
 
 export function BrandHome({ onPress }: { onPress: () => void }) {
   const [focused, setFocused] = useState(false);
@@ -12,7 +21,7 @@ export function BrandHome({ onPress }: { onPress: () => void }) {
       opacity: pressed ? designTokens.opacity.pressed : 1 })}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <Image accessible={false} aria-hidden source={{ uri: '/icon.svg' }} style={{ width: compact ? 28 : 32, height: compact ? 28 : 32 }} />
-      <Text style={[s.brand, compact && designTokens.typography.compactBrand]}>SmartLingo</Text>
+      <Text style={[brand.wordmark, compact && brand.compactWordmark]}>SmartLingo</Text>
     </View>
   </Pressable>;
 }

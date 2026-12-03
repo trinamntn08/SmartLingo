@@ -42,7 +42,11 @@ export function checkRepository(root, { staged = false } = {}) {
         }
       }
       const skillNames = fs.readdirSync(path.join(root, skillPath));
-      const expectedSkills = ['french-curriculum-researcher', 'sll-author-french', 'sll-create-visuals', 'sll-deliver-feature', 'sll-review-change'];
+      const expectedSkills = [
+        'banner-design', 'brand', 'design', 'design-system', 'french-curriculum-researcher',
+        'sll-author-french', 'sll-create-visuals', 'sll-deliver-feature', 'sll-review-change',
+        'slides', 'ui-styling', 'ui-ux-pro-max',
+      ];
       if (skillNames.length !== expectedSkills.length || expectedSkills.some(name => !skillNames.includes(name))) throw new Error('Unexpected project skill inventory');
       for (const folder of skillNames) {
         const skill = parseSkill(fs.readFileSync(path.join(root, skillPath, folder, 'SKILL.md'), 'utf8'));

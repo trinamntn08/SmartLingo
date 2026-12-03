@@ -72,7 +72,11 @@ Repository skills are in `.agents/skills/`:
 - `sll-create-visuals`: create SmartLingo photos, illustrations and icons in the homepage visual style.
 - `french-curriculum-researcher`: research topic progression, vocabulary coherence and coverage gaps; its seeds and schema are planning resources requiring runtime conversion and owner review.
 - `sll-review-change`: check correctness, learning behaviour, privacy, and regression risks.
-Read the selected skill before following it. These are project workflows, not globally installed personal skills.
+- `ui-ux-pro-max`: search the local UI/UX catalog for interaction, accessibility and React Native guidance.
+- `design-system` and `ui-styling`: work on shared tokens, component states and individual screen styling.
+- `brand`, `banner-design`, `design` and `slides`: review brand voice, compose banners, plan visual assets and prepare presentations. Use the existing logo, teaching poster and approved media workflow.
+
+See the [design skill setup](docs/CODEX_SETUP.md#design-skills) for an example and the pinned upstream revision. Read the selected skill before following it. These are project workflows, not globally installed personal skills.
 
 ## Git and completion
 - Use topic branches such as `feat/restaurant-lesson`, `fix/audio-replay`, or `chore/tooling`.

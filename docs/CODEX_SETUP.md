@@ -4,7 +4,7 @@ For GitHub-backed work that can continue from a phone while the PC is off, follo
 
 Repository files reviewed on 2026-11-16. Client-specific setup guidance and official sources below were checked on 2026-11-14; recheck them before relying on a changed client interface or configuration API.
 
-**Installation state:** root AGENTS.md, Git hook configuration, and the prepared Codex agent/skill/hook/resource files are installed, including the supplied curriculum researcher and its planning assets. Matching sources are retained under tooling/codex and tooling/agents. Runtime discovery and hook trust remain unverified.
+**Installation state:** root AGENTS.md, Git hook configuration, and the prepared Codex agent/skill/hook/resource files are installed, including the supplied curriculum researcher and its planning assets. Matching sources are retained under tooling/codex and tooling/agents. On 3 December 2026, Codex CLI discovered all twelve project skills. Hook trust depends on the active client.
 
 Git history and the owner-selected origin are established. Run `npm run setup` in each clone to configure its local Git hook path; tracked files alone do not carry that setting. Consult the [current checkpoint](SESSION_CHECKPOINT.md) for remote verification.
 
@@ -78,6 +78,26 @@ If named roles are unavailable, the primary may spawn a built-in agent and suppl
 Skills are repository-scoped. This setup does not install or alter your global personal skills.
 
 The [curriculum researcher](../.agents/skills/french-curriculum-researcher/SKILL.md) complements the French author workflow with research, a proposed 32-topic map and unreviewed seed catalogs. Its JSON schema describes research briefs, not importable app lessons. Convert proposals into the current runtime contract and keep them draft for owner preview/review. See [integration scope](plans/0015-french-curriculum-researcher.md). Files being present does not establish that this session's skill catalog has refreshed; the skill can also be read directly by path.
+
+## Design skills
+
+Use `$ui-ux-pro-max` in a SmartLingo request, for example, "Use $ui-ux-pro-max to review keyboard focus on the Japanese lesson audio controls." Its local Python search runs from the project root and works offline.
+
+```sh
+python -B .agents/skills/ui-ux-pro-max/scripts/search.py "keyboard focus" --domain ux
+```
+
+| Skill | When to use it |
+| --- | --- |
+| [ui-ux-pro-max](../.agents/skills/ui-ux-pro-max/SKILL.md) | Search UX guidance, framework patterns and design-system proposals. |
+| [design-system](../.agents/skills/design-system/SKILL.md) | Map shared tokens and component states. |
+| [ui-styling](../.agents/skills/ui-styling/SKILL.md) | Apply accessible layout and styling on a screen. |
+| [brand](../.agents/skills/brand/SKILL.md) | Check identity, voice and feedback copy. |
+| [banner-design](../.agents/skills/banner-design/SKILL.md) | Compose a banner at its target size. |
+| [design](../.agents/skills/design/SKILL.md) | Prepare visual briefs and choose an asset treatment. |
+| [slides](../.agents/skills/slides/SKILL.md) | Structure and review a presentation. |
+
+The seven repository skills are adapted from a pinned upstream revision. The prepared copies under `tooling/agents/skills` ship with the setup package. See the [integration decision and update procedure](decisions/0061-repository-design-skills.md).
 
 ## Official sources
 

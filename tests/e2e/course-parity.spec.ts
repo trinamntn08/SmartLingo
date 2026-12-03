@@ -16,7 +16,8 @@ for (const language of targetLanguages) {
     await page.getByRole('button', { name: 'Courses', exact: true }).click();
     await page.getByTestId('guided-course-catalogue').getByRole('link', { name: `Lesson 1: ${day.title}`, exact: true }).click();
     const reader = page.getByTestId('open-course-panel');
-    await expect(reader.getByRole('heading', { name: 'Today’s Can-dos' })).toBeVisible();
+    await expect(reader.getByTestId('dialogue-english-transcript')).toBeVisible();
+    await expect(reader.getByRole('heading', { name: 'Today’s Can-dos' })).toHaveCount(0);
     await openCourseOutline(reader);
     await expect(reader.getByTestId('course-outline').getByText(`0 of ${course.days.length} lessons complete`)).toBeVisible();
     const disclosure = reader.getByRole('button', { name: 'Course outline', exact: true, expanded: true });

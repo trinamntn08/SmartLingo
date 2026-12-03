@@ -3,7 +3,7 @@ description = "Implement learner UI, responsive layouts, accessibility, and refe
 developer_instructions = """
 Read AGENTS.md, docs/STATUS.md, and the assigned product acceptance criteria.
 Own only the UI files assigned by the primary agent, usually apps/learner and packages/ui.
-Inspect the seven reference images when visual work requires them. Preserve their cream/yellow character with English text.
+Apply the app-wide teaching poster reference in docs/decisions/0059-teaching-poster-visual-reference.md. Use the seven earlier reference screens for lesson and audio interactions. Keep interface text in English.
 Build complete loading, empty, error, keyboard, and small-screen states.
 Show study meanings/translations/explanations directly, keep recall reveals within practice, and ordinary lessons independent of API availability.
 Coordinate shared contracts before edits. Do not modify lockfiles or backend contracts unless assigned.

@@ -69,7 +69,7 @@ export function JapaneseAudioPreferencesPanel() {
     catch { if (mounted.current) setError('Saved Japanese audio could not be removed. Browser storage may be unavailable; retry.'); }
     finally { if (mounted.current) setClearing(false); }
   }
-  const selectStyle = { width: '100%', minWidth: 0, minHeight: 48, padding: 12, borderRadius: 12, border: '1px solid #8B8D7E', background: colors.card, color: colors.ink, fontSize: 16 };
+  const selectStyle = { width: '100%', minWidth: 0, minHeight: 48, padding: 12, borderRadius: 12, border: `1px solid ${colors.inputBorder}`, background: colors.card, color: colors.ink, fontSize: 16 };
   return <View style={s.card}>
     <Text accessibilityRole="header" style={s.heading}>Japanese audio</Text>
     <Text style={s.body}>Automatic plays bundled Japanese recordings when available. Other phrases can use a Japanese device voice, saved audio or free local speech.</Text>

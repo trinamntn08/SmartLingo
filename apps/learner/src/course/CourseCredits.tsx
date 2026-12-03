@@ -3,7 +3,7 @@ import { Linking, Text, View } from 'react-native';
 import type { OpenCourse } from '@smartlingo/domain';
 import { isAndroidApp } from '../platform/runtime';
 import { Button } from '../ui/controls';
-import { styles as s } from '../ui/theme';
+import { colors, styles as s } from '../ui/theme';
 
 export function CourseCredits({ course }: { course: OpenCourse }) {
   const [open, setOpen] = useState(false);
@@ -16,7 +16,7 @@ export function CourseCredits({ course }: { course: OpenCourse }) {
       else await Linking.openURL(url);
     } catch { setError('The external link could not be opened. All course study material is available here.'); }
   }
-  return <View style={{ gap: 12, minWidth: 0, paddingTop: 16, borderTopWidth: 1, borderTopColor: '#DCE3DB' }}>
+  return <View style={{ gap: 12, minWidth: 0, paddingTop: 16, borderTopWidth: 1, borderTopColor: colors.line }}>
     <Button expanded={open} onPress={() => setOpen(value => !value)}>{open ? 'Hide source credits' : 'Source credits and licence'}</Button>
     {open && <View testID="course-source-credits" style={s.notice}>
       <Text accessibilityRole="header" style={s.heading}>Source credits</Text>

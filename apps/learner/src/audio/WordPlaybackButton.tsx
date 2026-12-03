@@ -32,7 +32,7 @@ const layout = StyleSheet.create({
   word: { flexShrink: 1, minWidth: 0 },
   underline: { textDecorationLine: 'underline' },
   icon: { alignItems: 'center', justifyContent: 'center', borderRadius: designTokens.radius.sm, borderWidth: 2,
-    borderColor: 'transparent', backgroundColor: colors.sageTint,
+    borderColor: 'transparent', backgroundColor: colors.lavenderTint,
     minWidth: designTokens.control.minimumTarget, minHeight: designTokens.control.minimumTarget },
   focus: { borderColor: colors.focusRing },
   playing: { backgroundColor: colors.sand },

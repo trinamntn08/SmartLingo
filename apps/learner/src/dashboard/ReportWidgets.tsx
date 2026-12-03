@@ -58,7 +58,7 @@ export function WeeklyActivity({ report }: { report: LearningReport }) {
         <Text style={[t.detail, designTokens.typography.caption, { maxWidth: '100%', textAlign: 'center' }]}>{day.future ? '–' : day.actions}</Text>
         <View style={{ height: chartHeight, width: '100%', maxWidth: 48, borderRadius: 8, backgroundColor: colors.paper, justifyContent: 'flex-end', overflow: 'hidden' }}>
           <View style={{ height: day.actions ? Math.max(8, day.actions / maximum * chartHeight) : 3, borderRadius: 8,
-            backgroundColor: day.future ? colors.line : day.today ? '#145448' : day.actions ? colors.yellow : colors.line }} />
+            backgroundColor: day.future ? colors.line : day.today ? colors.success : day.actions ? colors.yellow : colors.line }} />
         </View>
         <Text style={[s.muted, { ...designTokens.typography.caption, fontWeight: day.today ? '800' : '400',
           color: day.today ? colors.ink : colors.muted, maxWidth: '100%', textAlign: 'center' }]}>{day.label.slice(0, compact ? 2 : 3)}</Text>

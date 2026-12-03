@@ -7,6 +7,7 @@ import { audio, speakCourseAudio } from '../audio';
 import { isAndroidApp } from '../platform/runtime';
 import { Button } from '../ui/controls';
 import { Icon } from '../ui/Icon';
+import { PracticeFeedback } from '../ui/PracticeFeedback';
 import { colors, designTokens as tokens, styles as s } from '../ui/theme';
 import type { LearningModel } from '../ui/useLearning';
 import { KanaExamples, KanaWordPractice } from './KanaWords';
@@ -286,11 +287,12 @@ function RecognitionRound({ headingId, lesson, round, characterId, stateKey, pla
       {!readingVisible && !answer && <Button compact quiet onPress={() => setShowReading(true)}>Show reading</Button>}
     </View>
     <View style={s.row}>{choices.map(choice => <Button key={choice.id} label={`Choose ${choice.kana}`} selected={answer === choice.id} disabled={!!answer} onPress={() => { setAnswer(choice.id); onAttempt(character.id); }}>{<Text style={{ fontSize: 48, lineHeight: 64 }}>{choice.kana}</Text>}</Button>)}</View>
-    {!!answer && <View accessibilityLiveRegion="polite" style={s.notice}>
-      <Text style={s.body}>{answer === character.id ? 'Yes.' : 'Keep practising.'} {character.kana} is read “{character.romaji}”.</Text>
-      {!!character.note && <Text style={s.body}>{character.note}</Text>}
+    {!!answer && <PracticeFeedback tone={answer === character.id ? 'success' : 'correction'}
+      title={answer === character.id ? 'Correct' : 'Keep practising'} target={character.kana} language="ja-JP">
+      <Text style={s.muted}>{answer === character.id ? 'Yes. ' : ''}{character.kana} is read “{character.romaji}”.</Text>
+      {!!character.note && <Text style={s.muted}>{character.note}</Text>}
       {last ? <Text style={s.body}>{requiresWords ? 'Continue with word recall to save this row.' : 'You can save the row after trying every character.'}</Text> : <Button primary onPress={() => onNext(lesson.characters[index + 1])}>Next character</Button>}
-    </View>}
+    </PracticeFeedback>}
     <View style={s.row}><Button compact quiet onPress={onRepeat}>Repeat this row</Button></View>
   </View>;
 }
@@ -308,7 +310,7 @@ const layout = StyleSheet.create({
   cell: { flexBasis: '18%', flexGrow: 1, flexShrink: 1, minWidth: tokens.control.minimumTarget + 4, maxWidth: '100%', alignItems: 'center', justifyContent: 'center', paddingVertical: 12,
     gap: 4, borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
   compactCell: { paddingVertical: 8, borderRadius: 8 },
-  playingCell: { backgroundColor: colors.sageTint },
+  playingCell: { backgroundColor: colors.lavenderTint },
   kana: { ...tokens.typography.target, color: colors.ink, fontSize: 52, lineHeight: 64, fontWeight: '400', textAlign: 'center' },
   compactKana: { fontSize: 32, lineHeight: 40 },
   reading: { ...tokens.typography.caption, color: colors.muted, textAlign: 'center' },

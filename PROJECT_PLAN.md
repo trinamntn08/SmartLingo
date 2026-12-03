@@ -168,7 +168,7 @@ Owner direction, 2026-11-22. Browser Back and Forward now cover learner screens 
 - Profile: expandable audio, offline/backups, French curriculum tools and information groups. Goals, broader learner controls and typography preferences remain planned.
 - Editor: implemented French draft fields, saved-revision preview and explicit publication; full curriculum-tree/media management remains planned.
 
-Match references closely: warm cream base, white rounded cards, dark text, yellow primary accents, green secondary accents, subtle raised borders/shadows, generous spacing. Preserve intent rather than reproducing desktop screenshots at phone scale. English replaces Vietnamese interface copy. Build semantic theme tokens for later dark mode and additional scripts.
+Use the December 2026 teaching poster for shared visual direction across the learner and editor. Pair warm dotted paper with heavy navy sans-serif headings, violet context labels, amber actions and softly bordered mint and blush feedback. Keep Japanese readings and English explanations close to their examples. The original seven screens guide lesson layout and audio controls. [Visual reference and type scale](docs/decisions/0059-teaching-poster-visual-reference.md)
 
 Accessibility: keyboard navigation, visible focus, screen-reader labels, scalable type, touch targets, reduced motion, transcripts, and feedback that does not rely on colour alone.
 

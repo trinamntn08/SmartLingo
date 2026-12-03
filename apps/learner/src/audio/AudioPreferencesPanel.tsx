@@ -81,7 +81,7 @@ function DeviceAudioPreferencesPanel({ language }: { language: TargetLanguage })
       <View style={{ gap: 8 }}>
         <label htmlFor={selectId} style={{ color: colors.ink, fontSize: 17, fontWeight: 600 }}>{name} voice</label>
         <select id={selectId} value={preferences.voiceId} onChange={event => save({ ...preferences, voiceId: event.target.value })}
-          style={{ width: '100%', minWidth: 0, minHeight: 48, padding: 12, borderRadius: 12, border: '1px solid #8B8D7E', background: colors.card, color: colors.ink, fontSize: 16 }}>
+          style={{ width: '100%', minWidth: 0, minHeight: 48, padding: 12, borderRadius: 12, border: `1px solid ${colors.inputBorder}`, background: colors.card, color: colors.ink, fontSize: 16 }}>
           <option value="">Automatic — prefer {language === 'ja-JP' ? 'Japan Japanese' : 'France French'} on this device</option>
           {missingPreference && <option value={preferences.voiceId}>Saved voice unavailable — automatic fallback</option>}
           {voices.map(voice => <option key={voiceId(voice)} value={voiceId(voice)}>{voice.name} · {voice.lang} · {voice.localService ? 'Device' : 'Network'}</option>)}

@@ -8,7 +8,7 @@ export function ContextImage({ photo, style, decorative = false }: {
   photo: ContextPhoto; style?: StyleProp<ViewStyle>; decorative?: boolean;
 }) {
   const [failedUri, setFailedUri] = useState<string>();
-  return <View style={[{ overflow: 'hidden', backgroundColor: colors.sageTint }, style]}>
+  return <View style={[{ overflow: 'hidden', backgroundColor: colors.lavenderTint }, style]}>
     {failedUri === photo.uri
       ? <View aria-hidden={decorative} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 14, gap: 6 }}>
         <Icon name="image" size={28} color={colors.primary} />

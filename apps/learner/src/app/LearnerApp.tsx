@@ -206,7 +206,7 @@ export function LearnerApp({ active, onOpenEditor }: LearnerAppProps) {
       selected={selectedTopic} onSelect={selectTopic} disabled={switchingBlocked} compact={compact} />;
   }
 
-  return <View style={s.app}>
+  return <View nativeID={!language || choosing ? 'language-selection-paper' : undefined} style={s.app}>
     <LearnerSkipLinks mobileNavigation={!!language && !choosing && mobileNav} />
     {!compactReader && <View style={[s.header, compact && { paddingHorizontal: 14, paddingVertical: 3 }]}>
       <View style={[s.headerInner, mobileNav && { gap: 8, flexWrap: 'nowrap' }]}>

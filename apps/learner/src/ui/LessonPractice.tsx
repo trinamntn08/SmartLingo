@@ -5,6 +5,7 @@ import { useVisitState } from '../app/WebNavigation';
 import { Button } from './controls';
 import { Icon } from './Icon';
 import { Illustration } from './Illustration';
+import { PracticeFeedback } from './PracticeFeedback';
 import { colors, designTokens as tokens, styles as s } from './theme';
 
 interface ActivityProps {
@@ -47,7 +48,11 @@ export function PictureActivity({ lesson, routed, browseOnly, disabled, done, re
         {lesson.pictureActivity.choices.map(id => <MatchChoice key={id} name={lesson.vocabulary.find(entry => entry.id === id)!.target} language={language}
           correct={done && id === target.id} disabled={disabled || done} onPress={() => choose(id)} />)}
       </View>
-      {!!(done || feedback) && <Text accessibilityLiveRegion="polite" style={[s.body, layout.feedback, done && layout.correct]}>{done ? matched : feedback}</Text>}
+      {!!(done || feedback) && <PracticeFeedback tone={done ? 'success' : 'correction'} title={done ? 'Correct' : 'Try again'}
+        target={done ? target.target : undefined} language={language}>
+        <Text style={s.muted}>{done ? matched : feedback}</Text>
+        {done && <Text style={s.muted}>{target.meaning}</Text>}
+      </PracticeFeedback>}
       {hint && <Text style={[s.body, layout.hint]}>{meaningMode ? target.example : target.meaning}</Text>}
       <View style={layout.actions}>
         <Button quiet onPress={() => { setHint(!hint); setHintUsed(true); }}>{hint ? 'Hide hint' : 'Show a hint'}</Button>
@@ -66,7 +71,7 @@ function MatchChoice({ name, language, correct, disabled, onPress }: {
     disabled={disabled} onPress={onPress} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
     style={({ pressed }) => [layout.choice, correct && layout.choiceCorrect, focused && layout.focus, pressed && layout.pressed]}>
     <View aria-hidden={true} style={[layout.indicator, correct && layout.indicatorCorrect]}>
-      {correct && <Icon name="check" size={13} color={colors.onPrimary} />}
+      {correct && <Icon name="check" size={13} color={colors.success} />}
     </View>
     <Text style={[s.body, layout.choiceText]}>{name}</Text>
   </Pressable>;
@@ -91,7 +96,6 @@ export function SentenceActivity({ lesson, routed, browseOnly, disabled, done, r
   const answer = selected.map(index => exercise.tokens[index]).join(' ');
   const accepted = done ? exercise.answers.find(value => normalizeAnswer(value) === normalizeAnswer(answer)) ?? exercise.answers[0] : '';
   const language = lesson.language === 'ja-JP' ? 'ja-JP' : 'fr-FR';
-  const languageProps = Platform.OS === 'web' ? { lang: language } : { accessibilityLanguage: language };
   const nextLessonButton = nextLesson && <Button primary trailingIcon="arrow-right" label={`Next lesson: ${nextLesson.title}`}
     href={nextLesson.href} disabled={disabled && !browseOnly} onPress={nextLesson.onOpen}>Next lesson · {nextLesson.title}</Button>;
   const showExit = completed || canComplete || browseOnly;
@@ -105,11 +109,13 @@ export function SentenceActivity({ lesson, routed, browseOnly, disabled, done, r
   return <View style={layout.card}>
     <View style={layout.lead}>
       <Text accessibilityRole="header" style={[s.body, layout.prompt]}>{exercise.prompt}</Text>
-      <View style={layout.tray} accessibilityLiveRegion={done ? 'polite' : undefined}>
-        {done ? <Text {...languageProps} style={[s.heading, layout.clue]}>{accepted}</Text>
+      <View style={!done && layout.tray}>
+        {done ? <PracticeFeedback tone="success" title="Correct" target={accepted} language={language}>
+          <Text style={s.muted}>{exercise.explanation}</Text>
+        </PracticeFeedback>
           : selected.length ? <View style={layout.pieces}>
             {selected.map(index => <Button compact accent disabled={disabled} key={index} label={`Remove ${exercise.tokens[index]}`}
-              onPress={() => setSelected(selected.filter(item => item !== index))}>{exercise.tokens[index]} ×</Button>)}
+              onPress={() => { setSelected(selected.filter(item => item !== index)); setFeedback(''); }}>{exercise.tokens[index]} ×</Button>)}
           </View> : <Text style={[s.muted, layout.trayPlaceholder]}>{browseOnly ? 'Sentence practice' : 'Tap the pieces below to build your sentence.'}</Text>}
       </View>
     </View>
@@ -126,9 +132,9 @@ export function SentenceActivity({ lesson, routed, browseOnly, disabled, done, r
       </View>
       : <View style={layout.body}>
         <View style={layout.pieces}>
-          {exercise.tokens.map((token, index) => <Button key={index} disabled={selected.includes(index) || disabled} onPress={() => setSelected([...selected, index])}>{token}</Button>)}
+          {exercise.tokens.map((token, index) => <Button key={index} disabled={selected.includes(index) || disabled} onPress={() => { setSelected([...selected, index]); setFeedback(''); }}>{token}</Button>)}
         </View>
-        {!!feedback && <Text accessibilityLiveRegion="polite" style={[s.body, layout.feedback]}>{feedback}</Text>}
+        {!!feedback && <PracticeFeedback tone="correction" title="Try again"><Text style={s.muted}>{feedback}</Text></PracticeFeedback>}
         {hint && <Text style={[s.body, layout.hint]}>{exercise.hint}</Text>}
         {(browseOnly || completed) && extraPractice}
         <View style={layout.actions}>
@@ -161,14 +167,12 @@ const layout = StyleSheet.create({
   choices: { gap: 8, minWidth: 0 },
   choice: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 8,
     borderWidth: 1, borderColor: colors.line, borderRadius: 10, backgroundColor: colors.card },
-  choiceCorrect: { backgroundColor: colors.sageTint, borderColor: colors.primary },
+  choiceCorrect: { backgroundColor: colors.green, borderColor: colors.successBorder },
   choiceText: { fontSize: 17, lineHeight: 24, fontWeight: '500', flex: 1, minWidth: 0 },
   indicator: { width: 20, height: 20, borderRadius: 10, borderWidth: 1, borderColor: colors.inputBorder, alignItems: 'center', justifyContent: 'center' },
-  indicatorCorrect: { backgroundColor: colors.primary, borderColor: colors.primary },
+  indicatorCorrect: { backgroundColor: colors.green, borderColor: colors.success },
   focus: { outlineColor: colors.focusRing, outlineWidth: tokens.focus.outlineWidth, outlineStyle: 'solid', outlineOffset: 2 },
   pressed: { backgroundColor: colors.paper },
-  feedback: { fontSize: 16, lineHeight: 24 },
-  correct: { color: colors.primary, fontWeight: '600' },
   hint: { padding: 12, backgroundColor: colors.sand, borderRadius: 8 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   tray: { minHeight: 60, justifyContent: 'center', padding: 8, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.inputBorder, borderRadius: 8, backgroundColor: colors.card },

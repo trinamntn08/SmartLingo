@@ -69,7 +69,7 @@ export function CourseLaunchCard({ course, day, status, loading, href, onOpen, d
 const launch = StyleSheet.create({
   regular: { padding: 20, gap: 12 },
   regularCompact: { padding: 16 },
-  featured: { padding: 32, borderLeftWidth: 4, borderLeftColor: colors.yellow, boxShadow: 'none', gap: 20 },
+  featured: { padding: 32, backgroundColor: colors.green, borderWidth: 0, boxShadow: 'none', gap: 20 },
   featuredCompact: { padding: 20, gap: 16 },
   copy: { minWidth: 0, gap: 12 },
   copyCompact: { gap: 8 },

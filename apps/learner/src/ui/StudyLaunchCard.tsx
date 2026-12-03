@@ -18,7 +18,7 @@ export function StudyLaunchCard({ title, context, status, action, featured, larg
     <Text accessibilityRole="header" aria-level={2} style={[s.heading, largeTitle && launch.largeTitle]}>{title}</Text>
     {status && <Text accessibilityLiveRegion="polite" style={s.muted}>{status}</Text>}
     <View style={s.row}>
-      <Button primary={featured} quiet={!featured} href={action.href} disabled={action.disabled} onPress={action.onOpen}>
+      <Button accent={featured} quiet={!featured} href={action.href} disabled={action.disabled} onPress={action.onOpen}>
         {action.label}
       </Button>
     </View>
@@ -27,7 +27,7 @@ export function StudyLaunchCard({ title, context, status, action, featured, larg
 
 const launch = StyleSheet.create({
   container: { padding: 16, gap: 12, borderWidth: 0, minWidth: 0 },
-  featured: { flexGrow: 1, padding: 20, justifyContent: 'center', backgroundColor: colors.sageTint },
+  featured: { flexGrow: 1, padding: 20, justifyContent: 'center', backgroundColor: colors.green, boxShadow: 'none' },
   largeTitle: { fontSize: 34, lineHeight: 40 },
   context: { ...designTokens.typography.smallLabel, color: colors.primary, fontWeight: '700' },
 });

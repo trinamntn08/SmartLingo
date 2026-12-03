@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { CurriculumEditor } from './src/editor/CurriculumEditor';
 import { LearnerApp } from './src/app/LearnerApp';
 import { WebNavigation, useNavigation } from './src/app/WebNavigation';
-import { styles as s } from './src/ui/theme';
+import { colors, styles as s } from './src/ui/theme';
 
 export default function App() {
   return <WebNavigation><Workspaces /></WebNavigation>;
@@ -16,7 +16,7 @@ function Workspaces() {
   useEffect(() => {
     if (editorOpen) setEditorVisited(true);
   }, [editorOpen]);
-  return <View style={s.app}>
+  return <View nativeID="smartlingo-paper" style={[s.app, { backgroundColor: colors.paper }]}>
     {/* Keep both workspaces mounted after the first editor visit to preserve unsaved work. */}
     <View style={{ flex: 1, display: editorOpen ? 'none' : 'flex' }}><LearnerApp active={!editorOpen} onOpenEditor={() => navigate({ kind: 'editor' })} /></View>
     {(editorOpen || editorVisited) && <View style={{ flex: 1, display: editorOpen ? 'flex' : 'none' }}>

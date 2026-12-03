@@ -111,6 +111,8 @@ French Today uses the original [neighbourhood bakery image](../apps/learner/src/
 
 The browser uses the unchanged Inter variable WOFF2 from the Inter 4.1 release. The public font directory includes the upstream SIL Open Font License 1.1 and copyright notice. Japanese characters use the system fallback stack. [Inter 4.1 release](https://github.com/rsms/inter/releases/tag/v4.1) · [Bundled font](../apps/learner/public/fonts/InterVariable.woff2) · [Bundled license](../apps/learner/public/fonts/Inter-LICENSE.txt)
 
+Display headings use the upright DM Sans variable font, shipped locally with its SIL Open Font License 1.1. The bundled TTF is the original Google Fonts file at revision `5b35b7208dd4100571326fdf37f030b32a524232`, renamed for a stable asset URL. SHA-256 `8cd08d97e89c24d0aa92edd2f0f4c8ee6195eee9b7c9f154865a58b02f0c1c0d`. [Upstream font and license](https://github.com/google/fonts/tree/5b35b7208dd4100571326fdf37f030b32a524232/ofl/dmsans) · [Bundled license](../apps/learner/public/fonts/DMSans-LICENSE.txt)
+
 ## Image generation prompts
 
 ### french-street

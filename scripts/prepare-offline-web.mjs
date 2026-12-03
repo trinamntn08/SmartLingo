@@ -22,7 +22,7 @@ export async function prepareOfflineExport(directory = defaultDirectory) {
   const indexPath = path.join(directory, 'index.html');
   let html = await readFile(indexPath, 'utf8');
   if (!html.includes('rel="manifest"')) {
-    html = html.replace('</head>', '  <link rel="manifest" href="/manifest.webmanifest" />\n    <meta name="theme-color" content="#F5F2E8" />\n  </head>');
+    html = html.replace('</head>', '  <link rel="manifest" href="/manifest.webmanifest" />\n    <meta name="theme-color" content="#282057" />\n  </head>');
     await writeFile(indexPath, html, 'utf8');
   }
   for (const required of ['smartlingo-sw.js', 'learner-document.js', 'manifest.webmanifest', 'icon.svg']) await readFile(path.join(directory, required));

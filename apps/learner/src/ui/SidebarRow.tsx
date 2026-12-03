@@ -66,7 +66,7 @@ const row = StyleSheet.create({
   control: { minHeight: tokens.control.minimumTarget, flexDirection: 'row', alignItems: 'center', gap: tokens.space.sm,
     paddingVertical: tokens.space.sm, paddingHorizontal: tokens.space.sm, borderLeftWidth: 2,
     borderLeftColor: 'transparent', borderRadius: tokens.radius.sm, minWidth: 0 },
-  prominent: { backgroundColor: colors.sageTint },
+  prominent: { backgroundColor: colors.lavenderTint },
   current: { backgroundColor: colors.goldTint, borderLeftColor: colors.yellow },
   hovered: { backgroundColor: colors.sand },
   focused: { outlineWidth: tokens.focus.outlineWidth, outlineStyle: 'solid', outlineColor: colors.focusRing, outlineOffset: -3 },
@@ -77,7 +77,7 @@ const row = StyleSheet.create({
   strong: { fontWeight: '600' },
   description: { ...tokens.typography.caption, fontSize: 12, lineHeight: 16, color: colors.muted },
   marker: { ...tokens.typography.smallLabel, fontSize: 12, lineHeight: 20, minWidth: 24, paddingHorizontal: 2,
-    textAlign: 'center', fontVariant: ['tabular-nums'], color: colors.primary, backgroundColor: colors.sageTint, borderRadius: 4 },
-  currentMarker: { color: colors.onPrimary, backgroundColor: colors.primary },
+    textAlign: 'center', fontVariant: ['tabular-nums'], color: colors.primary, backgroundColor: colors.lavenderTint, borderRadius: tokens.radius.pill },
+  currentMarker: { color: colors.ink, backgroundColor: colors.yellow },
   trailing: { width: 16, flexShrink: 0 },
 });

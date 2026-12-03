@@ -86,7 +86,7 @@ export function ConversationPractice({ language, lessons, model, active = true }
       {!state.exchanges.length && <View style={[s.notice, { backgroundColor: colors.green }]}><Text style={s.body}>Ready when you are. Write a greeting or a sentence for your situation, then send it. You can ask for English help.</Text></View>}
       {state.exchanges.map(exchange => <View key={exchange.request.requestId} style={{ gap: 14 }}>
         <View style={[t.inset, { alignSelf: 'flex-end', width: '92%', backgroundColor: colors.sand }]}><Text style={s.eyebrow}>You{exchange.request.englishHelp ? ' · English help requested' : ''}</Text><Text style={s.body}>{exchange.request.text}</Text></View>
-        <View style={[t.inset, { alignSelf: 'flex-start', width: '100%', backgroundColor: colors.sageTint }]}>
+        <View style={[t.inset, { alignSelf: 'flex-start', width: '100%', backgroundColor: colors.lavenderTint }]}>
           <Text style={s.eyebrow}>AI conversation partner</Text>
           <Speak text={exchange.response.reply.target} language={language} deviceOnly wordStyle={[s.heading, { fontWeight: '500' }]} />
           <Text style={s.body}>{exchange.response.reply.english}</Text>

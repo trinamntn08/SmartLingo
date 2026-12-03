@@ -94,7 +94,7 @@ export function BackupPanel() {
       </View>
       <label style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: 16, background: colors.sand, borderRadius: 12, color: colors.ink, fontFamily: designTokens.typography.body.fontFamily, fontSize: designTokens.typography.body.fontSize, lineHeight: `${designTokens.typography.body.lineHeight}px` }}>
         <input type="checkbox" checked={trusted} disabled={!!busy} onChange={event => setTrusted(event.currentTarget.checked)}
-          style={{ minWidth: 22, width: 22, height: 22, margin: '2px 0 0', accentColor: '#246944' }} />
+          style={{ minWidth: 22, width: 22, height: 22, margin: '2px 0 0', accentColor: colors.primary }} />
         <span>I trust this backup file and understand the merge policy.</span>
       </label>
       <View style={s.row}><Button primary disabled={!!busy || !trusted} onPress={() => void restore()}>Restore backup</Button></View>

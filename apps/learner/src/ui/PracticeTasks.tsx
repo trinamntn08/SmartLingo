@@ -6,6 +6,7 @@ import { Speak } from '../audio/Speak';
 import { Button } from '../ui/controls';
 import { colors, styles as s } from '../ui/theme';
 import { JapaneseText } from '../japanese/JapaneseText';
+import { PracticeFeedback } from './PracticeFeedback';
 
 type Props = {
   language: TargetLanguage;
@@ -65,7 +66,7 @@ function PracticeTask({ language, task, disabled, saved, onResult }: Omit<Props,
     if (task.mode === 'text' && answer.trim()) submit(checkLessonPracticeAnswer(answer, task, language) ? 'correct' : 'incorrect');
   }
 
-  return <View testID={task.id} style={[s.notice, { gap: 12, minWidth: 0 }]}>
+  return <View testID={task.id} style={[s.card, { padding: 16, gap: 12, minWidth: 0 }]}>
     {task.skill && <Text style={s.eyebrow}>{skills[task.skill]}</Text>}
     <Text accessibilityRole="header" style={s.heading}>{task.prompt}</Text>
     {source && <>
@@ -90,26 +91,31 @@ function PracticeTask({ language, task, disabled, saved, onResult }: Omit<Props,
       {task.choices.map(choice => <Button key={choice} disabled={answerBlocked} onPress={() => submit(choice === task.answer ? 'correct' : 'incorrect')}>{choice}</Button>)}
     </View>}
     {task.mode === 'text' && <>
-      <PracticeInput language={language} value={answer} onChange={answer => setAttempt(previous => ({ ...previous, answer }))} onSubmit={submitText} label="Type your answer" disabled={disabled} />
+      <PracticeInput language={language} value={answer} onChange={answer => setAttempt(previous => ({ ...previous, answer, result: undefined }))} onSubmit={submitText} label="Type your answer" disabled={disabled} />
       <View style={s.row}><Button primary disabled={answerBlocked || !answer.trim()} onPress={submitText}>Check answer</Button></View>
     </>}
     {task.mode === 'self' && <>
-      {task.response === 'write' && <PracticeInput language={language} value={writing} onChange={writing => setAttempt(previous => ({ ...previous, writing }))} label={`Draft your ${languageName} reply`} multiline disabled={disabled} />}
+      {task.response === 'write' && <PracticeInput language={language} value={writing} onChange={writing => setAttempt(previous => ({ ...previous, writing, result: undefined }))} label={`Draft your ${languageName} reply`} multiline disabled={disabled} />}
       <Text style={s.muted}>{task.response === 'speak' || task.skill === 'speaking'
         ? 'Say your reply aloud. Compare it with the model and checklist.'
         : 'Try your own reply first. Then compare it with the model and checklist.'}</Text>
       <View style={s.row}><Button quiet compact expanded={showModel} onPress={() => setAttempt(previous => ({ ...previous, showModel: !previous.showModel, usedSupport: true }))}>{simpleSelfReview ? (showModel ? 'Hide example reply' : 'Show example reply') : (showModel ? 'Hide model' : 'Show model and checklist')}</Button></View>
       {showModel && <View style={{ gap: 8 }}>
-        <Text style={s.body}>{renderText(task.model)}</Text>
-        {task.modelMeaning && <Text style={s.muted}>{task.modelMeaning}</Text>}
+        <PracticeFeedback tone="model" title="Example reply" target={renderText(task.model)} language={language}>
+          {task.modelMeaning && <Text style={s.muted}>{task.modelMeaning}</Text>}
+        </PracticeFeedback>
         {(task.response === 'speak' || task.skill === 'speaking') && <Speak text={task.model} language={language} label="Listen to model reply" />}
         {task.criteria.map(criterion => <Text key={criterion} style={s.body}>{criterion}</Text>)}
         <Text style={s.muted}>You judge your reply against the checklist.</Text>
         <View style={s.row}><Button disabled={disabled || (task.response === 'write' && !writing.trim())} onPress={() => submit('self-reviewed')}>Mark self-review complete</Button></View>
       </View>}
     </>}
-    <Text accessibilityLiveRegion="polite" style={[s.body, { color: result === 'incorrect' ? colors.danger : colors.ink }]}>{result === 'incorrect' ? `${task.retry} ${task.feedback}`
-      : result ? task.feedback : saved ? 'Practice recorded. You can try it again.' : ''}</Text>
+    {result ? <PracticeFeedback tone={result === 'incorrect' ? 'correction' : result === 'self-reviewed' ? 'model' : 'success'}
+      title={result === 'incorrect' ? 'Try again' : result === 'self-reviewed' ? 'Self-review complete' : 'Correct'}
+      target={result === 'correct' && task.mode === 'text' ? (task.focus === 'meaning' ? answer : renderText(answer)) : undefined}
+      language={result === 'correct' && task.mode === 'text' && task.focus !== 'meaning' ? language : undefined}>
+      <Text style={s.muted}>{result === 'incorrect' ? `${task.retry} ${task.feedback}` : task.feedback}</Text>
+    </PracticeFeedback> : saved && <Text style={s.muted}>Practice recorded. You can try it again.</Text>}
   </View>;
 }
 

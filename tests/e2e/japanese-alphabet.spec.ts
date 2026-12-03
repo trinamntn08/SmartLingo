@@ -284,6 +284,10 @@ test('a voiced kana pattern resumes word recall and saves only after checking bo
   await answer.fill(spelling.answers[0]!);
   await button(page, 'Check answer').click();
   await expect(page.getByText('2 of 2 tasks saved.', { exact: true })).toBeVisible();
+  const correct = page.getByTestId(spelling.id).getByRole('heading', { name: 'Correct', exact: true });
+  await expect(correct).toBeVisible();
+  await answer.fill('unchecked');
+  await expect(correct).toHaveCount(0);
   await button(page, 'Mark row studied').click();
   await expect(page).toHaveURL('/learn/ja/letters/ja.alphabet.hiragana.pattern.z/study');
 });

@@ -53,7 +53,7 @@ export function TopicLessonCardList({ lessons, visibleIds, headingId, progressAv
       <View style={layout.cardHeader}>
         <Text style={layout.position}>Lesson {index + 1}</Text>
         {progressAvailable && status && <View style={layout.status}>
-          {completed && <Icon name="check" size={16} color={colors.primary} />}
+          {completed && <Icon name="check" size={16} color={colors.success} />}
           <Text style={[layout.statusText, completed && layout.completedStatus]}>{status}</Text>
         </View>}
       </View>
@@ -96,7 +96,7 @@ const layout = StyleSheet.create({
   cardHeader: { ...s.row, gap: 8, justifyContent: 'space-between' },
   position: { ...tokens.typography.caption, color: colors.muted, fontVariant: ['tabular-nums'] },
   status: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  completedStatus: { color: colors.primary },
+  completedStatus: { color: colors.success },
   statusText: { ...tokens.typography.caption, fontWeight: '500', color: colors.ink },
   lessonTitle: { ...tokens.typography.sectionHeading, fontSize: 20, lineHeight: 28, color: colors.ink },
   outcome: { ...tokens.typography.muted, fontSize: 16, lineHeight: 24, color: colors.ink },

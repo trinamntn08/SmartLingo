@@ -20,7 +20,7 @@
 ## Product constraints
 - English-speaking adults; practical metropolitan French for newcomers to France, plus Japanese with English explanations and readings. Both use the shared learner. French covers draft foundations/A1–A2; Japanese includes basic kana and selected draft tasks through estimated B1, without full CEFR/JLPT coverage claims.
 - Web beta first. English remains a future target language. Android APK testing exists on a separate branch; integration with the Japanese hub, full native adapters and iOS remain later work.
-- Follow `references/1.jpg` through `references/7.jpg` closely in visual character. Use English interface text.
+- Use the owner's teaching poster as the app-wide typography, colour and feedback reference. Follow [the visual decision](docs/decisions/0059-teaching-poster-visual-reference.md) and retain the lesson and audio patterns in `references/1.jpg` through `references/7.jpg`. Use English interface text.
 - Generate new website pictures, photos and illustrations with SmartLingo-approved models. Exclude external images as both inputs and assets. Follow `docs/MEDIA_SOURCES.md#generated-image-workflow` and `sll-create-visuals`. Use the two generated homepage photos as the shared visual reference.
 - Prioritise pictures, vocabulary, sentence building, contextual speaking, and calm review.
 - Display lesson meanings, examples, translations and explanations directly. Keep recall reveals and hints for practice. Support guided learning and free exploration.

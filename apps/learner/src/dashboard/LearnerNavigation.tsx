@@ -54,14 +54,14 @@ function NavigationItem({ tab, selected, disabled, onPress, href, mobile }: {
     style={({ pressed }) => ({ flexDirection: mobile ? 'column' : 'row', gap: mobile ? 2 : 8, alignItems: 'center', justifyContent: 'center',
       minHeight: mobile ? 48 : 47, paddingVertical: 3, paddingHorizontal: mobile ? 2 : 11,
       ...(mobile ? { flex: 1, minWidth: 0 } : {}),
-      borderRadius: 10,
-      backgroundColor: selected && !mobile ? colors.sageTint : pressed || hovered ? colors.sand : 'transparent', opacity: disabled ? 0.5 : 1,
+      borderRadius: mobile ? 12 : designTokens.radius.pill,
+      backgroundColor: selected && !mobile ? colors.primary : pressed || hovered ? colors.lavenderTint : 'transparent', opacity: disabled ? 0.5 : 1,
       outlineWidth: focused ? 3 : 0, outlineStyle: 'solid', outlineOffset: 2, outlineColor: colors.focusRing })}>
     <View style={{ width: mobile ? 38 : 27, height: mobile ? 25 : 27, borderRadius: 9, alignItems: 'center', justifyContent: 'center',
-      backgroundColor: mobile && selected ? colors.sageTint : 'transparent' }}>
-      <Icon name={icons[tab]} size={mobile ? 20 : 17} color={selected ? colors.primary : colors.ink} />
+      backgroundColor: mobile && selected ? colors.primary : 'transparent' }}>
+      <Icon name={icons[tab]} size={mobile ? 20 : 17} color={selected ? colors.yellow : colors.ink} />
     </View>
-    <Text style={{ ...(mobile ? { ...designTokens.typography.caption, fontSize: 12, lineHeight: 16, width: '100%', minWidth: 0 } : designTokens.typography.muted), textAlign: 'center', flexShrink: 1, color: selected ? colors.primary : colors.muted,
+    <Text style={{ ...(mobile ? { ...designTokens.typography.caption, fontSize: 12, lineHeight: 16, width: '100%', minWidth: 0 } : designTokens.typography.muted), textAlign: 'center', flexShrink: 1, color: selected ? mobile ? colors.primary : colors.onPrimary : colors.muted,
       fontWeight: selected ? '700' : '600' }}>{tab}</Text>
   </Pressable>;
 }

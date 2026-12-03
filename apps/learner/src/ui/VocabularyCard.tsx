@@ -60,7 +60,7 @@ const layout = StyleSheet.create({
   phrase: { flex: 1, minWidth: 0, gap: 8 },
   target: { flexShrink: 1, minWidth: 0 },
   compactTarget: { fontSize: 32, lineHeight: 42 },
-  studyTarget: { fontSize: 28, lineHeight: 36, fontWeight: '500' },
+  studyTarget: { fontSize: 30, lineHeight: 40 },
   meaning: { fontWeight: '600' },
   voiceError: { color: colors.danger },
   studyContent: { minWidth: 0, alignItems: 'flex-start' },

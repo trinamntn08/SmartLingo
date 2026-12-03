@@ -5,3 +5,29 @@
   font-style: normal;
   font-display: swap;
 }
+
+@font-face {
+  font-family: 'DM Sans';
+  src: url('/fonts/DMSansVariable.ttf') format('truetype');
+  font-weight: 100 1000;
+  font-style: normal;
+  font-display: swap;
+}
+
+#smartlingo-paper {
+  font-family: Inter, system-ui, 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', Meiryo, sans-serif;
+  color: #241E53;
+  background-image: radial-gradient(circle, rgba(55, 42, 87, 0.1) 0.9px, transparent 1px);
+  background-size: 19px 19px;
+  background-position: 8px 8px;
+}
+
+#smartlingo-paper :where(input, textarea, select, button) { font-family: inherit; }
+
+#language-selection-paper {
+  background-image: radial-gradient(circle at 96% 2%, #EFEBFA min(23vw, 190px), transparent calc(min(23vw, 190px) + 1px));
+}
+
+@media (forced-colors: active) {
+  #smartlingo-paper, #language-selection-paper { background-image: none; }
+}

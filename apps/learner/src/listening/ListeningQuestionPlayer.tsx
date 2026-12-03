@@ -5,6 +5,7 @@ import { useVisitState } from '../app/WebNavigation';
 import { audio } from '../audio';
 import { Button } from '../ui/controls';
 import { Icon } from '../ui/Icon';
+import { PracticeFeedback } from '../ui/PracticeFeedback';
 import { colors, designTokens as tokens, styles as s } from '../ui/theme';
 import type { ListeningQuestion } from './comprehension';
 import { buildFrenchListeningCards } from './frenchListeningCards';
@@ -180,24 +181,21 @@ export function ListeningQuestionPlayer({ question, revision, position, total, a
           {question.prompt ?? 'What does the sentence mean?'}
         </Text>
         <View style={layout.choices}>{question.choices.map((choice, index) => <ListeningChoiceRow key={choice} label={choice} selected={selected === index}
-          disabled={checked} correct={checked && index === question.correctIndex}
+          disabled={checked} correct={checked && index === question.correctIndex} incorrect={checked && selected === index && !isCorrect}
           onPress={() => setAttempt(previous => ({ ...previous, selected: index }))} />)}</View>
       </View>}
-      {checked && <View accessibilityLiveRegion="polite" testID="listening-feedback" style={[layout.feedback, isCorrect ? layout.feedbackCorrect : layout.feedbackOther]}>
-        <Text nativeID={feedbackId} accessibilityRole="header" aria-level={embedded ? 3 : undefined} style={[s.heading, layout.feedbackTitle]}>
-          {feedbackTitle}
-        </Text>
+      {checked && <PracticeFeedback testID="listening-feedback" nativeID={feedbackId} tone={isCorrect ? 'success' : 'correction'} title={feedbackTitle}
+        target={!wordCards ? answer : undefined}>
         {wordCards ? <>
           <Text style={s.body}>{isCorrect ? question.meaning : 'Replay the sentence or tap a card to move it back.'}</Text>
           {isCorrect && usedTranscript && <Text style={s.muted}>You used transcript support for this sentence.</Text>}
         </> : <>
-          <Text style={s.body}>{answer}</Text>
           {!matchesTranslation && <Text style={s.muted}>{question.meaning}</Text>}
           <Text style={s.muted}>{usedTranscript ? 'You used transcript support for this sentence.' : played
             ? 'Replay and compare the sentence with its meaning.' : embedded
               ? 'Replay the sentence and listen for the answer.' : 'Try listening before answering the next sentence.'}</Text>
         </>}
-      </View>}
+      </PracticeFeedback>}
       {(!passed || next || canRetry) && <View style={[layout.footer, embedded && layout.embeddedFooter]}>
         {onNext && <Button compact={compact} quiet label="Previous sentence" disabled={!onPrevious}
           onPress={() => { stop(); onPrevious?.(); }}>{compact ? 'Previous' : 'Previous sentence'}</Button>}
@@ -217,16 +215,17 @@ export function ListeningQuestionPlayer({ question, revision, position, total, a
   </View>;
 }
 
-export function ListeningChoiceRow({ label, detail, selected, correct = false, disabled = false, leading = 'indicator', onPress }: {
-  label: string; detail?: string; selected: boolean; correct?: boolean; disabled?: boolean; leading?: 'indicator' | 'none'; onPress: () => void;
+export function ListeningChoiceRow({ label, detail, selected, correct = false, incorrect = false, disabled = false, leading = 'indicator', onPress }: {
+  label: string; detail?: string; selected: boolean; correct?: boolean; incorrect?: boolean; disabled?: boolean; leading?: 'indicator' | 'none'; onPress: () => void;
 }) {
   const [focused, setFocused] = useState(false);
   return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected, disabled }}
     aria-pressed={selected} disabled={disabled} onPress={onPress} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-    style={({ pressed }) => [layout.choice, selected && layout.choiceSelected, correct && layout.choiceSelected,
-      disabled && selected && !correct && layout.choiceOther, !disabled && pressed && layout.pressed, focused && layout.focus]}>
-    {leading === 'indicator' && <View aria-hidden style={[layout.indicator, (selected || correct) && layout.indicatorSelected]}>
-      {correct ? <Icon name="check" size={14} color={colors.onPrimary} /> : selected && <View style={layout.indicatorDot} />}
+    style={({ pressed }) => [layout.choice, selected && layout.choiceSelected, correct && layout.choiceCorrect,
+      incorrect && layout.choiceOther, !disabled && pressed && layout.pressed, focused && layout.focus]}>
+    {leading === 'indicator' && <View aria-hidden style={[layout.indicator, selected && layout.indicatorSelected,
+      correct && layout.indicatorCorrect, incorrect && layout.indicatorOther]}>
+      {correct ? <Icon name="check" size={14} color={colors.success} /> : incorrect ? <Icon name="close" size={14} color={colors.danger} /> : selected && <View style={layout.indicatorDot} />}
     </View>}
     <View style={layout.choiceCopy}>
       <Text style={[s.body, layout.choiceText]}>{label}</Text>
@@ -269,16 +268,15 @@ const layout = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 12, gap: 12, minWidth: 0 },
   choiceCopy: { flex: 1, minWidth: 0 },
   choiceText: { fontSize: 16, lineHeight: 24, fontWeight: '500' },
-  choiceSelected: { borderColor: colors.primary, backgroundColor: colors.sageTint },
-  choiceOther: { borderColor: colors.yellow, backgroundColor: colors.goldTint },
+  choiceSelected: { borderColor: colors.accent, backgroundColor: colors.lavenderTint },
+  choiceCorrect: { borderColor: colors.successBorder, backgroundColor: colors.green },
+  choiceOther: { borderColor: colors.errorBorder, backgroundColor: colors.softDanger },
   indicator: { width: 20, height: 20, borderRadius: 10, borderWidth: 1, borderColor: colors.inputBorder,
     justifyContent: 'center', alignItems: 'center', flexShrink: 0 },
   indicatorSelected: { borderColor: colors.primary, backgroundColor: colors.primary },
+  indicatorCorrect: { borderColor: colors.success, backgroundColor: colors.green },
+  indicatorOther: { borderColor: colors.danger, backgroundColor: colors.softDanger },
   indicatorDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.onPrimary },
-  feedback: { padding: 12, gap: 4, borderRadius: tokens.radius.md },
-  feedbackCorrect: { backgroundColor: colors.sageTint },
-  feedbackOther: { backgroundColor: colors.goldTint },
-  feedbackTitle: { fontSize: 20, lineHeight: 28 },
   footer: { ...s.row, justifyContent: 'space-between', gap: 4 },
   embeddedFooter: { justifyContent: 'flex-end' },
   answerActions: { ...s.row, justifyContent: 'flex-end', gap: 4 },

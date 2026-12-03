@@ -74,8 +74,8 @@ function TopicChoice({ label, selected, disabled, onPress, title, count, compact
   return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected, disabled }} aria-selected={selected}
     disabled={disabled} onPress={onPress} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
     style={({ pressed }) => [layout.choice, compact && layout.stripChoice, {
-      backgroundColor: selected || pressed ? colors.sand : compact ? colors.card : 'transparent',
-      borderColor: compact ? colors.line : 'transparent', borderLeftColor: selected ? colors.yellow : compact ? colors.line : 'transparent',
+      backgroundColor: selected ? colors.brandTint : pressed ? colors.sand : compact ? colors.card : 'transparent',
+      borderColor: compact ? colors.line : 'transparent', borderLeftColor: selected ? colors.primary : compact ? colors.line : 'transparent',
       opacity: disabled ? designTokens.opacity.disabled : 1,
       outlineWidth: focused ? designTokens.focus.outlineWidth : 0, outlineColor: colors.focusRing, outlineStyle: 'solid',
     }]}>

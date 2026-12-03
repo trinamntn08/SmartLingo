@@ -1,6 +1,6 @@
 # Project status
 
-The bilingual learner and local workshop share the December 2026 teaching-poster theme. DM Sans headings, navy ink and violet labels carry through both languages. The shared learner uses real lesson position and answer state for its progress and feedback treatments. [Visual reference](decisions/0059-teaching-poster-visual-reference.md)
+The bilingual learner and local workshop use the book logo’s deep green for primary controls, with dark green text, pale green selections and gold details. DM Sans headings and the teaching poster’s feedback patterns carry through both languages. [Interface colours](decisions/0060-logo-green-theme.md) · [Visual reference](decisions/0059-teaching-poster-visual-reference.md)
 
 The French [newcomer course map](curriculum/newcomer-course/course-map.md) and [repair unit](curriculum/newcomer-course/repair-unit.md) are ready for editorial review. The review files include four lesson candidates and local study media. The [source inventory](curriculum/newcomer-course/coverage.md) identifies which guided days and topic lessons the learner currently serves.
 

@@ -155,7 +155,7 @@ export function ListeningQuestionPlayer({ question, revision, position, total, a
         <Pressable ref={playerRef} accessibilityRole="button" accessibilityLabel={playLabel}
           onPress={() => void play()} onFocus={() => setPlayFocused(true)} onBlur={() => setPlayFocused(false)}
           style={({ pressed }) => [layout.play, embedded && layout.embeddedPlay, playFocused && layout.focus, pressed && layout.pressed]}>
-          <Icon name={playing ? 'stop' : 'speaker'} size={18} />
+          <Icon name={playing ? 'stop' : 'speaker'} size={18} color={colors.onPrimary} />
           <Text style={[s.buttonText, layout.playText, embedded && layout.embeddedPlayText,
             embedded && compact && layout.embeddedPlayTextCompact]}>{playLabel}</Text>
         </Pressable>
@@ -249,8 +249,8 @@ const layout = StyleSheet.create({
   playerActions: { ...s.row, gap: 4 },
   embeddedPlayerActions: { justifyContent: 'space-between' },
   play: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', alignSelf: 'center',
-    minHeight: tokens.control.buttonHeight, paddingHorizontal: 16, paddingVertical: 8, gap: 8, borderRadius: tokens.radius.input, backgroundColor: colors.yellow },
-  playText: { fontWeight: '600' },
+    minHeight: tokens.control.buttonHeight, paddingHorizontal: 16, paddingVertical: 8, gap: 8, borderRadius: tokens.radius.input, backgroundColor: colors.primary },
+  playText: { fontWeight: '600', color: colors.onPrimary },
   embeddedPlay: { minHeight: tokens.control.minimumTarget, paddingHorizontal: 12 },
   embeddedPlayText: { fontSize: 16 },
   embeddedPlayTextCompact: { fontSize: 14 },
@@ -268,7 +268,7 @@ const layout = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 12, gap: 12, minWidth: 0 },
   choiceCopy: { flex: 1, minWidth: 0 },
   choiceText: { fontSize: 16, lineHeight: 24, fontWeight: '500' },
-  choiceSelected: { borderColor: colors.accent, backgroundColor: colors.lavenderTint },
+  choiceSelected: { borderColor: colors.accent, backgroundColor: colors.brandTint },
   choiceCorrect: { borderColor: colors.successBorder, backgroundColor: colors.green },
   choiceOther: { borderColor: colors.errorBorder, backgroundColor: colors.softDanger },
   indicator: { width: 20, height: 20, borderRadius: 10, borderWidth: 1, borderColor: colors.inputBorder,

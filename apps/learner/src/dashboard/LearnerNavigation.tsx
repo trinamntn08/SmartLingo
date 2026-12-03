@@ -55,7 +55,7 @@ function NavigationItem({ tab, selected, disabled, onPress, href, mobile }: {
       minHeight: mobile ? 48 : 47, paddingVertical: 3, paddingHorizontal: mobile ? 2 : 11,
       ...(mobile ? { flex: 1, minWidth: 0 } : {}),
       borderRadius: mobile ? 12 : designTokens.radius.pill,
-      backgroundColor: selected && !mobile ? colors.primary : pressed || hovered ? colors.lavenderTint : 'transparent', opacity: disabled ? 0.5 : 1,
+      backgroundColor: selected && !mobile ? colors.primary : pressed || hovered ? colors.brandTint : 'transparent', opacity: disabled ? 0.5 : 1,
       outlineWidth: focused ? 3 : 0, outlineStyle: 'solid', outlineOffset: 2, outlineColor: colors.focusRing })}>
     <View style={{ width: mobile ? 38 : 27, height: mobile ? 25 : 27, borderRadius: 9, alignItems: 'center', justifyContent: 'center',
       backgroundColor: mobile && selected ? colors.primary : 'transparent' }}>

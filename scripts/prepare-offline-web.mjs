@@ -20,12 +20,18 @@ async function exportFiles(directory, relative = '') {
 /** Fingerprint actual exported bytes, never a development bundle or private data. */
 export async function prepareOfflineExport(directory = defaultDirectory) {
   const indexPath = path.join(directory, 'index.html');
-  let html = await readFile(indexPath, 'utf8');
+  const original = await readFile(indexPath, 'utf8');
+  const appManifest = JSON.parse(await readFile(path.join(directory, 'manifest.webmanifest'), 'utf8'));
+  const themeColor = String(appManifest.theme_color ?? '#145448').replaceAll('&', '&amp;').replaceAll('"', '&quot;');
+  let html = original;
   if (!html.includes('rel="manifest"')) {
-    html = html.replace('</head>', '  <link rel="manifest" href="/manifest.webmanifest" />\n    <meta name="theme-color" content="#282057" />\n  </head>');
-    await writeFile(indexPath, html, 'utf8');
+    html = html.replace('</head>', '  <link rel="manifest" href="/manifest.webmanifest" />\n  </head>');
   }
-  for (const required of ['smartlingo-sw.js', 'learner-document.js', 'manifest.webmanifest', 'icon.svg']) await readFile(path.join(directory, required));
+  const themeTag = `<meta name="theme-color" content="${themeColor}" />`;
+  const existingTheme = /<meta\b[^>]*\bname=["']theme-color["'][^>]*>/i;
+  html = existingTheme.test(html) ? html.replace(existingTheme, themeTag) : html.replace('</head>', `  ${themeTag}\n  </head>`);
+  if (html !== original) await writeFile(indexPath, html, 'utf8');
+  for (const required of ['smartlingo-sw.js', 'learner-document.js', 'icon.svg']) await readFile(path.join(directory, required));
   const files = [];
   for (const filename of await exportFiles(directory)) {
     const bytes = await readFile(path.join(directory, filename));

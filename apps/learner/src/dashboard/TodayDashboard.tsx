@@ -123,7 +123,7 @@ const today = StyleSheet.create({
     paddingHorizontal: 32, paddingTop: 28, gap: 6 },
   compactPoster: { paddingHorizontal: 20, paddingTop: 20 },
   circle: { position: 'absolute', width: 280, height: 280, borderRadius: 140, top: -178, right: -85,
-    backgroundColor: colors.lavenderTint },
+    backgroundColor: colors.brandTint },
   compactCircle: { width: 200, height: 200, borderRadius: 100, top: -127, right: -90 },
   sectionLabel: { ...tokens.typography.smallLabel, color: colors.accent, fontWeight: '700' },
   pageTitle: { fontSize: 64, lineHeight: 70 },

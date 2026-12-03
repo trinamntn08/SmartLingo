@@ -92,7 +92,7 @@ export function TopicLessonCardList({ lessons, visibleIds, headingId, progressAv
 const layout = StyleSheet.create({
   lesson: { padding: 16, gap: 8, minWidth: 0, maxWidth: '100%', borderLeftWidth: 4 },
   compactLesson: { padding: 12 },
-  nextLesson: { borderLeftColor: colors.yellow },
+  nextLesson: { borderLeftColor: colors.primary },
   cardHeader: { ...s.row, gap: 8, justifyContent: 'space-between' },
   position: { ...tokens.typography.caption, color: colors.muted, fontVariant: ['tabular-nums'] },
   status: { flexDirection: 'row', alignItems: 'center', gap: 4 },

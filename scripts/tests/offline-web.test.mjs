@@ -24,8 +24,15 @@ test('offline manifest fingerprints export bytes reproducibly and excludes worke
     }
     const html = await readFile(path.join(directory, 'index.html'), 'utf8');
     assert.equal(html.match(/rel="manifest"/g).length, 1);
+    // A prepared export already has its manifest link when the app theme changes.
+    await writeFile(path.join(directory, 'manifest.webmanifest'), JSON.stringify({ theme_color: '#23644A' }));
+    const updatedPack = await prepareOfflineExport(directory);
+    const updated = await readFile(path.join(directory, 'index.html'), 'utf8');
+    assert.equal(updated.match(/name="theme-color"/g).length, 1);
+    assert.match(updated, /name="theme-color" content="#23644A"/);
+    assert.equal(updated.match(/rel="manifest"/g).length, 1);
     await writeFile(path.join(directory, '_expo/app.js'), 'changed app bytes');
-    assert.notEqual((await prepareOfflineExport(directory)).buildId, first.buildId);
+    assert.notEqual((await prepareOfflineExport(directory)).buildId, updatedPack.buildId);
   } finally { await rm(directory, { recursive: true, force: true }); }
 });
 

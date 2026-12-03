@@ -20,10 +20,10 @@ export function ReviewPanel({ notebook, onWriteBlocked }: { notebook: NotebookEn
   const current = notebook.find(entry => entry.id === dueIds[0]);
   const nextDue = notebook.length && !dueIds.length && !model.loading && !model.loadError
     ? states.map(state => state.dueDate).sort()[0] : null;
-  return <View style={[t.panel, compact && review.compactPanel]}>
+  return <View style={[review.panel, compact && review.compactPanel]}>
     <View style={t.panelHeader}>
       <Text accessibilityRole="header" style={t.sectionTitle}>Recall practice</Text>
-      {!!current && <Text style={t.detail}>{dueIds.length} {dueIds.length === 1 ? 'card' : 'cards'} due</Text>}
+      {!!current && <Text style={review.due}>{dueIds.length} {dueIds.length === 1 ? 'card' : 'cards'} due</Text>}
     </View>
     {!notebook.length ? <Text style={s.body}>Save a word in a lesson or add one to your notebook to start practising.</Text>
       : model.loading ? <View style={s.row}><ActivityIndicator color={colors.ink} /><Text accessibilityLiveRegion="polite" style={s.body}>Loading review cards…</Text></View>
@@ -48,15 +48,15 @@ function RecognitionCard({ entry, disabled, onRate }: {
 }) {
   const [revealed, setRevealed] = useState(false);
   return <View style={review.card}>
-    <View style={[t.stage, review.prompt]}>
+    <View style={review.prompt}>
       <Text style={t.detail}>{entry.language === 'ja-JP' ? 'Japanese' : 'French'} → meaning</Text>
-      <View style={s.row}>
+      <View style={t.stack}>
         <Text accessibilityRole="header" style={[s.target, review.target]}>{entry.target}</Text>
         {revealed && entry.language === 'ja-JP' && <JapaneseWordReading target={entry.target} reading={entry.reading} />}
       </View>
-    </View>
-    <View style={s.row}>
-      <Button compact accent={!revealed} quiet={revealed} expanded={revealed} disabled={disabled} onPress={() => setRevealed(!revealed)}>{revealed ? 'Hide meaning' : 'Reveal meaning'}</Button>
+      <View style={s.row}>
+        <Button compact primary={!revealed} quiet={revealed} expanded={revealed} disabled={disabled} onPress={() => setRevealed(!revealed)}>{revealed ? 'Hide meaning' : 'Reveal meaning'}</Button>
+      </View>
     </View>
     {revealed && <>
       <View style={t.listRow}>
@@ -66,7 +66,7 @@ function RecognitionCard({ entry, disabled, onRate }: {
         {!!entry.example && <Text style={s.body}>{entry.example}</Text>}
         {!!entry.exampleReading && <Text style={s.muted}>{entry.exampleReading}</Text>}
       </View>
-      <Text style={t.detail}>Did you recall the meaning before revealing it?</Text>
+      <Text style={t.label}>Did you recall the meaning before revealing it?</Text>
       <View style={s.row}>
         <Button compact disabled={disabled} onPress={() => onRate('again')}>Again</Button>
         <Button compact disabled={disabled} onPress={() => onRate('helped')}>Needed help</Button>
@@ -77,8 +77,10 @@ function RecognitionCard({ entry, disabled, onRate }: {
 }
 
 const review = StyleSheet.create({
+  panel: { padding: 20, backgroundColor: colors.brandTint, borderRadius: designTokens.radius.lg, gap: 16, minWidth: 0 },
   compactPanel: { padding: 16 },
   card: { gap: 12 },
-  prompt: { padding: 16, gap: 8 },
-  target: { flexShrink: 1, maxWidth: '100%', fontWeight: '500' },
+  due: { ...designTokens.typography.smallLabel, color: colors.primary },
+  prompt: { backgroundColor: colors.card, borderRadius: designTokens.radius.md, padding: 18, gap: 12 },
+  target: { flexShrink: 1, maxWidth: '100%' },
 });

@@ -20,15 +20,15 @@ const displayFamily = Platform.select({ web: `"DM Sans", ${textStack}` });
 export const designTokens = {
   colors,
   space: { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 },
-  radius: { sm: 10, md: 12, input: 10, lg: 16, card: 18, pill: 999 },
+  radius: { sm: 8, md: 12, input: 8, lg: 16, card: 14, pill: 999 },
   layout: {
     compactBreakpoint: 600, desktopNavBreakpoint: 1000, fullNavBreakpoint: 1100, sidebarBreakpoint: 1050,
-    shellMaxWidth: 1536, contentMaxWidth: 1240, libraryMaxWidth: 1320, sidebarWidth: 250,
+    shellMaxWidth: 1536, contentMaxWidth: 1240, libraryMaxWidth: 1320, sidebarWidth: 250, readingWidth: 680,
   },
   control: { minimumTarget: 44, buttonHeight: 48, inputHeight: 48, audioIconSize: 20 },
   focus: { outlineWidth: 3, outlineOffset: 3 },
   opacity: { disabled: 0.5, pressed: 0.75 },
-  shadow: { card: '0 3px 0 rgba(18,55,43,0.055)' },
+  shadow: { card: '0 1px 3px rgba(18,55,43,0.05)' },
   typography: {
     title: { fontFamily: displayFamily, fontSize: 40, lineHeight: 48, fontWeight: '800', letterSpacing: -1.2 },
     compactTitle: { fontSize: 32, lineHeight: 40, letterSpacing: -0.5 },
@@ -39,7 +39,7 @@ export const designTokens = {
     target: { fontFamily: displayFamily, fontSize: 36, lineHeight: 48, fontWeight: '700' },
     body: { fontFamily, fontSize: 18, lineHeight: 28 },
     muted: { fontFamily, fontSize: 16, lineHeight: 24 },
-    eyebrow: { fontFamily, fontSize: 13, lineHeight: 20, fontWeight: '700', letterSpacing: 0.65 },
+    eyebrow: { fontFamily, fontSize: 14, lineHeight: 21, fontWeight: '600' },
     label: { fontFamily, fontSize: 16, lineHeight: 24, fontWeight: '600' },
     smallLabel: { fontFamily, fontSize: 14, lineHeight: 20, fontWeight: '600' },
     caption: { fontFamily, fontSize: 14, lineHeight: 20 },

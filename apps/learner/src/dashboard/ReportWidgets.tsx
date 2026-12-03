@@ -1,6 +1,7 @@
 import { ActivityIndicator, Text, View, useWindowDimensions } from 'react-native';
 import type { LearningReport } from '@smartlingo/domain';
 import { Button } from '../ui/controls';
+import { Disclosure } from '../ui/Disclosure';
 import { colors, designTokens, styles as s } from '../ui/theme';
 import { toolsStyles as t } from '../ui/learnerToolsStyles';
 
@@ -44,26 +45,33 @@ export function ReportMetrics({ report }: { report: LearningReport }) {
 export function WeeklyActivity({ report }: { report: LearningReport }) {
   const compact = useWindowDimensions().width < designTokens.layout.compactBreakpoint;
   const maximum = Math.max(1, ...report.week.map(day => day.actions));
-  const chartHeight = compact ? 70 : 142;
-  return <View testID="report-week" style={[t.panel, { minWidth: 0, gap: compact ? 10 : 18 }, compact && { padding: 14 }]}>
-    <View style={[s.row, { justifyContent: 'space-between', gap: 8 }]}>
-      <Text accessibilityRole="header" style={[s.heading, compact && designTokens.typography.compactHeading]}>This week</Text>
-      {!compact && <Text style={t.label}>Mon – Sun</Text>}
+  const chartHeight = compact ? 44 : 68;
+  return <View testID="report-week" style={[t.panel, { borderTopWidth: 3, borderTopColor: colors.primary }, compact && { padding: 16 }]}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16, alignItems: 'center' }}>
+    <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 240, minWidth: 0, gap: 4 }}>
+      <Text accessibilityRole="header" style={s.eyebrow}>This week</Text>
+      <Text style={[s.heading, compact && designTokens.typography.compactHeading]}>{report.actionsThisWeek} {report.actionsThisWeek === 1 ? 'activity' : 'activities'} · {report.activeDaysThisWeek} active {report.activeDaysThisWeek === 1 ? 'day' : 'days'}</Text>
+      <Text style={t.detail}>{report.weekStart} to {report.weekEnd} · {report.timeZone}</Text>
     </View>
-    <Text style={t.detail}>{report.actionsThisWeek} {report.actionsThisWeek === 1 ? 'activity' : 'activities'} · {report.activeDaysThisWeek} active {report.activeDaysThisWeek === 1 ? 'day' : 'days'}</Text>
-    <View style={{ flexDirection: 'row', gap: compact ? 5 : 7, alignItems: 'flex-end', minHeight: compact ? 106 : 210,
-      paddingTop: compact ? 2 : 8, borderBottomWidth: 1, borderColor: colors.line, paddingBottom: compact ? 8 : 14 }}>
+    <View style={{ flexDirection: 'row', flexGrow: 1, flexShrink: 1, flexBasis: 300, minWidth: 0, gap: compact ? 5 : 7,
+      alignItems: 'flex-end', paddingVertical: 6 }}>
       {report.week.map(day => <View key={day.date} accessible accessibilityLabel={`${day.label}, ${day.date}: ${day.actions} actions${day.future ? ', upcoming' : ''}${day.today ? ', today' : ''}`}
         style={{ flex: 1, minWidth: 0, alignItems: 'center', gap: compact ? 4 : 8 }}>
         <Text style={[t.detail, designTokens.typography.caption, { maxWidth: '100%', textAlign: 'center' }]}>{day.future ? '–' : day.actions}</Text>
         <View style={{ height: chartHeight, width: '100%', maxWidth: 48, borderRadius: 8, backgroundColor: colors.paper, justifyContent: 'flex-end', overflow: 'hidden' }}>
           <View style={{ height: day.actions ? Math.max(8, day.actions / maximum * chartHeight) : 3, borderRadius: 8,
-            backgroundColor: day.future ? colors.line : day.today ? colors.success : day.actions ? colors.yellow : colors.line }} />
+            backgroundColor: day.actions ? colors.primary : colors.line }} />
         </View>
         <Text style={[s.muted, { ...designTokens.typography.caption, fontWeight: day.today ? '800' : '400',
           color: day.today ? colors.ink : colors.muted, maxWidth: '100%', textAlign: 'center' }]}>{day.label.slice(0, compact ? 2 : 3)}</Text>
       </View>)}
     </View>
-    <Text style={[s.muted, compact ? designTokens.typography.caption : designTokens.typography.smallLabel]}>{report.weekStart} to {report.weekEnd} · {report.timeZone}</Text>
+    </View>
+    <Disclosure title="Daily activity" compact icon="calendar">
+      {report.week.map(day => <View key={day.date} style={[t.panelHeader, { borderTopWidth: 1, borderColor: colors.line, paddingTop: 8 }]}>
+        <Text style={t.label}>{day.label} · {day.date}</Text>
+        <Text style={s.body}>{day.future ? 'Upcoming' : `${day.actions} ${day.actions === 1 ? 'activity' : 'activities'}`}</Text>
+      </View>)}
+    </Disclosure>
   </View>;
 }

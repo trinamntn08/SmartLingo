@@ -3,6 +3,7 @@ import { ActivityIndicator, Text, View } from 'react-native';
 import type { LearningBackup, LearningRepository, RestoreReport } from '@smartlingo/domain';
 import { openLearningRepository } from '../persistence';
 import { isAndroidApp } from '../platform/runtime';
+import { toolsStyles as t } from '../ui/learnerToolsStyles';
 import { Badge, Button } from '../ui/controls';
 import { colors, designTokens, styles as s } from '../ui/theme';
 import { downloadBackup, readBackupFile } from './files';
@@ -60,11 +61,12 @@ export function BackupPanel() {
     } catch (failure) { showError(failure); }
     finally { finish(); }
   }
-  return <View style={s.card}>
+  return <View style={t.utilitySection}>
     <Text accessibilityRole="header" style={s.heading}>Keep a copy of your learning</Text>
     <Text style={s.body}>Download your notebook, practice and course history, and cached published lessons as a JSON file. A backup lets you bring them back to {android ? 'this app' : 'this browser'} or another device.</Text>
-    <View style={s.notice}><Text style={s.body}>Backup files are private and unencrypted. They contain your personal notes and learning history. Server curriculum drafts, recordings, and credentials are excluded.</Text></View>
+    <View style={[s.notice, { backgroundColor: colors.soft }]}><Text style={s.muted}>Backup files are private and unencrypted. They contain your personal notes and learning history. Server curriculum drafts, recordings, and credentials are excluded.</Text></View>
     <View style={s.row}><Button primary disabled={!!busy} onPress={() => void download()}>Download learning backup</Button></View>
+    {!!message && <Text accessibilityLiveRegion="polite" style={s.body}>{message}</Text>}
     <View style={s.divider} />
     <Text accessibilityRole="header" style={s.heading}>Restore from a backup</Text>
     <Text style={s.body}>Choose a SmartLingo backup to inspect it first. Choosing a file does not change your learning data. Maximum file size: 5 MB.</Text>
@@ -80,7 +82,6 @@ export function BackupPanel() {
     </label>
     {!!busy && <View style={s.row}><ActivityIndicator color={colors.ink} /><Text accessibilityLiveRegion="polite" style={s.muted}>{busy === 'read' ? 'Checking backup file…' : busy === 'restore' ? 'Merging your learning backup…' : 'Preparing your backup…'}</Text></View>}
     {!!error && <View style={s.error}><Text accessibilityRole="alert" style={s.body}>{error}</Text><Text style={s.muted}>No success has been confirmed. You can choose another file or retry your action.</Text></View>}
-    {!!message && <Text accessibilityLiveRegion="polite" style={s.body}>{message}</Text>}
     {selected && <View style={{ gap: 16 }}>
       <View style={s.notice}><Text style={s.eyebrow}>Selected backup · version {selected.backup.version}</Text>
         <Text style={[s.heading, { flexShrink: 1 }]}>{selected.filename}</Text><Text style={s.body}>Created: {new Date(selected.backup.createdAt).toLocaleString()}</Text>

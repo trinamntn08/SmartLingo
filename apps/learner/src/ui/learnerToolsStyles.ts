@@ -8,6 +8,7 @@ export const toolsStyles = StyleSheet.create({
   main: { flexGrow: 2, flexShrink: 1, flexBasis: 520, minWidth: 0, maxWidth: '100%', gap: 16 },
   side: { flexGrow: 1, flexShrink: 1, flexBasis: 280, minWidth: 0, maxWidth: '100%', gap: 16 },
   panel: { padding: 20, gap: 16, minWidth: 0, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: designTokens.radius.lg },
+  utilitySection: { paddingVertical: 16, paddingHorizontal: 4, borderTopWidth: 1, borderColor: colors.line, gap: 14, minWidth: 0 },
   panelHeader: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12, minWidth: 0 },
   icon: { width: 40, height: 40, borderRadius: designTokens.radius.sm, backgroundColor: colors.sand, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   stack: { gap: 8, minWidth: 0 },

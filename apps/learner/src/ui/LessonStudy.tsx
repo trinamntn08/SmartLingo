@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import type { Lesson } from '@smartlingo/domain';
 import { BilingualDialogue } from './BilingualDialogue';
 import { VocabularyCard } from './VocabularyCard';
-import { colors, designTokens as tokens } from './theme';
+import { colors } from './theme';
 import type { VocabularyLearning } from './learningCapabilities';
 
 export function LessonWords({ lesson, model, guided }: { lesson: Lesson; model: VocabularyLearning; guided?: boolean }) {
@@ -16,10 +16,10 @@ export function LessonWords({ lesson, model, guided }: { lesson: Lesson; model: 
 
 export function LessonConversation({ lesson }: { lesson: Lesson }) {
   const language = lesson.language === 'ja-JP' ? 'ja-JP' : 'fr-FR';
-  return <BilingualDialogue turns={lesson.dialogue} language={language} highlightedRole={lesson.role} study />;
+  return <BilingualDialogue turns={lesson.dialogue} language={language} highlightedRole={lesson.role} />;
 }
 
 const layout = StyleSheet.create({
-  wordList: { minWidth: 0, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: tokens.radius.lg },
+  wordList: { minWidth: 0, backgroundColor: colors.card, borderTopWidth: 2, borderTopColor: colors.brandBorder, borderBottomWidth: 1, borderBottomColor: colors.line },
   rule: { borderTopWidth: 1, borderTopColor: colors.line },
 });

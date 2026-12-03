@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
+import { toolsStyles as t } from '../ui/learnerToolsStyles';
 import { Button } from '../ui/controls';
 import { colors, styles as s } from '../ui/theme';
 import { offlineAssets } from './browser';
@@ -26,7 +27,7 @@ export function OfflinePanel({ manager = offlineAssets }: { manager?: OfflineAss
     if (await remove()) setConfirmRemoval(false);
   }
 
-  return <View style={s.card}>
+  return <View style={t.utilitySection}>
     <Text accessibilityRole="header" style={s.heading}>Learn offline</Text>
     <Text style={s.body}>Save the bundled draft lessons and their pictures so you can open SmartLingo and study without a connection. Published lessons are loaded separately with “Load published lessons” in Profile.</Text>
     <Text style={s.muted}>The download includes bundled Japanese lesson clips. Additional saved audio has separate controls in audio settings. Device voices may need a connection.</Text>

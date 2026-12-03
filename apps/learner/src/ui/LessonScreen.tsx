@@ -210,11 +210,18 @@ export function LessonScreen({ lesson, model, onExit, studyDayHref, sequence, ro
         {previousLesson && <Button compact quiet icon="arrow-left" label={`Previous lesson: ${previousLesson.title}`}
           href={previousLesson.href} onPress={previousLesson.onOpen} disabled={exitBlocked}>Previous lesson</Button>}
       </View>}
+      <View style={[layout.headline, compact && layout.compactHeadline]}>
+      <View style={layout.introCopy}>
       {courseSession && !compact && <Text style={s.eyebrow}>{lesson.level === 'foundation' ? 'Foundations' : lesson.level}</Text>}
       <Text nativeID={titleId} accessibilityRole="header" aria-level={1}
         style={[s.title, compact && s.compactTitle, compactCourse && layout.compactCourseTitle]}>{lesson.subtitle}</Text>
       <Text style={[s.body, layout.outcome, compact && s.muted, compactCourse && layout.compactCourseOutcome]}>{lesson.outcome}</Text>
       {timeEstimate && <Text style={[s.muted, layout.meta]}>{timeEstimate}</Text>}
+      </View>
+      {scene && <View testID="dialogue-context-photo" style={[layout.scene, compact && layout.compactScene]}>
+        <ContextImage photo={scene} style={layout.sceneImage} />
+      </View>}
+      </View>
       <LessonProgress stage={stage} compact={compact} meaningMatch={meaningMatch}
         recorded={browseOnly ? undefined : recordedItems} total={lesson.vocabulary.length + 2}
         disabled={exitBlocked} hrefForStep={stageHref} onStep={setStage} />
@@ -222,12 +229,9 @@ export function LessonScreen({ lesson, model, onExit, studyDayHref, sequence, ro
     <View testID="lesson-stage" style={layout.stage}>
       <Text key={stage} nativeID={headingId} testID="lesson-stage-heading" accessibilityRole="header"
         aria-level={2} style={layout.stageHeading}>{heading}</Text>
-      {scene && <View testID="dialogue-context-photo" style={[layout.scene, compact && layout.compactScene]}>
-        <ContextImage photo={scene} style={layout.sceneImage} />
-      </View>}
       {stage === 'dialogue' && <>
-        {practical?.prerequisites && <Text style={s.muted}>{practical.prerequisites}</Text>}
         <LessonConversation lesson={lesson} />
+        {practical?.prerequisites && <Text style={s.muted}>{practical.prerequisites}</Text>}
         <StudyActions sticky={!compactCourse}>
           {skipStudiedPhrases && <Button quiet href={stageHref('vocabulary')} disabled={exitBlocked} onPress={() => setStage('vocabulary')}>Review key phrases</Button>}
           {skipStudiedPhrases
@@ -328,7 +332,7 @@ function LessonStep({ step, number, label, text, current, compact, disabled, hre
     {...routePress(disabled ? undefined : href, onPress)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
     onHoverIn={() => setHovered(true)} onHoverOut={() => setHovered(false)}
     style={({ pressed }) => [layout.segment, compact && layout.compactSegment, hovered && !disabled && layout.hoverSegment,
-      current && layout.activeSegment, pressed && layout.pressedSegment, disabled && layout.disabledSegment]}>
+      current && layout.activeSegment, focused && layout.focusSegment, pressed && layout.pressedSegment, disabled && layout.disabledSegment]}>
     <View aria-hidden style={layout.stepNumber}>
       <Text style={[layout.numberText, current && layout.activeNumberText]}>{number}</Text>
     </View>
@@ -337,26 +341,28 @@ function LessonStep({ step, number, label, text, current, compact, disabled, hre
 }
 
 const layout = StyleSheet.create({
-  page: { width: '100%', maxWidth: 960, alignSelf: 'center', minWidth: 0, gap: 24 },
+  page: { width: '100%', maxWidth: 820, alignSelf: 'center', minWidth: 0, gap: 24 },
   compactPage: { gap: 16 },
   breadcrumb: { gap: 8 },
   meta: { flexShrink: 1, minWidth: 0 },
-  intro: { gap: 8, minWidth: 0, paddingTop: 4 },
+  intro: { gap: 12, minWidth: 0 },
+  headline: { flexDirection: 'row', alignItems: 'center', gap: 20 },
+  compactHeadline: { gap: 10 },
+  introCopy: { flex: 1, minWidth: 0, gap: 4 },
   compactIntro: { gap: 4 },
   compactCourseTitle: { fontSize: 28, lineHeight: 36 },
   compactCourseOutcome: { fontSize: 16, lineHeight: 24 },
   outcome: { color: colors.muted, maxWidth: 690 },
   stage: { minWidth: 0, gap: 16 },
-  stageHeading: { position: 'absolute', top: 0, left: 0, width: 1, height: 1, opacity: 0, overflow: 'hidden' },
-  scene: { width: 200, aspectRatio: 2 },
-  compactScene: { width: 112 },
+  stageHeading: { ...tokens.typography.sectionHeading, color: colors.ink },
+  scene: { width: '26%', maxWidth: 192, aspectRatio: 1.4 },
+  compactScene: { width: '22%', aspectRatio: 1 },
   sceneImage: { flex: 1, borderRadius: tokens.radius.md },
   actions: { justifyContent: 'flex-end', gap: 8 },
   progress: { gap: 8, marginTop: 8 },
   compactProgress: { marginTop: 4 },
   progressLabels: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', columnGap: 12, rowGap: 4 },
-  stepCount: { ...tokens.typography.smallLabel, color: colors.onPrimary, backgroundColor: colors.primary,
-    paddingHorizontal: 12, paddingVertical: 3, borderRadius: tokens.radius.pill, fontVariant: ['tabular-nums'] },
+  stepCount: { ...tokens.typography.smallLabel, color: colors.primary, fontVariant: ['tabular-nums'] },
   recorded: { ...tokens.typography.caption, color: colors.muted, fontVariant: ['tabular-nums'] },
   progressTrack: { height: 4 },
   steps: { flexDirection: 'row', gap: 4, borderBottomWidth: 1, borderColor: colors.line },
@@ -367,6 +373,7 @@ const layout = StyleSheet.create({
   compactSegment: { flexDirection: 'column', gap: 0, paddingHorizontal: 0, paddingVertical: 4 },
   hoverSegment: { backgroundColor: colors.sand },
   activeSegment: { backgroundColor: colors.brandTint, borderBottomColor: colors.primary },
+  focusSegment: { outlineColor: colors.focusRing, outlineWidth: tokens.focus.outlineWidth, outlineOffset: -3 },
   focusLabel: { color: colors.ink, textDecorationLine: 'underline' },
   pressedSegment: { opacity: tokens.opacity.pressed },
   disabledSegment: { opacity: tokens.opacity.disabled },
@@ -375,6 +382,6 @@ const layout = StyleSheet.create({
   activeNumberText: { color: colors.ink, backgroundColor: colors.yellow, borderRadius: tokens.radius.sm,
     minWidth: 18, textAlign: 'center', fontWeight: '700' },
   stepLabel: { ...tokens.typography.smallLabel, flexShrink: 1, fontSize: 13, lineHeight: 16, textAlign: 'center', color: colors.muted },
-  compactLabel: { fontSize: 11 },
+  compactLabel: { fontSize: 12 },
   activeLabel: { color: colors.ink, fontWeight: '600' },
 });

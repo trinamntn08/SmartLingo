@@ -2,6 +2,8 @@
 
 The bilingual learner and local workshop share the December 2026 teaching-poster theme. DM Sans headings, navy ink and violet labels carry through both languages. The shared learner uses real lesson position and answer state for its progress and feedback treatments. [Visual reference](decisions/0059-teaching-poster-visual-reference.md)
 
+The French [newcomer course map](curriculum/newcomer-course/course-map.md) and [repair unit](curriculum/newcomer-course/repair-unit.md) are ready for editorial review. The review files include four lesson candidates and local study media. The [source inventory](curriculum/newcomer-course/coverage.md) identifies which guided days and topic lessons the learner currently serves.
+
 Reviewed for the integrated web and Android source on 2026-11-29. See [PROJECT_PLAN](../PROJECT_PLAN.md) for target requirements, [local operations](LOCAL_OPERATIONS.md) for setup, and [the session checkpoint](SESSION_CHECKPOINT.md) for recent changes, validation and preview availability.
 
 Before every status/progress answer, complete the [local/remote repository check and safe synchronization](SESSION_WORKFLOW.md#repository-check-and-synchronization-first), then record the observation and work in [WORK_LOG](WORK_LOG.md). This dated summary alone does not prove the checkout is current.

@@ -16,7 +16,6 @@ import { CourseCredits } from './CourseCredits';
 import { CourseOutline } from './CourseOutline';
 import { courseResumeStage } from './courseRecommendation';
 import { CourseWriteStatus } from './CourseWriteStatus';
-import { CourseDailyGuide } from './CourseDailyGuide';
 import { RelatedCoursePractice } from './RelatedCoursePractice';
 import { isAndroidApp } from '../platform/runtime';
 import type { CourseLearningModel } from './useCourseLearning';
@@ -60,7 +59,7 @@ export function OpenCoursePanel({ course, route, recommendedDay, learning, model
   const day = requestedDay ?? recommendedDay;
   const progress = useMemo(() => learning.progressIndex.progress(course, day), [course, day, learning.progressIndex]);
   const study = useMemo(() => buildCourseStudy(course, day), [course, day]);
-  const { lesson, grammarNote, guide, practice, checkpointIds, relatedLessonIds } = study;
+  const { lesson, grammarNote, practice, checkpointIds, relatedLessonIds } = study;
   const completedPracticeIds = useMemo(() => practice
     ? [...coursePracticeProgress(course, day, practice.tasks, learning.progressIndex.forDay(course, day)).completedIds]
     : [], [course, day, practice, learning.progressIndex]);
@@ -176,7 +175,6 @@ export function OpenCoursePanel({ course, route, recommendedDay, learning, model
       {outline}
       <View style={[layout.reader, sidebar && layout.splitReader]}>
         <LessonScreen key={`${lesson.id}.${lesson.revision}`} lesson={lesson} model={model} onExit={close} grammarNote={grammarNote}
-          extraDialogue={guide && <CourseDailyGuide key={day.id} guide={guide} />}
           timeEstimate={`About ${lesson.durationMinutes} min`} courseSession={{
           stage, progress: { wordsStudied: progress.lessonWordsStudied, pictureDone: progress.lessonPictureDone,
             sentenceDone: progress.lessonSentenceDone, completed: progress.completed },

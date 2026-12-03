@@ -14,7 +14,7 @@ The main integration brings together the latest verified bilingual browser previ
 
 ## Shared course system
 
-The French and Japanese catalogue now supplies material to one guided reader, with shared outlines, time estimates, Can-dos and saved supplementary practice. French activities use the existing course progress and backup formats. Japanese keeps kana, readings, checkpoints and local pronunciation choices. Report loads history on demand and includes saved practice for either language.
+The French and Japanese catalogue supplies material to one guided reader, with shared outlines, time estimates and saved supplementary practice. The opening step shows the lesson outcome and bilingual dialogue. French activities use the existing course progress and backup formats. Japanese keeps kana, readings, checkpoints and local pronunciation choices. Report loads history on demand and includes saved practice for either language.
 
 Both topic catalogues use the same local curriculum workshop and publication cache. Both languages can start an optional local-web conversation with the same text, recording, transcription and notebook controls. [Course architecture](decisions/0050-shared-course-system.md) · [Validation](SESSION_CHECKPOINT.md)
 

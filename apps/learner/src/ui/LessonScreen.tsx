@@ -58,11 +58,10 @@ interface CourseLessonSession {
   onPracticeResult?: (task: LessonPracticeTask, result: LessonPracticeResult, assisted: boolean) => void;
 }
 
-export function LessonScreen({ lesson, model, onExit, studyDayHref, sequence, routed = false, courseSession, timeEstimate, extraDialogue, grammarNote }: {
+export function LessonScreen({ lesson, model, onExit, studyDayHref, sequence, routed = false, courseSession, timeEstimate, grammarNote }: {
   lesson: Lesson; model: LessonLearning; onExit: () => void; studyDayHref?: string; sequence?: LessonSequence; routed?: boolean;
   courseSession?: CourseLessonSession;
   timeEstimate?: string;
-  extraDialogue?: ReactNode;
   grammarNote?: LearnerGrammarNote;
 }) {
   const { route, navigate, read } = useNavigation();
@@ -237,7 +236,6 @@ export function LessonScreen({ lesson, model, onExit, studyDayHref, sequence, ro
             : <Button primary trailingIcon="arrow-right" href={stageHref('vocabulary')} disabled={exitBlocked}
               onPress={() => courseSession ? courseSession.studyDialogue({ [focusStageKey]: 'vocabulary' }) : setStage('vocabulary')}>Next</Button>}
         </StudyActions>
-        {extraDialogue}
       </>}
       {stage === 'vocabulary' && <>
         <LessonWords lesson={lesson} model={model} guided={!!courseSession} />

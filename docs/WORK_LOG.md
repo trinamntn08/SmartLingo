@@ -2,6 +2,12 @@
 
 Track every work request here, including status checks, reviews and documentation tasks. Follow [the session workflow](SESSION_WORKFLOW.md#repository-check-and-synchronization-first) before reporting status or editing. Keep one dated entry per task, update it as work progresses, and preserve previous entries. Full implementation evidence belongs in linked plans, decisions and Git history; [the checkpoint](SESSION_CHECKPOINT.md) owns the latest recovery action.
 
+## 2026-12-03 Open the shared learner preview
+
+At 22:08 CET all 111 fetched branch heads matched GitHub. Primary main was 0 ahead/0 behind at `847d3eca6c54ae90843677e66c1923267c09b0c4`. Inspected six worktrees and preserved the untracked local book directory. Used `docs/preview-launch-check` for this launch record. The current build includes the interface at `697db1556d2d023d37f983dc33c9b19e476219a1` and logo at `fb881a48eeb9b3296ede9ec015c4044a15dcef2e`. App and package sources match the logo checkpoint. The French review pack at `47c0f0024e370d0923447a2c19ad884b71fdbf03` and status at `b51410305eae6583fa2b91869e57981cae039ace` are on main. The repair lessons remain unregistered owner drafts. No new learner build was needed.
+
+The existing server returned HTTP 200 on port 8082. Its manifest build ID matched the primary export, `1b5c67a7a6d94742b5c612329830a9dbdac213789dea65017a4b8a4598cca0e6`. Opened the shared URL in a new Chrome tab and confirmed the French Today screen at `/today/fr`. The preview is ready for use.
+
 ## 2026-12-03 Verify the French expansion status
 
 At 22:05 CET, all 110 fetched branch heads matched GitHub. The primary checkout and live main matched at `e13433bc1c38c069ae37d46a4e389842a752559e` (0 ahead/0 behind). Checked six worktrees and preserved the owner's untracked book directory. The sole newcomer-pack change across the fetched refs was `curriculum/french-newcomer-course` at `47c0f0024e370d0923447a2c19ad884b71fdbf03`, included by ancestry through PR 18. The earlier curriculum branch dispositions are recorded below. Used `docs/french-course-review-status` for the status note. Account usage unavailable.

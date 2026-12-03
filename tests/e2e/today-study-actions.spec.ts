@@ -143,7 +143,7 @@ test('French Today resumes Lesson 3 at the saved step with one action', async ({
   await expect(page).toHaveURL(/\/learn\/fr\?view=courses$/u);
   const catalogue = guidedCatalogue(page);
   await expect(catalogue.getByRole('heading', { name: 'Guided courses', exact: true })).toBeFocused();
-  await expect(catalogue.getByRole('link', { name: /^Lesson \d+:/u })).toHaveCount(17);
+  await expect(catalogue.getByRole('link', { name: /^Lesson \d+:/u })).toHaveCount(57);
   for (const { title: name } of frenchCourses) await expect(catalogue.getByRole('heading', { name, exact: true })).toBeVisible();
   await catalogue.getByRole('link', { name: title, exact: true }).click();
   await expect(page).toHaveURL(savedUrl);

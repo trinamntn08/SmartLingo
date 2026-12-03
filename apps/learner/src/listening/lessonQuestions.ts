@@ -1,6 +1,7 @@
-import { buildCourseStudy, getPreferredListeningTurn } from '@smartlingo/content';
+import { buildCourseStudy, frenchCourseLessonsByDay, getExpansionListening, getPreferredListeningTurn } from '@smartlingo/content';
 import type { CourseDay, Lesson, OpenCourse, Vocabulary } from '@smartlingo/domain';
 import type { ListeningQuestion } from './comprehension';
+import { repairVoicemail } from './repairVoicemails';
 
 interface SpokenLine {
   target: string;
@@ -147,12 +148,25 @@ const listeningDrafts = new Map<string, ListeningDraft>([
 ]);
 
 export function buildLessonListeningQuestion(lesson: Lesson): ListeningQuestion | undefined {
-  return buildQuestion(lesson.id, lesson.language, lesson.dialogue, lesson.vocabulary, lesson.revision, getPreferredListeningTurn(lesson));
+  return repairVoicemail(lesson, lesson.id)
+    ?? expansionQuestion(lesson, lesson.id)
+    ?? buildQuestion(lesson.id, lesson.language, lesson.dialogue, lesson.vocabulary, lesson.revision, getPreferredListeningTurn(lesson));
 }
 
 export function buildCourseListeningQuestion(course: OpenCourse, day: CourseDay, study = buildCourseStudy(course, day)): ListeningQuestion | undefined {
   const { lesson, preferredListeningTurn } = study;
+  const authored = frenchCourseLessonsByDay.get(day.id);
+  const tailored = authored && (repairVoicemail(authored, day.id) ?? expansionQuestion(authored, day.id));
+  if (tailored) return tailored;
   return buildQuestion(day.id, lesson.language, lesson.dialogue, lesson.vocabulary, undefined, preferredListeningTurn);
+}
+
+function expansionQuestion(lesson: Lesson, scopeId: string): ListeningQuestion | undefined {
+  const draft = getExpansionListening(lesson);
+  if (!draft) return undefined;
+  const [turnIndex, prompt, answer, first, second] = draft;
+  return { ...createQuestion(scopeId, lesson.language, lesson.dialogue[turnIndex]!, answer, [first, second], prompt),
+    responseMode: 'choose-detail' };
 }
 
 function normalize(text: string): string {

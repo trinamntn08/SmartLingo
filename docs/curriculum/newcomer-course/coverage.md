@@ -2,13 +2,17 @@
 
 Draft editorial audit, 3 December 2026. A learner can already ask for a repair, rearrange an appointment and tell a shop about a defective purchase. The weakest link is often the next turn. After asking for a repair, can the tenant understand a changed visit window, give usable access instructions and tell the property contact what still needs attention?
 
-## Counts and routes
+## December preview update
+
+After this audit, the four repair drafts and 36 more original lessons entered the learner preview. The current totals are 21 A1, 20 A2 and 16 B1 guided days, with 185 lessons across 36 topic banks. The tables below preserve the baseline used for gap selection. [Current inventory and lesson ranges](../../COURSE_CATALOGUE.md#guided-courses-and-new-topics)
+
+## Counts and routes before expansion
 
 I loaded the TypeScript exports at main `a3d8a80ce1d825e149508a9878f9c76bb888ff6c`, grouped French lessons by bank and read the authored outcomes and transfer prompts. “Available” here means reachable through the bundled French course or topic catalogue. A particular learner can have local published overrides. This is a source inventory, without access to an owner's database or learner performance data. [Catalogue assembly](../../../packages/content/src/index.ts) · [Guided course assembly](../../../packages/content/src/french-courses.ts) · [Topic browser](../../../apps/learner/src/ui/TopicCatalogue.tsx) · [Lesson reader](../../../apps/learner/src/ui/LessonScreen.tsx)
 
 | Source | Available in the bundled learner | What its count measures |
 | --- | --- | --- |
-| Learn → French topics | 31 banks, 145 draft lessons (7 foundation, 75 A1, 59 A2, 4 B1-labelled). 922 vocabulary appearances, 835 distinct canonical IDs, 826 exact written forms. | Counts match the [catalogue](../../COURSE_CATALOGUE.md). All 145 have an optional original prompt, bilingual model and self-check in the exported practice lookup. Material can be used in a different setting without waiting for its proposed guided day. |
+| Learn → French topics | 31 banks, 145 draft lessons (7 foundation, 75 A1, 59 A2, 4 B1-labelled). 922 vocabulary appearances, 835 distinct canonical IDs, 826 exact written forms. | All 145 have an optional original prompt, bilingual model and self-check in the exported practice lookup. Material can be used in a different setting without waiting for its proposed guided day. |
 | French guided courses | 9 A1, 4 A2, 4 B1-labelled draft days. All 17 resolve to shared-reader study material and a supplementary practice task. | The first five have their own guided study material. The next 12 project authored topic lessons into the courses. Opening the same item on both routes gives access to the same material under separate progress scopes. |
 | D001–D168 on paper | 56 planned day positions at each of A1, A2 and B1. Of these, 13 of the first 112 have a corresponding guided day. | The remaining 99 foundation-through-A2 map positions have no corresponding guided day, even where an available topic teaches some or all of the task. B1 contributes four more actual days in its own course. [Delivery plan](../../plans/0043-french-daily-course.md) · [A1](../french-daily-a1.md) · [A2](../french-daily-a2.md) · [B1](../french-daily-b1.md) |
 | Earlier research and review | Six new bridge candidates, five proposed new revisions of existing lessons, a proposed two-pass route, and 32 research seed topics. | None of the six candidate lesson IDs occur in the export. All five correction IDs exist, but **the proposed revisions do not**. The earlier 123-lesson ledger and the intermediate 133-lesson pacing review describe their own snapshots. [Review pack](../README.md) · [Practice review](../french-lesson-pacing.md) · [Research seeds](../../../.agents/skills/french-curriculum-researcher/assets/topic-seeds.json) |

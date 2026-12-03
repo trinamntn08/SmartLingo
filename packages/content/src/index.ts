@@ -16,6 +16,11 @@ import { cyclingTopic } from './topics/cycling';
 import { householdWasteTopic } from './topics/household-waste';
 import { buildOpenCoursePilot } from './open-course-pilot';
 import { buildFrenchCourses } from './french-courses';
+import { buildExpansion } from './expansion/build';
+import { a1Expansion } from './expansion/a1';
+import { a2Expansion } from './expansion/a2';
+import { b1Expansion } from './expansion/b1';
+import { buildRepairLessons, repairTasks } from './topics/french-repairs';
 import { everydayPractice } from './french-practice/everyday';
 import { foundationPractice } from './french-practice/foundations';
 import type { FrenchTransferTask } from './french-practice/types';
@@ -64,9 +69,33 @@ const courseDrafts = {
   A2: reuseSharedVocabulary(a2CourseTopics.flatMap(buildTopic), openingLessons.flatMap(lesson => lesson.vocabulary), a2CourseAliases),
   B1: reuseSharedVocabulary(b1CourseTopics.flatMap(buildTopic), openingLessons.flatMap(lesson => lesson.vocabulary), b1CourseAliases),
 };
-export const lessons: Lesson[] = orderCourseLessons([...openingLessons, ...Object.values(courseDrafts).flat()]);
+const originalFrenchLessons = [...openingLessons, ...Object.values(courseDrafts).flat()];
+const repairLessons = buildRepairLessons(originalFrenchLessons);
+const coreFrenchLessons = [...originalFrenchLessons, ...repairLessons];
+const canonicalCards = coreFrenchLessons.flatMap(lesson => lesson.vocabulary);
+const expansion = {
+  A1: buildExpansion('A1', a1Expansion, canonicalCards),
+  A2: buildExpansion('A2', a2Expansion, canonicalCards),
+  B1: buildExpansion('B1', b1Expansion, canonicalCards),
+};
+const addedUnits = Object.values(expansion).flatMap(batch => batch.units);
+export const lessons: Lesson[] = orderCourseLessons([...coreFrenchLessons, ...addedUnits.flatMap(unit => unit.lessons)]);
 const bundledLessonsById = new Map([...lessons, ...japaneseLessons].map(lesson => [lesson.id, lesson]));
-const briefGrammar = { ...frenchBriefGrammar, ...japaneseBriefGrammar };
+const expansionListening = { ...expansion.A1.questions, ...expansion.A2.questions, ...expansion.B1.questions };
+
+export function getExpansionListening(lesson: Lesson) {
+  const question = expansionListening[lesson.id];
+  const bundled = bundledLessonsById.get(lesson.id);
+  if (!question || !bundled || lesson.language !== 'fr-FR' || lesson.status !== 'draft'
+    || bundled.revision !== lesson.revision) return undefined;
+  if (lesson.dialogue.length === bundled.dialogue.length && lesson.dialogue.every((line, i) => {
+    const source = bundled.dialogue[i];
+    return line.role === source.role && line.target === source.target && line.meaning === source.meaning;
+  })) return question;
+}
+
+const briefGrammar = { ...frenchBriefGrammar, ...japaneseBriefGrammar,
+  ...expansion.A1.notes, ...expansion.A2.notes, ...expansion.B1.notes };
 
 /** Alternate learner copy for the exact bundled note. Custom and newer notes display as authored. */
 export function getLearnerGrammar(lesson: Lesson): LearnerGrammarNote {
@@ -85,6 +114,8 @@ export const frenchTopicPractice: Readonly<Partial<Record<string, FrenchTransfer
   ...everydayPractice,
   ...a1CourseTasks,
   ...a2CourseTasks,
+  ...repairTasks,
+  ...expansion.A1.tasks, ...expansion.A2.tasks, ...expansion.B1.tasks,
   ...b1CourseTasks,
 };
 const frenchDraftRevisions = new Map(lessons.map(lesson => [lesson.id, lesson.revision]));
@@ -96,7 +127,8 @@ export function getFrenchTopicPractice(lesson: Lesson): FrenchTransferTask | und
 }
 
 export const restaurantLesson = lessons.find(lesson => lesson.id === 'fr.restaurant.customer')!;
-const french = buildFrenchCourses(buildOpenCoursePilot(openingLessons.flatMap(lesson => lesson.vocabulary)), courseDrafts, frenchTopicPractice);
+const french = buildFrenchCourses(buildOpenCoursePilot(openingLessons.flatMap(lesson => lesson.vocabulary)), courseDrafts,
+  frenchTopicPractice, repairLessons, { A1: expansion.A1.units, A2: expansion.A2.units, B1: expansion.B1.units });
 export const frenchCourses = french.courses;
 export const [openCoursePilot] = frenchCourses;
 export const frenchCourseLessonsByDay = french.lessonsByDay;

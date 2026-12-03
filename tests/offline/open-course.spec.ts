@@ -155,7 +155,7 @@ test('the spelling lesson uses the shared six steps and saves completion offline
   await expect(button(cold, 'Can-do practice')).toBeVisible();
   const savedUrl = cold.url();
   await openCourseOutline(panel(cold));
-  await expect(outline.getByText('1 of 9 lessons complete', { exact: true })).toBeVisible();
+  await expect(outline.getByText('1 of 21 lessons complete', { exact: true })).toBeVisible();
   await expect(outline.getByTestId(`course-day-${spelling.id}`).getByRole('link')).toHaveAccessibleName(/completed$/u);
   await outline.getByRole('link', { name: 'Browse lessons by topic', exact: true }).click();
   await expect(cold.getByRole('textbox', { name: 'Search lessons', exact: true })).toBeVisible();
@@ -167,7 +167,7 @@ test('the spelling lesson uses the shared six steps and saves completion offline
   await cold.reload();
   await expect(cold.getByRole('heading', { name: 'Guided courses', exact: true })).toBeFocused();
   const catalogue = cold.getByTestId('guided-course-catalogue');
-  await expect(catalogue.getByRole('link', { name: /^Lesson \d+:/u })).toHaveCount(17);
+  await expect(catalogue.getByRole('link', { name: /^Lesson \d+:/u })).toHaveCount(57);
   await expect(catalogue.getByRole('link', { name: `Lesson 3: ${spelling.title}, completed`, exact: true })).toBeVisible();
   await cold.goBack();
   await expect(cold).toHaveURL(savedUrl);

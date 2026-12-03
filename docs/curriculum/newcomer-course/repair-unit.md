@@ -2,15 +2,15 @@
 
 **Owner review draft · estimated A2 · four short lessons and one case.** Your kitchen tap drips. The agency calls while you are at work. Its first offer is impossible, the doorbell is broken, and later a repair only partly works. Practise giving the person on the other end enough information to act.
 
-![A resident points to a dripping pipe under the kitchen sink while a maintenance worker looks on.](media/repair-context.jpg)
+![A resident points to a dripping pipe under the kitchen sink while a maintenance worker looks on.](../../../apps/learner/public/french-repairs/repair-context.jpg)
 
 **Before you start.** Can you name a room, give a weekday and time, and address a stranger with *vous*? If one is hard, start with the existing topic lessons [Rooms at home, Arrive at a building and Report a home problem](../../../packages/content/src/topics/food-home.ts) or [Offer another time](../../../packages/content/src/topics/french-course-a2.ts). A learner who comes straight from the topic library can take any of the four lessons separately. Each message contains fictional details.
 
-**Place in the guided course.** Proposed D078–D079 teach listing details and charges. The available `fr.housing.ask-about-a-rental` and `fr.housing.arrive-at-a-building` can prepare those days. For this repair sequence, the essential bridge is decoding room, floor and building details. Knowing how to negotiate rent is optional. Lesson 1 develops D080–D081, lesson 2 develops D082, and lesson 3 uses the mixed D083 access and calendar work. The case at the end tests D084 in a different building. Lesson 4 extends the roadmap through a second visit. Lessons 1, 3 and 4 extend **Home and housing**. Lesson 2 extends **Changing appointments** and links back to the same repair sequence. If all four were integrated, the two banks would hold 50 and 34 distinct senses respectively. Their separate IDs preserve the bundled lesson and its progress. [Earlier roadmap](../french-daily-a2.md)
+**Place in the guided course.** Proposed D078–D079 teach listing details and charges. The available `fr.housing.ask-about-a-rental` and `fr.housing.arrive-at-a-building` can prepare those days. For this repair sequence, the essential bridge is decoding room, floor and building details. Knowing how to negotiate rent is optional. Lesson 1 develops D080–D081, lesson 2 develops D082, and lesson 3 uses the mixed D083 access and calendar work. The case at the end tests D084 in a different building. Lesson 4 extends the roadmap through a second visit. Lessons 1, 3 and 4 extend **Home and housing**. Lesson 2 extends **Changing appointments** and links back to the same repair sequence. With these four drafts in the preview, the two banks hold 50 and 34 distinct senses respectively. Their separate IDs preserve the bundled lesson and its progress. [Earlier roadmap](../french-daily-a2.md)
 
-**Study and practise offline.** Open this file with its media directory. Read the French and English together, or play a local message before looking at its transcript. Use a second pass for times, places or the next action. Answer by speaking, writing or typing. In quiet study, mark the details in the transcript instead and record that attempt as reading. Compare your reply with the model only after trying it.
+**Study and practise offline.** Use the local learner preview or open the linked files from this checkout. Read the French and English together, or play a local message before looking at its transcript. Use a second pass for times, places or the next action. Answer by speaking, writing or typing. In quiet study, mark the details in the transcript instead and record that attempt as reading. Compare your reply with the model only after trying it.
 
-The [structured lessons](repair-lessons.json) carry revision 1 IDs, full vocabulary cards with examples and English, meaning choices, sentence tiles, accepted answers, notes and provenance. The study guide below adds the listening, transfer and review material. A **↺** marks an unchanged existing vocabulary card. Unmarked cards introduce a new target. *Agency* means the fictional property agency in these activities.
+The [structured lessons](../../../packages/content/src/topics/repair-lessons.json) carry revision 1 IDs, full vocabulary cards with examples and English, meaning choices, sentence tiles, accepted answers, notes and provenance. The study guide below adds the listening, transfer and review material. A **↺** marks an unchanged existing vocabulary card. Unmarked cards introduce a new target. *Agency* means the fictional property agency in these activities.
 
 ## 1. Report an ongoing fault
 
@@ -28,7 +28,7 @@ The [structured lessons](repair-lessons.json) carry revision 1 IDs, full vocabul
 
 **A fault that is still there.** Use the present tense with depuis for an ongoing fault. Le robinet goutte depuis mardi means the tap started dripping on Tuesday and still drips. Depuis deux jours gives the duration instead. Pendant deux jours on its own does not tell the agency that the leak continues.
 
-**Listen.** The agency has written “Kitchen tap, Tuesday, resident will fix it.” Which two entries do you correct? [Play the local voicemail](media/repair-01.mp3)
+**Listen.** The agency has written “Kitchen tap, Tuesday, resident will fix it.” Which two entries do you correct? [Play the local voicemail](../../../apps/learner/public/french-repairs/repair-01.mp3)
 
 | Transcript | English |
 | --- | --- |
@@ -68,7 +68,7 @@ Write back for a different flat. Water has been leaking under the bathroom washb
 
 **A window, a starting time and a booking.** Entre dix heures et midi gives a window with two ends. À partir de quinze heures marks the earliest possible time. To make a definite appointment within an offered window, propose à plus a time and ask the other person to confirm.
 
-**Listen.** You work Thursday from nine until one. Which offer could you take? Does the message give a fixed arrival time for that visit? [Play the local voicemail](media/repair-02.mp3)
+**Listen.** You work Thursday from nine until one. Which offer could you take? Does the message give a fixed arrival time for that visit? [Play the local voicemail](../../../apps/learner/public/french-repairs/repair-02.mp3)
 
 | Transcript | English |
 | --- | --- |
@@ -107,13 +107,13 @@ A different technician writes *Samedi de 10 h à 12 h ou dimanche de 9 h à 11 h
 | Resident | Oui. La sonnette ne marche pas. Appelez-moi quand vous êtes en bas. | Yes. The doorbell doesn’t work. Call me when you’re down at the entrance. |
 | Technician | D’accord, je vous appelle devant l’entrée. | All right, I’ll call you at the entrance. |
 
-![An open wooden gate leads across a paved courtyard to a green door straight ahead.](media/courtyard-entry.jpg)
+![An open wooden gate leads across a paved courtyard to a green door straight ahead.](../../../apps/learner/public/french-repairs/courtyard-entry.jpg)
 
 From the visitor’s viewpoint, point to the route in *Entrez par la cour* and the destination in *en face de vous*. The next voicemail gives directions for a different visit.
 
 **Give a visitor a short instruction.** Entrez and appelez address a visitor as vous. In a positive instruction the pronoun follows the verb with a hyphen, as in *appelez-moi* (call me). With *vous pouvez* plus an infinitive, put *me* before the infinitive, as in *Vous pouvez m’appeler ?* Both suit a service exchange.
 
-**Listen.** At the courtyard you see two buildings. Which one do you go to, and what do you do at the entrance? [Play the local voicemail](media/repair-03.mp3)
+**Listen.** At the courtyard you see two buildings. Which one do you go to, and what do you do at the entrance? [Play the local voicemail](../../../apps/learner/public/french-repairs/repair-03.mp3)
 
 | Transcript | English |
 | --- | --- |
@@ -154,7 +154,7 @@ Text another visitor two short instructions from the building note. Include how 
 
 **Better does not mean fixed.** Mieux describes how a verb happens, as in *la fenêtre ferme mieux* (the window closes better). Mais introduces what still needs attention, as in *mais il y a toujours un courant d’air*. In this context encore can also mean still.
 
-**Listen.** The agency is ready to close the request. Which detail explains why it should stay open, and what does the resident want? [Play the local voicemail](media/repair-04.mp3)
+**Listen.** The agency is ready to close the request. Which detail explains why it should stay open, and what does the resident want? [Play the local voicemail](../../../apps/learner/public/french-repairs/repair-04.mp3)
 
 | Transcript | English |
 | --- | --- |
@@ -197,12 +197,12 @@ You look after a room at a neighbourhood association. You must report a fault, a
 
 **Check the handoff.** Could reception identify the room, fault and start day? Could the technician tell which offer you accepted and reach you without the bell? Would the last message explain why another visit matters? The cause of the water is unknown. A response that reports what you see is enough. An otherwise clear answer that sends the visitor to the street entrance needs one correction to the access instruction. Repeat only that message.
 
-**Later retrieval.** At the next planned health unit, use the same *depuis + present* pattern to give the onset of a continuing symptom. At the next transport or service disruption, distinguish a new time window from a confirmed time. Return to this case after those tasks and change the entrance and day without looking at the models.
+**Later retrieval.** In the A2 health follow-up unit (lessons 9–14), use the same *depuis + present* pattern to give the onset of a continuing symptom. At the next transport or service disruption, distinguish a new time window from a confirmed time. Return to this case after those tasks and change the entrance and day without looking at the models.
 
 ## Editorial and production notes
 
-The thirteen new vocabulary entries and the new scripts, scenarios, tasks, answers, feedback, visual briefs and alt descriptions were written for SmartLingo from fictional property-service situations. Seventeen appearances reuse unchanged SmartLingo cards, including *depuis* in two lessons. Every reused ID and example is preserved in the [lesson payload](repair-lessons.json). No publication, owner approval, independently reviewed audio quality or proficiency result follows from this draft.
+The thirteen new vocabulary entries and the new scripts, scenarios, tasks, answers, feedback, visual briefs and alt descriptions were written for SmartLingo from fictional property-service situations. Seventeen appearances reuse unchanged SmartLingo cards, including *depuis* in two lessons. Every reused ID and example is preserved in the [lesson payload](../../../packages/content/src/topics/repair-lessons.json). No publication, owner approval, independently reviewed audio quality or proficiency result follows from this draft.
 
 Use the generated cover as context for the unit. Its alt text is “A resident points to a dripping pipe under the kitchen sink while a maintenance worker looks on.” The answer to a listening or matching task must be accessible without its photo. The cover and the lesson 3 courtyard illustration are generated draft assets. The separate optional shots described for lessons 1, 2 and 4 remain briefs awaiting production. Each generated file has its own prompt, rights, crop and review record. All four listening clips have been synthesized from the four French scripts in this guide. Audio review remains open. [Photo and rights record](media/photo-record.md) · [Synthetic audio and rights record](media/audio-record.md)
 
-**Owner review pass.** Try each changed scenario without the model, then compare the actionable details. Listen for intelligible weekday, hour and left/right contrasts. Check *il y a toujours* conveys persistence, *mieux* conveys improvement, and *rappeler* and *revenir* prompt different actions. Decide whether speaking the whole access message is manageable at this point in the route. Qualify or split the lesson if trial learners consistently lose the final instruction. Record language and media approval separately before any integration or publication.
+**Owner review pass.** Try each changed scenario without the model, then compare the actionable details. Listen for intelligible weekday, hour and left/right contrasts. Check *il y a toujours* conveys persistence, *mieux* conveys improvement, and *rappeler* and *revenir* prompt different actions. Decide whether speaking the whole access message is manageable at this point in the route. Qualify or split the lesson if trial learners consistently lose the final instruction. Record language and media approval separately before publishing.

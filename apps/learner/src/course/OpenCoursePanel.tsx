@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo } from 'react';
 import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { buildCourseStudy } from '@smartlingo/content';
+import { buildCourseStudy, frenchCourseLessonsByDay } from '@smartlingo/content';
 import { courseLessonStageForBlock, courseLessonStageId, coursePracticeProgress,
   type CourseDay, type CourseEvent, type LessonPracticeResult, type LessonPracticeTask, type LearningEvent, type Lesson, type OpenCourse } from '@smartlingo/domain';
 import { useNavigation, useVisitState } from '../app/WebNavigation';
@@ -8,7 +8,7 @@ import { routeHref, type AppRoute, type LessonStage } from '../app/routes';
 import { tabRoute } from '../app/useLearnerNavigation';
 import { buildCourseListeningQuestion } from '../listening/lessonQuestions';
 import { Button } from '../ui/controls';
-import { getDailyDialoguePhoto } from '../ui/dialoguePhotos';
+import { getDailyDialoguePhoto, getLessonDialoguePhoto } from '../ui/dialoguePhotos';
 import { LessonScreen } from '../ui/LessonScreen';
 import { colors, designTokens, styles as s } from '../ui/theme';
 import type { LearningModel } from '../ui/useLearning';
@@ -60,6 +60,7 @@ export function OpenCoursePanel({ course, route, recommendedDay, learning, model
   const progress = useMemo(() => learning.progressIndex.progress(course, day), [course, day, learning.progressIndex]);
   const study = useMemo(() => buildCourseStudy(course, day), [course, day]);
   const { lesson, grammarNote, practice, checkpointIds, relatedLessonIds } = study;
+  const dialoguePhoto = getDailyDialoguePhoto(day.id) ?? getLessonDialoguePhoto(frenchCourseLessonsByDay.get(day.id) ?? lesson);
   const completedPracticeIds = useMemo(() => practice
     ? [...coursePracticeProgress(course, day, practice.tasks, learning.progressIndex.forDay(course, day)).completedIds]
     : [], [course, day, practice, learning.progressIndex]);
@@ -179,7 +180,7 @@ export function OpenCoursePanel({ course, route, recommendedDay, learning, model
           stage, progress: { wordsStudied: progress.lessonWordsStudied, pictureDone: progress.lessonPictureDone,
             sentenceDone: progress.lessonSentenceDone, completed: progress.completed },
           practice, practiceCompletedIds: completedPracticeIds, onPracticeResult: recordPractice,
-          exitHref: routeHref(learn), disabled, browseOnly, nextLesson, listeningQuestion, dialoguePhoto: getDailyDialoguePhoto(day.id),
+          exitHref: routeHref(learn), disabled, browseOnly, nextLesson, listeningQuestion, dialoguePhoto,
           stageHref: targetStage => routeHref({ ...lessonRoute, dayId: day.id, sectionId: courseLessonStageId(targetStage) }),
           changeStage: (targetStage, snapshot) => select(day, targetStage, { snapshot }),
           studyDialogue: snapshot => select(day, 'vocabulary', { snapshot, studiedStage: 'dialogue' }),

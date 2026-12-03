@@ -1,10 +1,10 @@
 # Course catalogue - review drafts
 
-Source inventory checked 2026-11-24 against the exported content modules. French and Japanese share Today, Learn, Review, Report and Profile after homepage language selection. In Learn, Lessons opens topic study. Listening & videos and Speaking provide sentence comprehension, external resources and guided dialogue. English meanings, examples and explanations remain visible.
+Source inventory checked 2026-12-03 against the exported content modules. French and Japanese share Today, Learn, Review, Report and Profile after homepage language selection. In Learn, Lessons opens topic study. Listening & videos and Speaking provide sentence comprehension, external resources and guided dialogue. English meanings, examples and explanations remain visible.
 
 | Language | Topic banks | Short lessons | Vocabulary appearances | Canonical IDs | Exact written forms |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| French | 31 | 145 | 922 | 835 | 826 |
+| French | 36 | 185 | 1,195 | 921 | 912 |
 | Japanese | 16 | 69 | 414 | 385 | 385 |
 
 These counts come from `lessons` and `japaneseLessons` in [the content entry point](../packages/content/src/index.ts). They describe bundled drafts, not published curriculum, acquired words or proficiency. The French and Japanese daily-course views reuse selected vocabulary and are counted separately from these short lessons; Japanese letters are a separate activity.
@@ -29,19 +29,23 @@ The [latest curriculum review pack](curriculum/README.md) owns the full-payload 
 
 The [word-by-word topic audit](CURRICULUM_TOPIC_AUDIT.md) describes the historical 120-lesson inventory. Its greeting-first opening has now been converted into three runtime drafts. Broader gap lists and the 30-area teaching map remain proposals. [Implementation decision](decisions/0019-greetings-first-drafts.md).
 
-31 banks · 145 lessons · 922 vocabulary appearances · 835 canonical senses · 826 distinct written forms. Recycled senses contribute to bank counts. The curriculum remains draft material for owner review.
+36 banks · 185 lessons · 1,195 vocabulary appearances · 921 canonical senses · 912 distinct written forms. Recycled senses contribute to bank counts. The curriculum remains draft material for owner review.
 
-Each French topic draft includes an optional real-life response with a bilingual model and self-check after sentence building. The 12 new guided lessons offer the same optional response after the sentence exercise. Allow about 10–12 minutes with practice. [French pacing and practice review](curriculum/french-lesson-pacing.md)
+Each French topic draft includes an optional real-life response with a bilingual model and self-check after sentence building. The 40 December additions offer the same optional response after the sentence exercise. Allow about 10–12 minutes with practice. [French pacing and practice review](curriculum/french-lesson-pacing.md)
 
 ### Guided courses and new topics
 
 | Guided course | Lessons available | Topic additions |
 | --- | ---: | --- |
-| [A1 · First steps in France](curriculum/french-daily-a1.md) | 9 | Workshop check-in (2 lessons, 15 senses) and Neighbourhood wayfinding (2 lessons, 13 senses). |
-| [A2 · Everyday independence](curriculum/french-daily-a2.md) | 4 | Changing appointments (4 lessons, 32 senses). |
-| [B1 · Explain, solve and participate](curriculum/french-daily-b1.md) | 4 | Travel when plans change (4 lessons, 32 senses). |
+| [A1 · First steps in France](curriculum/french-daily-a1.md) | 21 | Lessons 10–14 finish neighbourhood wayfinding. Lessons 15–21 take a shopper from choosing a market stall to checking an order. [A1 study material](../packages/content/src/expansion/a1.ts) |
+| [A2 · Everyday independence](curriculum/french-daily-a2.md) | 20 | Lessons 5–8 follow a home repair from the first report to a return visit. Lessons 9–14 cover a routine health follow-up and lessons 15–20 organise a changed training day. [Repair unit and media](curriculum/newcomer-course/repair-unit.md) · [A2 study material](../packages/content/src/expansion/a2.ts) |
+| [B1 · Explain, solve and participate](curriculum/french-daily-b1.md) | 16 | Lessons 5–10 resolve a complaint using evidence. Lessons 11–16 weigh competing proposals, negotiate a neighbourhood project and report a decision. [B1 study material](../packages/content/src/expansion/b1.ts) |
 
-Choose a course from Today or Learn. Course progress is independent of the topic library. The 12 additions share one authored draft per situation across both paths. The five existing A1 lessons retain their progress scopes. [Expansion and learner tasks](plans/0056-french-course-expansion.md) · [Lesson 1 authorship](curriculum/french-course-lesson-one.md)
+Choose French → Learn → Courses to see all 57 guided lessons. The original 17 days keep their IDs and progress. The 40 additions each have one topic counterpart with the same vocabulary and dialogue. Progress is tracked separately on the two routes.
+
+For owner review, try one changed-situation task per unit. In A1, check whether someone could follow the directions or fill the order. In A2, listen for a specific change and check whether the reply gives a workable action. In B1, check whether the learner can support a request with evidence or explain a compromise to an absent neighbour. Level labels remain editorial estimates.
+
+The repair unit includes four bundled synthetic voicemails, a photo and an illustration. The 36 other lessons use original bilingual scripts, authored listening questions and the existing French playback controls. A transcript is available when studying quietly or without a French voice. The repair media credits document their generation and rights. [Audio](curriculum/newcomer-course/media/audio-record.md) · [Photo](curriculum/newcomer-course/media/photo-record.md) · [Courtyard illustration](curriculum/newcomer-course/media/courtyard-record.md)
 
 ## Everyday greetings and politeness
 

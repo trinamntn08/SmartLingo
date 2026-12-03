@@ -3,6 +3,10 @@ import { grammarBrief, type LearnerGrammarNote } from './grammar-note';
 // Brief study notes for bundled drafts. Exact revision keys keep these separate
 // from later editor drafts, published revisions and immutable course snapshots.
 export const frenchBriefGrammar: Readonly<Partial<Record<string, LearnerGrammarNote>>> = {
+  'fr.housing.describe-an-ongoing-fault@1': grammarBrief('Present tense with depuis', { target: 'Le robinet goutte depuis mardi.', meaning: 'The tap has been dripping since Tuesday.' }, 'Use depuis with the present tense when the problem began earlier and continues now.'),
+  'fr.appointment-changes.respond-to-a-repair-callback@1': grammarBrief('A time range or a specific time', { target: 'Entre dix heures et midi.', meaning: 'Between ten and noon.' }, 'Use à partir de for the earliest time and à for a specific appointment.'),
+  'fr.housing.give-access-instructions@1': grammarBrief('Giving an instruction with vous', { target: 'Appelez-moi devant la porte.', meaning: 'Call me at the door.' }, 'In a positive instruction, put moi after the verb and join it with a hyphen.'),
+  'fr.housing.follow-up-after-a-repair@1': grammarBrief('Describe what improved', { target: 'La fenêtre ferme mieux.', meaning: 'The window closes better.' }, 'Mieux describes the improvement. Toujours or encore can introduce a problem that continues.'),
   'fr.greetings.hello-goodbye@1': grammarBrief("Greeting and goodbye", { target: "Bonjour !", meaning: "Hello!" }, "Use bonsoir in the evening and bonne journée when leaving during the day."),
   'fr.greetings.politeness@1': grammarBrief("Tu or vous", { target: "Excusez-moi.", meaning: "Excuse me." }, "With an unfamiliar adult, use vous: s’il vous plaît. With tu: excuse-moi, s’il te plaît."),
   'fr.greetings.check-in@1': grammarBrief("Return the question", { target: "Ça va bien, merci. Et vous ?", meaning: "I’m well, thanks. And you?" }, "With someone you call tu, ask et toi ?"),

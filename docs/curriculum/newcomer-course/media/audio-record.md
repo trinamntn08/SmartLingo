@@ -4,10 +4,10 @@
 
 | ID and local MP3 | Fictional speaker and listening purpose | Duration | SHA-256 of downloadable file |
 | --- | --- | ---: | --- |
-| [repair-01](repair-01.mp3) | Resident. Identify the fixture, when it began to drip and what the caller requests. | 8.51 s | `813916ec52d94db45636311820695ac826dc4b3ddfc90d09a1019bc2720edc85` |
-| [repair-02](repair-02.mp3) | Technician. Distinguish the two windows and return the call. | 8.80 s | `564a20f1e1a1053dd63dd5aa0c664e28c6330e4a46be9ea54d8b10abfd119820` |
-| [repair-03](repair-03.mp3) | Resident. Find the correct building and contact the resident at the entrance. | 8.21 s | `313c41a89d16e9d80879ebacbe96c2480b995b9f5db33bfab873e1703c81139e` |
-| [repair-04](repair-04.mp3) | Resident. Distinguish improvement from the remaining fault and identify the next request. | 8.31 s | `82694b878e51a4d51516f56ccee17847236a04a04fc89df358840116e08e4441` |
+| [repair-01](../../../../apps/learner/public/french-repairs/repair-01.mp3) | Resident. Identify the fixture, when it began to drip and what the caller requests. | 8.51 s | `813916ec52d94db45636311820695ac826dc4b3ddfc90d09a1019bc2720edc85` |
+| [repair-02](../../../../apps/learner/public/french-repairs/repair-02.mp3) | Technician. Distinguish the two windows and return the call. | 8.80 s | `564a20f1e1a1053dd63dd5aa0c664e28c6330e4a46be9ea54d8b10abfd119820` |
+| [repair-03](../../../../apps/learner/public/french-repairs/repair-03.mp3) | Resident. Find the correct building and contact the resident at the entrance. | 8.21 s | `313c41a89d16e9d80879ebacbe96c2480b995b9f5db33bfab873e1703c81139e` |
+| [repair-04](../../../../apps/learner/public/french-repairs/repair-04.mp3) | Resident. Distinguish improvement from the remaining fault and identify the next request. | 8.31 s | `82694b878e51a4d51516f56ccee17847236a04a04fc89df358840116e08e4441` |
 
 ## Production and credit
 

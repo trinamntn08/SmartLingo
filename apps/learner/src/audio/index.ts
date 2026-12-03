@@ -122,6 +122,7 @@ const preferredAudio: AudioPlayer = isAndroidApp() ? deviceAudio : new JapaneseS
   new BrowserClipPlayer(), japaneseSource, () => preferencesForLanguage('ja-JP').get().rate);
 
 const courseClips = new JapaneseCourseClipPlayer();
+const listeningRecordings = new BrowserClipPlayer();
 let playbackSequence = 0;
 export const audio: AudioPlayer = {
   available: language => preferredAudio.available(language),
@@ -129,9 +130,15 @@ export const audio: AudioPlayer = {
   stop() {
     playbackSequence++;
     courseClips.stop();
+    listeningRecordings.stop();
     preferredAudio.stop();
   },
 };
+
+export function playListeningRecording(url: string): Promise<void> {
+  audio.stop();
+  return listeningRecordings.playUrl(url);
+}
 
 export function playAudio(text: string, language: TargetLanguage = 'fr-FR'): Promise<boolean> {
   const bundled = language === 'ja-JP' && hasJapaneseCourseClip(text)
@@ -154,6 +161,7 @@ export function speakCourseAudio(text: string, language: TargetLanguage): Promis
 async function playSelectedAudio(text: string, language: TargetLanguage, source: 'bundled' | 'preferred' | 'device'): Promise<boolean> {
   const sequence = ++playbackSequence;
   courseClips.stop();
+  listeningRecordings.stop();
   try {
     if (source === 'bundled') {
       preferredAudio.stop();

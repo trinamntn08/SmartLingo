@@ -110,13 +110,13 @@ test('all five opening lessons share a six-step reader with full transcripts and
   await openCourseOutline(coursePanel(page));
   const outline = coursePanel(page).getByTestId('course-outline');
   await expect(outline.getByRole('button', { name: 'Unit 1: Your first conversations in France', exact: true })).toHaveAttribute('aria-expanded', 'true');
-  await expect(outline.getByText('2 units · 9 lessons', { exact: true })).toBeVisible();
-  await expect(outline.getByText('0 of 9 lessons complete', { exact: true })).toBeVisible();
+  await expect(outline.getByText('3 units · 21 lessons', { exact: true })).toBeVisible();
+  await expect(outline.getByText('0 of 21 lessons complete', { exact: true })).toBeVisible();
   const unitTwo = outline.getByRole('button', { name: 'Unit 2: Get around your neighbourhood', exact: true });
   await expect(unitTwo).toHaveAttribute('aria-expanded', 'false');
-  await expect(unitTwo).toHaveAccessibleDescription('2 lessons');
+  await expect(unitTwo).toHaveAccessibleDescription('7 lessons');
   await unitTwo.press('Enter');
-  await expect(outline.getByRole('link', { name: /^Choose lesson/ })).toHaveCount(9);
+  await expect(outline.getByRole('link', { name: /^Choose lesson/ })).toHaveCount(14);
   await expect(chooseDay(page, openCoursePilot.days[8]!)).toBeVisible();
   await expect(outline.getByText(/sections in lesson|quick practice|try it/i)).toHaveCount(0);
 
@@ -202,7 +202,7 @@ test('the shared stages save progress, restore matching and unlock the next less
   const activity = coursePanel(page).getByTestId('lesson-stage');
   await expect(activity.getByRole('heading', { name: prompt })).toBeVisible();
   await button(page, wrong.target).press('Enter');
-  await expect(activity.getByText(/^Try again/)).toBeVisible();
+  await expect(activity.getByRole('heading', { name: 'Try again', exact: true })).toBeVisible();
   await button(page, 'Show a hint').click();
   await expect(activity.getByText(correct.example, { exact: true })).toBeVisible();
   await button(page, correct.target).click();

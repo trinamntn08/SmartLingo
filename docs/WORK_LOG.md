@@ -2,6 +2,12 @@
 
 Track every work request here, including status checks, reviews and documentation tasks. Follow [the session workflow](SESSION_WORKFLOW.md#repository-check-and-synchronization-first) before reporting status or editing. Keep one dated entry per task, update it as work progresses, and preserve previous entries. Full implementation evidence belongs in linked plans, decisions and Git history; [the checkpoint](SESSION_CHECKPOINT.md) owns the latest recovery action.
 
+## 2026-12-03 Verify the French expansion status
+
+At 22:05 CET, all 110 fetched branch heads matched GitHub. The primary checkout and live main matched at `e13433bc1c38c069ae37d46a4e389842a752559e` (0 ahead/0 behind). Checked six worktrees and preserved the owner's untracked book directory. The sole newcomer-pack change across the fetched refs was `curriculum/french-newcomer-course` at `47c0f0024e370d0923447a2c19ad884b71fdbf03`, included by ancestry through PR 18. The earlier curriculum branch dispositions are recorded below. Used `docs/french-course-review-status` for the status note. Account usage unavailable.
+
+Loaded the current French exports: 31 topic banks, 145 short lessons and 9 A1 / 4 A2 / 4 B1 guided days. Validated all four repair lessons including every accepted tile answer and confirmed their IDs are absent from both exported routes. Counted four local MP3s and two visuals. Owner curriculum review and French listening review are pending. The next planned writing batch covers appointment callbacks and health follow-up. This check covers the bundled source and review pack. No preview handoff was requested.
+
 ## 2026-12-03 Design the newcomer French course and draft the repair unit
 
 - 15:14 CET, Europe/Paris. Six existing worktrees inspected. The 109 fetched refs matched all live GitHub heads. Primary `main` and `origin/main` both at `a3d8a80ce1d825e149508a9878f9c76bb888ff6c`, 0 ahead/0 behind, with only the owner’s untracked book directory. Created an isolated checkout at `.worktrees/french-newcomer-course` on `curriculum/french-newcomer-course`. Account usage unavailable. Curriculum author (audit and draft) and visual-asset-maker used inherited session models, no override.

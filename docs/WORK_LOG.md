@@ -2,6 +2,13 @@
 
 Track every work request here, including status checks, reviews and documentation tasks. Follow [the session workflow](SESSION_WORKFLOW.md#repository-check-and-synchronization-first) before reporting status or editing. Keep one dated entry per task, update it as work progresses, and preserve previous entries. Full implementation evidence belongs in linked plans, decisions and Git history; [the checkpoint](SESSION_CHECKPOINT.md) owns the latest recovery action.
 
+## 2026-12-03 Draft the original French course expansion prompt
+
+- At 15:05 CET (Europe/Paris), inspected six worktrees and matched all 108 fetched origin heads to live GitHub. Primary main was 0/0 at `be6d2a0046193b5e8baeb31f2365023872dcbdd8`. Started `docs/original-french-course-brief` there. The owner's PDF in `docs/books/` is untracked and stays local.
+- Verified that main includes the earlier Taxi planning head `2fc5f51da367209dc179c90569fcd4f469c147bd`, design direction `b73b51d2f5933f8e5c8a3a96d7cb4dff842c4d41`, topic audit `3bac1c76c9bdb886e5ff5e160b6766babc1b9211`, research skill `e737c39e6bfbf0d3416e80010c79f7dfef3d32c9` and curriculum review `8ba59ae3621ae98816dfc20da4e4d9dfe2b5b403`. The French opening branch `a37da522398ae23a98bd02bc638bce057fd0a4f6` has separate handoff notes. Its course expansion at `4195798` is in main. This writing task needs no preview rebuild.
+- Prepare a reusable prompt covering private reference inspection, actual guided and topic coverage, an independent progression, original media and exercises, and a reviewable first unit. Usage figures unavailable.
+- Completed the [prompt](FRENCH_COURSE_EXPANSION_PROMPT.md). Verified the file location and roadmap, reviewed the requested originality and asset safeguards, and passed `npm.cmd run check` (repository and TypeScript) and whitespace checks. Only the prompt and session records belong in this checkpoint. The book analysis and unit authoring are future executions of the prompt. No temporary worktree or assets were created.
+
 ## 2026-12-03 Preserve the SmartLingo logo
 
 - At 14:59 CET the six registered worktrees were inspected and all 107 fetched heads matched live GitHub. Clean main and its upstream matched at `109a3c56ddb0025bdb5a854684312b20d463ac14` (0/0). Started `fix/preserve-smartlingo-logo` at that head in the primary preview checkout.

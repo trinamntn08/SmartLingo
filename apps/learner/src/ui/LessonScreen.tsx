@@ -368,7 +368,7 @@ const layout = StyleSheet.create({
     outlineStyle: 'solid', outlineWidth: 0, borderBottomWidth: 3, borderBottomColor: 'transparent' },
   compactSegment: { flexDirection: 'column', gap: 0, paddingHorizontal: 0, paddingVertical: 4 },
   hoverSegment: { backgroundColor: colors.sand },
-  activeSegment: { backgroundColor: colors.lavenderTint, borderBottomColor: colors.yellow },
+  activeSegment: { backgroundColor: colors.brandTint, borderBottomColor: colors.primary },
   focusLabel: { color: colors.ink, textDecorationLine: 'underline' },
   pressedSegment: { opacity: tokens.opacity.pressed },
   disabledSegment: { opacity: tokens.opacity.disabled },

@@ -2,15 +2,15 @@
 import { Platform } from 'react-native';
 
 export const colors = {
-  paper: '#FCFAF5', card: '#FFFEFB', ink: '#241E53', muted: '#625D71',
-  primary: '#282057', onPrimary: '#FFFFFF', dark: '#1E1948',
-  accent: '#6244B8', lavenderTint: '#EFEBFA', lavenderBorder: '#CFC4EE',
-  yellow: '#FFB52C', goldTint: '#FFF1CF',
+  paper: '#FCFAF5', card: '#FFFEFB', ink: '#193A31', muted: '#52675F',
+  primary: '#145448', onPrimary: '#FFFFFF', dark: '#103E33',
+  accent: '#256B54', brandTint: '#E3F0EA', brandBorder: '#B7D1C4',
+  yellow: '#F2C45C', goldTint: '#FFF1CF',
   green: '#EAF9EF', success: '#176740', successBorder: '#A3D7B5',
   danger: '#9C343E', softDanger: '#FDEEEF', errorBorder: '#E8B7BC',
-  line: '#E2DEDA', sand: '#F1EEF0', soft: '#F6F3EF',
-  inputBorder: '#8D859A', focusRing: '#6844C0',
-  audioIcon: '#4C3887', modalScrim: 'rgba(32,26,65,0.38)',
+  line: '#D7DED6', sand: '#E8EDE6', soft: '#F2F4EE',
+  inputBorder: '#798C81', focusRing: '#177459',
+  audioIcon: '#205C49', modalScrim: 'rgba(14,44,35,0.38)',
 } as const;
 
 const textStack = 'Inter, system-ui, "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif';
@@ -28,7 +28,7 @@ export const designTokens = {
   control: { minimumTarget: 44, buttonHeight: 48, inputHeight: 48, audioIconSize: 20 },
   focus: { outlineWidth: 3, outlineOffset: 3 },
   opacity: { disabled: 0.5, pressed: 0.75 },
-  shadow: { card: '0 3px 0 rgba(40,32,87,0.045)' },
+  shadow: { card: '0 3px 0 rgba(18,55,43,0.055)' },
   typography: {
     title: { fontFamily: displayFamily, fontSize: 40, lineHeight: 48, fontWeight: '800', letterSpacing: -1.2 },
     compactTitle: { fontSize: 32, lineHeight: 40, letterSpacing: -0.5 },

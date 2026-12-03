@@ -28,7 +28,7 @@ export function GuidedSpeaking({ lessons }: { lessons: Lesson[] }) {
     {speaking?.lessonId && !selected && lesson && <Text accessibilityLiveRegion="polite" style={s.muted}>That dialogue is unavailable. An available dialogue is shown instead.</Text>}
     {!lesson ? <View style={t.panel}><Text style={s.body}>No scripted dialogues are available yet. Choose another language or return to vocabulary and lessons to study useful phrases.</Text></View> : <View style={t.board}>
       <View style={[t.side, compact ? { gap: 8 } : t.panel]}>
-      {!compact && <View style={s.row}><View style={[t.icon, { backgroundColor: colors.lavenderTint }]}><Icon name="mic" size={24} /></View><Text accessibilityRole="header" style={t.sectionTitle}>Set the scene</Text></View>}
+      {!compact && <View style={s.row}><View style={[t.icon, { backgroundColor: colors.brandTint }]}><Icon name="mic" size={24} /></View><Text accessibilityRole="header" style={t.sectionTitle}>Set the scene</Text></View>}
       {Platform.OS === 'web' ? <label htmlFor={selectId} style={{ color: colors.ink, fontFamily: designTokens.typography.body.fontFamily, fontSize: designTokens.typography.label.fontSize, display: 'grid', gap: 8, minWidth: 0 }}>Speaking lesson
         <select id={selectId} value={lesson.id} onChange={event => chooseLesson(event.target.value)} style={{ width: '100%', maxWidth: '100%', minWidth: 0, minHeight: 48, padding: 10, border: `1px solid ${colors.inputBorder}`, borderRadius: 12, color: colors.ink, background: colors.card, fontSize: designTokens.typography.body.fontSize }}>
           {available.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}

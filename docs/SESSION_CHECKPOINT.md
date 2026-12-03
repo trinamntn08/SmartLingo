@@ -1,5 +1,7 @@
 # Session checkpoint
 
+2026-12-03, Europe/Paris. Completed the [logo-green palette](WORK_LOG.md#2026-12-03-match-the-interface-to-the-green-logo) on `feat/logo-green-theme` from verified main `1465d2ce64a20e68022a733e28bab0b0be55a41f`. The shared preview at port 8082 serves build `43a9bf35d426`. Verified French lesson 4, Japanese lesson 1 and the workshop at phone and desktop widths, all 816 served file hashes, repository checks and the tooling and app tests. The checkpoint containing this note is ready for branch and main read-back.
+
 2026-12-03, 22:08 CET. [Opened the local learner preview](WORK_LOG.md#2026-12-03-open-the-shared-learner-preview) in Chrome. The French Today screen loaded at port 8082 with the established preview server and verified export. Owner review of the separate French repair unit remains pending.
 
 2026-12-03, 22:05 CET. Verified the [French expansion status](WORK_LOG.md#2026-12-03-verify-the-french-expansion-status) from main `e13433bc1c38c069ae37d46a4e389842a752559e`, matching 110 live branch heads. The [four-lesson repair unit](curriculum/newcomer-course/repair-unit.md) remains an unpublished review pack. Current exports contain 145 French topic lessons and 17 guided days. All four candidate lesson and answer-path checks passed. Next curriculum step is owner review of the unit and listening review of its four clips.

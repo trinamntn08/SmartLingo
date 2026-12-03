@@ -10,14 +10,15 @@ export function Button({ children, onPress, href, primary, accent, selected, tog
   iconOnly?: boolean;
 }) {
   const [focused, setFocused] = useState(false);
-  const foreground = selected ? colors.primary : primary && !accent ? colors.onPrimary : colors.ink;
+  const filled = primary || accent;
+  const foreground = selected ? colors.primary : filled ? colors.onPrimary : colors.ink;
   const selectedState = toggle ? undefined : selected;
   return <Pressable nativeID={nativeID} accessibilityRole="button" accessibilityLabel={label} aria-selected={selectedState}
     aria-pressed={toggle ? !!selected : undefined} aria-disabled={!!disabled}
     aria-expanded={expanded} aria-controls={controls} accessibilityState={{ disabled: !!disabled, selected: selectedState, expanded }}
     disabled={disabled} {...routePress(disabled ? undefined : href, onPress)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
     style={({ pressed }) => [s.button, { maxWidth: '100%', minWidth: 0, flexShrink: 1 }, compact && s.buttonCompact, quiet && s.buttonQuiet,
-      primary && s.buttonPrimary, accent && s.buttonAccent, selected && s.buttonSelected, !!marker && s.buttonMarked,
+      filled && s.buttonPrimary, selected && s.buttonSelected, !!marker && s.buttonMarked,
       iconOnly && { minWidth: designTokens.control.minimumTarget, paddingHorizontal: 0 },
       focused && !disabled && { outlineColor: colors.focusRing, outlineWidth: designTokens.focus.outlineWidth, outlineStyle: 'solid', outlineOffset: designTokens.focus.outlineOffset },
       { opacity: disabled ? designTokens.opacity.disabled : pressed ? designTokens.opacity.pressed : 1 }]}>
@@ -26,7 +27,7 @@ export function Button({ children, onPress, href, primary, accent, selected, tog
       <Text style={[s.buttonMarkerText, { color: selected ? colors.onPrimary : colors.primary }]}>{marker}</Text>
     </View>}
     {!iconOnly && <Text style={[s.buttonText, { minWidth: 0, maxWidth: '100%', flexShrink: 1, color: foreground }, !!marker && s.buttonMarkedText]}>{children}</Text>}
-    {trailingIcon && <Icon name={trailingIcon} size={18} color={foreground} />}
+    {trailingIcon && <Icon name={trailingIcon} size={18} color={accent && !selected ? colors.yellow : foreground} />}
   </Pressable>;
 }
 

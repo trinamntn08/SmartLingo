@@ -69,7 +69,7 @@ export function CurriculumEditor({ onExit, onHome }: { onExit: () => void; onHom
           <View style={[s.card, { gap: 18, padding: width < 600 ? 18 : 24 }]}><View style={s.row}><Badge>{curriculumLanguageName(saved.language)} · {saved.status} · revision {saved.revision}</Badge><Badge>{dirty ? 'Unsaved changes' : 'Form matches saved revision'}</Badge></View><Text style={s.heading}>{saved.title}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{[
               ['01', 'Edit draft', !previewOpen], ['02', 'Try saved revision', previewOpen], ['03', 'Review & publish', reviewed],
-            ].map(([number, title, active]) => <View key={String(number)} style={{ flexGrow: 1, flexBasis: 150, padding: 14, borderRadius: 12, backgroundColor: active ? colors.lavenderTint : colors.paper, gap: 6 }}><Text style={s.eyebrow}>{number}</Text><Text style={s.body}>{title}</Text></View>)}</View>
+            ].map(([number, title, active]) => <View key={String(number)} style={{ flexGrow: 1, flexBasis: 150, padding: 14, borderRadius: 12, backgroundColor: active ? colors.brandTint : colors.paper, gap: 6 }}><Text style={s.eyebrow}>{number}</Text><Text style={s.body}>{title}</Text></View>)}</View>
             <View style={s.row}><Button primary disabled={busy || conflict || (!dirty && saved.status === 'draft')} onPress={() => void saveDraft()}>{busy ? 'Working…' : saved.status === 'published' ? 'Save new draft revision' : 'Save draft revision'}</Button>
               <Button disabled={busy || conflict || dirty || saved.status !== 'draft'} onPress={() => void previewDraft()}>Preview saved revision</Button>
               <Button disabled={busy} onPress={reloadSelected}>Reload latest revision</Button>
@@ -98,7 +98,7 @@ function CatalogueLesson({ lesson, selected, disabled, onPress }: { lesson: Less
   return <Pressable accessibilityRole="button" accessibilityLabel={`${lesson.topic} · ${lesson.subtitle}`} aria-selected={selected}
     aria-disabled={disabled} accessibilityState={{ selected, disabled }} disabled={disabled} onPress={onPress}
     onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} style={({ pressed }) => ({ padding: 14, gap: 6, borderRadius: 12,
-      borderWidth: 1, borderColor: selected ? colors.ink : colors.line, backgroundColor: selected ? colors.lavenderTint : colors.card,
+      borderWidth: 1, borderColor: selected ? colors.ink : colors.line, backgroundColor: selected ? colors.brandTint : colors.card,
       opacity: pressed ? 0.75 : 1, ...(focused ? { outlineColor: colors.ink, outlineWidth: 3, outlineStyle: 'solid', outlineOffset: 2 } : {}) })}>
     <Text style={s.eyebrow}>{lesson.topic}</Text><Text style={s.body}>{lesson.subtitle}</Text>
     <Text style={s.muted}>{curriculumLanguageName(lesson.language)} · {lesson.level === 'foundation' ? 'Foundations' : lesson.level} · {lesson.status} · r{lesson.revision}</Text>

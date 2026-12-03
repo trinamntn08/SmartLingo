@@ -2,6 +2,8 @@
 
 Accepted on 3 December 2026 for the bilingual learner, the bundled Android learner and the local curriculum workshop.
 
+The owner subsequently selected the logo green for the interface. The [colour decision](0060-logo-green-theme.md) supersedes the navy and violet palette below. This record remains the source for typography, layout and teaching feedback.
+
 ## What to take from the reference
 
 In the owner-supplied BJTify poster, the eye goes from a small violet situation label to a bold navy headline, then to the two phrases. Smaller readings sit close to their Japanese text. The translation and the short explanation are distinct levels of information. The mint panel has more visual weight than the blush panel, directing attention to the phrase to use.

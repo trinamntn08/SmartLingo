@@ -99,11 +99,17 @@ test('documentation checks exclude ignored Markdown and tracked learner data', t
   git(dir, ['add', '-f', 'exports/private.md']);
   assert.deepEqual(markdownSources(dir), ['README.md']);
 });
-test('installer dry run lists all nineteen target files without creating them', t => {
+test('installer dry run includes the design skills and their resources without creating them', t => {
   const dir = temporaryRepo(t);
   fs.cpSync(path.join(root, 'tooling'), path.join(dir, 'tooling'), { recursive: true });
   const plan = installationPlan(dir);
-  assert.equal(plan.length, 19);
+  const targets = new Set(plan.map(item => path.relative(dir, item.to).split(path.sep).join('/')));
+  for (const skill of ['banner-design', 'brand', 'design', 'design-system', 'slides', 'ui-styling', 'ui-ux-pro-max']) {
+    assert.ok(targets.has(`.agents/skills/${skill}/SKILL.md`), skill);
+  }
+  for (const resource of ['scripts/search.py', 'catalogs/ux-guidelines.csv', 'catalogs/stacks/react-native.csv', 'LICENSE']) {
+    assert.ok(targets.has(`.agents/skills/ui-ux-pro-max/${resource}`), resource);
+  }
   assert.equal(fs.existsSync(path.join(dir, '.codex')), false);
   assert.ok(plan.every(item => item.to.startsWith(dir + path.sep)));
 });
@@ -118,7 +124,8 @@ test('installer refuses differing existing configuration before copying', t => {
 test('installer copies prepared files and is idempotent in an isolated repository', t => {
   const dir = temporaryRepo(t);
   fs.cpSync(path.join(root, 'tooling'), path.join(dir, 'tooling'), { recursive: true });
-  assert.equal(installPrepared(dir).length, 19);
+  const planned = installationPlan(dir);
+  assert.deepEqual(installPrepared(dir), planned);
   const plan = installationPlan(dir);
   assert.ok(plan.every(item => item.exists));
   for (const item of plan) assert.ok(fs.readFileSync(item.from).equals(fs.readFileSync(item.to)), item.to);

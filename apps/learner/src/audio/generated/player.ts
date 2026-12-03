@@ -20,6 +20,12 @@ export class BrowserClipPlayer {
   private cancel?: () => void;
   constructor(private readonly environment: ClipEnvironment = browserAudio) {}
   play(bytes: Uint8Array, mime = 'audio/mpeg'): Promise<void> {
+    return this.playSource(() => this.environment.url(bytes, mime), url => this.environment.revoke(url));
+  }
+  playUrl(url: string): Promise<void> {
+    return this.playSource(() => url);
+  }
+  private playSource(source: () => string, release?: (url: string) => void): Promise<void> {
     this.stop();
     return new Promise((resolve, reject) => {
       let clip: ClipAudio | undefined;
@@ -32,7 +38,7 @@ export class BrowserClipPlayer {
         if (timer) clearTimeout(timer);
         if (this.cancel === cancel) this.cancel = undefined;
         if (clip) { clip.onended = null; clip.onerror = null; try { clip.pause(); clip.src = ''; clip.load(); } catch { /* Already stopped. */ } }
-        if (url) this.environment.revoke(url);
+        if (url) release?.(url);
         if (error) reject(error); else resolve();
       };
       const cancel = () => finish();
@@ -40,7 +46,7 @@ export class BrowserClipPlayer {
       try {
         clip = this.environment.create();
         if (!clip) throw new Error('Missing audio engine');
-        url = this.environment.url(bytes, mime); clip.src = url;
+        url = source(); clip.src = url;
         clip.onended = () => finish();
         clip.onerror = () => finish(new Error('Audio could not play. Try again or continue with text.'));
         timer = setTimeout(() => finish(new Error('Audio timed out. Try again or continue with text.')), 120000);

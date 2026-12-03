@@ -91,7 +91,7 @@ export function LessonScreen({ lesson, model, onExit, studyDayHref, sequence, ro
   const listeningQuestion = useMemo(() => courseListeningQuestion ?? buildLessonListeningQuestion(lesson), [lesson, courseListeningQuestion]);
   const afterGrammar = listeningQuestion ? 'listening' : 'picture';
   const { heading } = stageLabels(stage, meaningMatch);
-  const scene = stage === 'dialogue' ? courseSession?.dialoguePhoto ?? getLessonDialoguePhoto(lesson.id) : undefined;
+  const scene = stage === 'dialogue' ? courseSession?.dialoguePhoto ?? getLessonDialoguePhoto(lesson) : undefined;
   const canComplete = wordsStudied && progress.pictureDone && !progress.completed;
   const skipStudiedPhrases = wordsStudied && !courseSession;
   const exitBlocked = model.busy || !!model.saveError || !!courseSession?.disabled;

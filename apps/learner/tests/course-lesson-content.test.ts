@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { courseOutlineUnits, frenchCourses, frenchCourseLessonsByDay, getJapaneseDailyGuide, getLearnerGrammar,
   japaneseCourse, japaneseLessons, languageCurricula } from '@smartlingo/content';
-import { checkAnswer, courseDayProgressRevision, indexCourseProgress, lessonSchema, targetLanguages, type CourseEvent } from '@smartlingo/domain';
+import { checkAnswer, courseDayProgressRevision, indexCourseProgress, lessonSchema, normalizeAnswer, targetLanguages, type CourseEvent } from '@smartlingo/domain';
 import { buildCourseLesson, buildCourseStudy } from '@smartlingo/content';
 import { courseRecommendation, latestCourseStudy } from '../src/course/courseRecommendation';
 
@@ -76,12 +76,14 @@ test('Japanese course views reuse the original matching and sentence-building ma
   }
 });
 
-function canAssemble(tokens: readonly string[], answer: string): boolean {
-  if (!tokens.length) return answer === '';
+function canAssemble(tokens: readonly string[], answer: string, prefix = ''): boolean {
+  const goal = normalizeAnswer(answer);
   return tokens.some((token, index) => {
-    if (tokens.length === 1) return token === answer;
-    return answer.startsWith(token + ' ')
-      && canAssemble([...tokens.slice(0, index), ...tokens.slice(index + 1)], answer.slice(token.length + 1));
+    const candidate = `${prefix} ${token}`.trim();
+    const normalized = normalizeAnswer(candidate);
+    if (tokens.length === 1) return normalized === goal;
+    return (normalized === goal || goal.startsWith(`${normalized} `))
+      && canAssemble([...tokens.slice(0, index), ...tokens.slice(index + 1)], answer, candidate);
   });
 }
 

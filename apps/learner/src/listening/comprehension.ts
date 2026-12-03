@@ -8,6 +8,9 @@ export interface ListeningQuestion {
   meaning: string;
   reading?: string;
   prompt?: string;
+  responseMode?: 'choose-detail';
+  feedback?: string;
+  recording?: { url: string; credit: string };
   choices: string[];
   correctIndex: number;
 }

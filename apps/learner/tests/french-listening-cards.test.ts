@@ -34,7 +34,7 @@ test('identical pieces have independent positions and short answers split only w
   assert.deepEqual(buildFrenchListeningCards('…'), []);
 });
 
-test('all bundled French listening prompts reconstruct the words they play', () => {
+test('bundled French word-card prompts reconstruct the words they play', () => {
   const questions = [
     ...lessons.filter(lesson => lesson.language === 'fr-FR').map(buildLessonListeningQuestion),
     ...frenchCourses.flatMap(course => course.days.map(day => buildCourseListeningQuestion(course, day))),
@@ -42,6 +42,10 @@ test('all bundled French listening prompts reconstruct the words they play', () 
   const words = (text: string) => text.normalize('NFC').replace(/[^\p{L}\p{N}’'‐‑-]/gu, ' ').trim().replace(/\s+/gu, ' ');
   for (const question of questions) {
     assert.ok(question);
+    if (question.recording || question.responseMode === 'choose-detail') {
+      assert.equal(new Set(question.choices).size, 3, question.lessonId);
+      continue;
+    }
     const cards = buildFrenchListeningCards(question.sentence);
     assert.ok(cards.length >= 2 && cards.length <= 10, question.lessonId);
     assert.equal(new Set(cards.map(card => card.position)).size, cards.length, question.lessonId);

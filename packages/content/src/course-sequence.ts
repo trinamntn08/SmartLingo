@@ -33,6 +33,11 @@ export const courseSequence = [
   { slug: 'neighbourhood-wayfinding', prerequisites: ['workshop-check-in', 'directions'] },
   { slug: 'appointment-changes', prerequisites: ['workshop-check-in', 'calendar'] },
   { slug: 'travel-disruptions', prerequisites: ['appointment-changes', 'transport'] },
+  { slug: 'market-morning', prerequisites: ['groceries', 'numbers', 'neighbourhood-wayfinding'] },
+  { slug: 'health-follow-up', prerequisites: ['health', 'appointment-changes'] },
+  { slug: 'training-handover', prerequisites: ['education', 'work', 'appointment-changes'] },
+  { slug: 'service-complaints', prerequisites: ['shopping', 'past', 'opinions'] },
+  { slug: 'neighbourhood-projects', prerequisites: ['training-handover', 'opinions'] },
 ] as const;
 
 /** Keep each topic's authored lesson order; unknown/custom banks remain reachable at the end. */

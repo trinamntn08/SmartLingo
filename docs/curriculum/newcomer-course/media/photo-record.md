@@ -4,14 +4,14 @@
 
 | Asset record | Detail |
 | --- | --- |
-| Asset ID and file | `fr-repair-context-r1` · [Open the photo](repair-context.jpg) |
+| Asset ID and file | `fr-repair-context-r1` · [Open the photo](../../../../apps/learner/public/french-repairs/repair-context.jpg) |
 | Alt text | A resident points to a dripping pipe under the kitchen sink while a maintenance worker looks on. |
 | Production | Generated for SmartLingo on 3 December 2026 with the built-in OpenAI ImageGen tool. The tool supplied generation ID `exec-6a4d21bf-5c2e-459c-b76f-045e708648e7` and did not report a model version. |
 | Inputs | Original prompt below and two SmartLingo-generated style references, [French street](../../../../apps/learner/public/learning-scenes/french-street.jpg) and [Japanese street](../../../../apps/learner/public/learning-scenes/japanese-street.jpg). Their generation records and hashes are in [Media sources](../../../MEDIA_SOURCES.md#image-generation-prompts). |
 | Original | 1536 × 1024 PNG, SHA-256 `1400f652c2caa1359741af2bc51a5b5e4c5da9f3f736facb35800051226acf3f`. |
 | Draft export | Full frame scaled to 1200 × 800 and encoded with FFmpeg as a 161,470-byte JPEG, quality 3, 4:2:0, metadata stripped. SHA-256 `91b7084da97986ecebf80a6908434782b787dc25fade082f77e554a36593b5a9`. |
 | Output rights | OpenAI assigns its rights in generated output to the user or customer to the extent permitted by law. This is the basis for using the generated photo in SmartLingo’s website, export and offline lesson pack, subject to the applicable terms and third-party rights. Terms inspected 3 December 2026. [Europe Terms of Use, Content](https://openai.com/policies/eu-terms-of-use/) · [Services Agreement, §4](https://openai.com/policies/services-agreement/) |
-| Review and release | SmartLingo visual-asset agent inspected the original, compared daylight and materials to both anchors, decoded the local JPEG and inspected its centre crop at the dialogue reader’s 200 × 100 and 112 × 56 sizes. Both retain the adults, pointing gesture, open cabinet and bowl. No visible branding, text, watermark, identifiable real person or third-party artwork was recognized. Owner visual and pedagogical review is pending. The JPEG travels with this review pack. |
+| Review and release | SmartLingo visual-asset agent inspected the original, compared daylight and materials to both anchors, decoded the local JPEG and inspected its centre crop at the dialogue reader’s 200 × 100 and 112 × 56 sizes. Both retain the adults, pointing gesture, open cabinet and bowl. No visible branding, text, watermark, identifiable real person or third-party artwork was recognized. Owner visual and pedagogical review is pending. The JPEG is bundled with the local learner preview. |
 
 ## Generation prompt
 

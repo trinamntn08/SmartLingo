@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, t
 import type { TargetLanguage } from '@smartlingo/domain';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useVisitState } from '../app/WebNavigation';
-import { audio } from '../audio';
+import { audio, playListeningRecording } from '../audio';
 import { Button } from '../ui/controls';
 import { Icon } from '../ui/Icon';
 import { PracticeFeedback } from '../ui/PracticeFeedback';
@@ -39,12 +39,13 @@ export function ListeningQuestionPlayer({ question, revision, position, total, a
 }) {
   // A changed recording, prompt or answer set needs a clean attempt.
   const attemptKey = JSON.stringify(['listening-attempt', question.id, revision, question.sentence, question.reading,
-    question.prompt, question.meaning, question.choices, question.correctIndex]);
+    question.prompt, question.meaning, question.choices, question.correctIndex, question.recording?.url, question.responseMode]);
   const [attempt, setAttempt] = useVisitState(attemptKey, emptyAttempt);
   const { selected, selectedCards, checked, transcriptOverride, usedTranscript, played } = attempt;
   const embedded = position === undefined || total === undefined;
-  const cards = useMemo(() => embedded && question.language === 'fr-FR' ? buildFrenchListeningCards(question.sentence) : [],
-    [embedded, question.language, question.sentence]);
+  const useWordCards = embedded && !question.recording && question.responseMode !== 'choose-detail' && question.language === 'fr-FR';
+  const cards = useMemo(() => useWordCards ? buildFrenchListeningCards(question.sentence) : [],
+    [useWordCards, question.sentence]);
   const wordCards = cards.length > 1;
   const orderedCards = useMemo(() => [...cards].sort((left, right) => left.position - right.position), [cards]);
   const ready = wordCards ? selectedCards.length === cards.length : selected !== null;
@@ -98,7 +99,10 @@ export function ListeningQuestionPlayer({ question, revision, position, total, a
     setError('');
     setPlaying(true);
     setAttempt(previous => ({ ...previous, played: true }));
-    try { await audio.speak(question.sentence, question.language as TargetLanguage); }
+    try {
+      if (question.recording) await playListeningRecording(question.recording.url);
+      else await audio.speak(question.sentence, question.language as TargetLanguage);
+    }
     catch {
       if (current !== request.current) return;
       setError('Audio could not play. Try again or use the transcript.');
@@ -132,7 +136,8 @@ export function ListeningQuestionPlayer({ question, revision, position, total, a
     playerRef.current?.focus();
   }
 
-  const playLabel = playing ? 'Stop audio' : played ? 'Replay sentence' : 'Play sentence';
+  const audioLabel = question.recording ? 'voicemail' : 'sentence';
+  const playLabel = playing ? 'Stop audio' : `${played ? 'Replay' : 'Play'} ${audioLabel}`;
   const canRetry = embedded && !wordCards && checked && !isCorrect;
   const answer = question.choices[question.correctIndex];
   const matchesTranslation = answer === question.meaning;
@@ -169,11 +174,13 @@ export function ListeningQuestionPlayer({ question, revision, position, total, a
       </View>
     </View>
     <View style={[layout.answers, compact && layout.answersCompact]}>
+      {question.recording && <Text style={s.muted}>{question.recording.credit}</Text>}
       {!!error && <Text accessibilityRole="alert" style={[s.muted, layout.error]}>{error}</Text>}
       {transcriptVisible && <View nativeID={transcriptId} testID="listening-transcript" style={layout.transcript}>
         <Text style={s.eyebrow}>Transcript</Text>
         <Text {...languageProps} style={[s.body, layout.transcriptSentence]}>{question.sentence}</Text>
         {!!question.reading && <Text {...languageProps} style={s.muted}>{question.reading}</Text>}
+        {question.recording && <Text style={s.body}>{question.meaning}</Text>}
       </View>}
       {wordCards && !passed && <ListeningWordCards cards={cards} selected={selectedCards} onToggle={toggleCard} />}
       {!wordCards && <View style={layout.question}>
@@ -190,10 +197,11 @@ export function ListeningQuestionPlayer({ question, revision, position, total, a
           <Text style={s.body}>{isCorrect ? question.meaning : 'Replay the sentence or tap a card to move it back.'}</Text>
           {isCorrect && usedTranscript && <Text style={s.muted}>You used transcript support for this sentence.</Text>}
         </> : <>
-          {!matchesTranslation && <Text style={s.muted}>{question.meaning}</Text>}
-          <Text style={s.muted}>{usedTranscript ? 'You used transcript support for this sentence.' : played
+          {question.feedback && <Text style={s.body}>{question.feedback}</Text>}
+          {!matchesTranslation && !question.recording && <Text style={s.muted}>{question.meaning}</Text>}
+          {!question.recording && <Text style={s.muted}>{usedTranscript ? 'You used transcript support for this sentence.' : played
             ? 'Replay and compare the sentence with its meaning.' : embedded
-              ? 'Replay the sentence and listen for the answer.' : 'Try listening before answering the next sentence.'}</Text>
+              ? 'Replay the sentence and listen for the answer.' : 'Try listening before answering the next sentence.'}</Text>}
         </>}
       </PracticeFeedback>}
       {(!passed || next || canRetry) && <View style={[layout.footer, embedded && layout.embeddedFooter]}>

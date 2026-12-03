@@ -1,10 +1,13 @@
 import { openCourseSchema, type CourseDay, type Lesson, type OpenCourse } from '@smartlingo/domain';
 import type { FrenchTransferTask } from './french-practice/types';
+import { repairCapstone } from './topics/french-repairs';
+import type { FrenchCourseUnit } from './expansion/build';
 
 type DraftLevel = 'A1' | 'A2' | 'B1';
 type DraftTasks = Readonly<Partial<Record<string, FrenchTransferTask>>>;
 
-export function buildFrenchCourses(opening: OpenCourse, drafts: Record<DraftLevel, readonly Lesson[]>, tasks: DraftTasks) {
+export function buildFrenchCourses(opening: OpenCourse, drafts: Record<DraftLevel, readonly Lesson[]>, tasks: DraftTasks,
+  repairLessons: readonly Lesson[], expansion: Record<DraftLevel, FrenchCourseUnit[]>) {
   const lessonsByDay = new Map<string, Lesson>();
 
   function addDays(courseId: string, lessons: readonly Lesson[], offset = 0): CourseDay[] {
@@ -55,6 +58,23 @@ export function buildFrenchCourses(opening: OpenCourse, drafts: Record<DraftLeve
     });
   }
 
+  function extendCourse(course: OpenCourse, additions: FrenchCourseUnit[], description: string, extendLast = false) {
+    const days = [...course.days];
+    const units = [...course.units!];
+    for (const [index, unit] of additions.entries()) {
+      const newDays = addDays(course.id, unit.lessons, days.length);
+      days.push(...newDays);
+      const dayIds = newDays.map(day => day.id);
+      if (extendLast && index === 0) {
+        const previous = units.pop()!;
+        units.push({ ...previous, outcome: unit.outcome, dayIds: [...previous.dayIds, ...dayIds] });
+      } else {
+        units.push({ id: `${course.id}.unit-${units.length + 1}`, title: unit.title, outcome: unit.outcome, dayIds });
+      }
+    }
+    return openCourseSchema.parse({ ...course, description, revision: course.revision + 1, units, days });
+  }
+
   const newA1 = addDays(opening.id, drafts.A1, opening.days.length);
   const firstUnit = opening.units![0];
   const a1 = openCourseSchema.parse({
@@ -69,9 +89,28 @@ export function buildFrenchCourses(opening: OpenCourse, drafts: Record<DraftLeve
     ],
     days: [...opening.days, ...newA1],
   });
-  const a2 = startCourse('fr.course-a2', 'French A2: Everyday independence', 'Change an appointment',
+  const appointments = startCourse('fr.course-a2', 'French A2: Everyday independence', 'Change an appointment',
     'Move an appointment, explain a conflict, suggest another time and verify the new details.', 'A2');
+  const repairs = addDays(appointments.id, repairLessons, appointments.days.length);
+  const finalRepair = repairs.at(-1)!;
+  finalRepair.blocks.push({ id: `${finalRepair.id}.case`, kind: 'reflection', title: 'Arrange a repair for a shared kitchen',
+    prompt: repairCapstone.prompt, modelTarget: repairCapstone.modelTarget,
+    modelMeaning: repairCapstone.modelMeaning, checklist: [repairCapstone.check] });
+  const a2 = openCourseSchema.parse({
+    ...appointments, revision: 2,
+    description: 'Change an appointment and arrange a home repair from the first report to a second visit.',
+    units: [...appointments.units!, {
+      id: 'fr.course-a2.unit-2', title: 'Arrange a home repair',
+      outcome: 'Report a fault, respond to a callback, arrange access and explain what still needs attention.',
+      dayIds: repairs.map(day => day.id),
+    }],
+    days: [...appointments.days, ...repairs],
+  });
   const b1 = startCourse('fr.course-b1', 'French B1: Explain, solve and participate', 'Get there when plans change',
     'Understand a transport disruption, compare routes and explain your revised plans.', 'B1');
-  return { courses: [a1, a2, b1] as const, lessonsByDay: lessonsByDay as ReadonlyMap<string, Lesson> };
+  return { courses: [
+    extendCourse(a1, expansion.A1, 'Meet people, find your way around the neighbourhood and shop at a morning market.', true),
+    extendCourse(a2, expansion.A2, 'Rearrange appointments, organise repairs and handle changes to a visit or training day.'),
+    extendCourse(b1, expansion.B1, 'Explain a disruption, resolve a service complaint and agree a neighbourhood project.'),
+  ] as const, lessonsByDay: lessonsByDay as ReadonlyMap<string, Lesson> };
 }

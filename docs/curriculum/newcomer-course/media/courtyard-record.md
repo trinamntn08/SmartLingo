@@ -4,7 +4,7 @@
 
 | Asset record | Detail |
 | --- | --- |
-| Asset ID and file | `fr-repair-courtyard-entry-r1` · [Open the illustration](courtyard-entry.jpg) |
+| Asset ID and file | `fr-repair-courtyard-entry-r1` · [Open the illustration](../../../../apps/learner/public/french-repairs/courtyard-entry.jpg) |
 | Alt text | An open wooden gate leads across a paved courtyard to a green door straight ahead. |
 | Production | Generated for SmartLingo on 3 December 2026 with built-in OpenAI ImageGen. Generation ID `exec-1a0fd9cc-8e36-4754-8a8b-6f5deaa3df17`. The generator did not report a model version. |
 | Inputs | Original text brief below. The [French street](../../../../apps/learner/public/learning-scenes/french-street.jpg) and [Japanese street](../../../../apps/learner/public/learning-scenes/japanese-street.jpg) photographs provided the palette and daylight references. [Source records](../../../MEDIA_SOURCES.md#image-generation-prompts) |

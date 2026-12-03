@@ -19,7 +19,9 @@ For a new entry, compare its **sense, register, English gloss and existing suppo
 
 ## Production order
 
-This is an authoring order, separate from the learner's route. Priority reflects consequences of a missed message, the number of people likely to need the task, prerequisite gaps and how much existing material can be reused. It is editorial judgement, without learner frequency data.
+The December preview now includes repair follow-through, A1 neighbourhood journeys and market errands, A2 health follow-up and training handovers. Their next step is owner review. Highest remaining writing priorities are the A1 booking and phone-number sequence, the A2 missed-connection case, and the forms and missing-detail reply for a local service. B1 complaint and neighbourhood-project units are also in the preview. [Available unit ranges](../../COURSE_CATALOGUE.md#guided-courses-and-new-topics)
+
+The table records the original authoring order. Priority reflects consequences of a missed message, the number of people likely to need the task, prerequisite gaps and how much existing material can be reused. It is editorial judgement, without learner frequency data.
 
 | Order | Work to deliver | Use existing material first | Ready for review when… |
 | --- | --- | --- | --- |

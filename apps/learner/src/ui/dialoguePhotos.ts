@@ -1,3 +1,4 @@
+import type { Lesson } from '@smartlingo/domain';
 import type { ContextPhoto } from './contextPhotos';
 
 const bistro: ContextPhoto = {
@@ -13,9 +14,19 @@ const workshop: ContextPhoto = {
   alt: 'Adults speaking at a neighbourhood workshop reception',
 };
 
-export function getLessonDialoguePhoto(lessonId: string): ContextPhoto | undefined {
-  if (lessonId.startsWith('fr.restaurant.')) return bistro;
-  if (lessonId.startsWith('fr.greetings.')) return neighbours;
+export function getLessonDialoguePhoto(lesson: Lesson): ContextPhoto | undefined {
+  const { id, status, revision } = lesson;
+  if (id.startsWith('fr.restaurant.')) return bistro;
+  if (id.startsWith('fr.greetings.')) return neighbours;
+  if (status !== 'draft' || revision !== 1) return;
+  if (id === 'fr.housing.describe-an-ongoing-fault') return {
+    uri: '/french-repairs/repair-context.jpg',
+    alt: 'A resident points to a dripping pipe under the kitchen sink while a maintenance worker looks on.',
+  };
+  if (id === 'fr.housing.give-access-instructions') return {
+    uri: '/french-repairs/courtyard-entry.jpg',
+    alt: 'An open wooden gate leads across a paved courtyard to a green door straight ahead.',
+  };
   return undefined;
 }
 

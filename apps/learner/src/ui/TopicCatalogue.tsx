@@ -171,7 +171,7 @@ function TopicGrid({ topics, model, language, disabled, onSelect }: {
   topics: BrowseTopic[]; model: LearningModel; language: TargetLanguage; disabled: boolean; onSelect: (name: string) => void;
 }) {
   const [gridWidth, setGridWidth] = useState(0);
-  const columns = gridWidth >= 740 ? 3 : gridWidth >= 480 ? 2 : 1;
+  const columns = gridWidth >= 720 ? 2 : 1;
   const width = columns === 1 ? '100%' : (gridWidth - tileGap * (columns - 1)) / columns;
   const kanaCompletions = language === 'ja-JP' && !model.loadError ? alphabetProgress(model.events).completedIds : undefined;
   return <View onLayout={event => setGridWidth(Math.floor(event.nativeEvent.layout.width))} style={[s.split, { gap: tileGap }]}>
@@ -202,9 +202,9 @@ function TopicTile({ topic, width, events, kanaCompletions, language, disabled, 
   return <Pressable accessibilityRole="button" accessibilityLabel={`Topic ${topic.name}`} aria-describedby={summaryId}
     accessibilityState={{ disabled }} disabled={disabled} {...routePress(disabled ? undefined : href, onSelect)}
     onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onHoverIn={() => setHovered(true)} onHoverOut={() => setHovered(false)}
-    style={({ pressed }) => [s.card, layout.tile, compact && layout.tileCompact, { width }, !disabled && hovered && layout.tileHover, focused && layout.focus,
+    style={({ pressed }) => [layout.tile, compact && layout.tileCompact, { width }, !disabled && hovered && layout.tileHover, focused && layout.focus,
       pressed && { opacity: tokens.opacity.pressed }, disabled && { opacity: tokens.opacity.disabled }]}>
-    <View style={[layout.tileArt, compact && layout.tileArtCompact]}><CatalogueTopicCover topic={topic} thumbnail={compact} /></View>
+    <View style={[layout.tileArt, compact && layout.tileArtCompact]}><CatalogueTopicCover topic={topic} thumbnail /></View>
     <View style={layout.tileBody}>
       <View style={layout.tileTitle}>
         <Text style={[s.heading, layout.tileName]}>{topic.name}</Text>
@@ -246,15 +246,16 @@ const layout = StyleSheet.create({
     flex: 1, paddingVertical: 8, paddingRight: 8, outlineWidth: 0 },
   levels: { gap: tokens.space.xs },
   focus: { outlineColor: colors.focusRing, outlineWidth: tokens.focus.outlineWidth, outlineOffset: 2, outlineStyle: 'solid' },
-  tile: { minWidth: 0, flexShrink: 1, gap: 0, padding: 8, boxShadow: 'none' },
-  tileCompact: { flexDirection: 'row', alignItems: 'center' },
-  tileHover: { backgroundColor: colors.sand },
-  tileArt: { borderRadius: tokens.radius.sm, overflow: 'hidden' },
-  tileArtCompact: { width: 64, height: 72, flexShrink: 0 },
-  tileBody: { padding: 12, gap: tokens.space.xs, flex: 1, minWidth: 0 },
+  tile: { minWidth: 0, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 16,
+    paddingVertical: 16, paddingHorizontal: 4, borderBottomWidth: 1, borderColor: colors.line },
+  tileCompact: { gap: 12 },
+  tileHover: { backgroundColor: colors.soft },
+  tileArt: { width: 88, height: 88, flexShrink: 0, borderRadius: tokens.radius.sm, overflow: 'hidden' },
+  tileArtCompact: { width: 64, height: 72 },
+  tileBody: { gap: tokens.space.xs, flex: 1, minWidth: 0 },
   tileTitle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: tokens.space.sm },
   tileName: { ...tokens.typography.compactHeading, flexShrink: 1, fontSize: 20, lineHeight: 26 },
   sample: { ...tokens.typography.caption, color: colors.muted },
-  tileSummary: { gap: 2, marginTop: 'auto', paddingTop: 8 },
+  tileSummary: { gap: 2, paddingTop: 4 },
   tileCount: { ...tokens.typography.caption, color: colors.ink, fontVariant: ['tabular-nums'] },
 });

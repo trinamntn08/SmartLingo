@@ -257,7 +257,7 @@ test('French course history keeps the six-step strip separate from the course ou
   expect(await storedEvents<CourseEvent>(page, 'courseEvents')).toEqual(initialEvents);
 
   await dialogue.focus();
-  await expect(dialogue).toHaveCSS('outline-width', '0px');
+  await expect(dialogue).toHaveCSS('outline-width', '3px');
   await expect(dialogue).toHaveCSS('outline-style', 'solid');
   await expect(dialogue.getByText(/^(Read|Read dialogue)$/u)).toHaveCSS('text-decoration-line', 'underline');
   await dialogue.press('Enter');

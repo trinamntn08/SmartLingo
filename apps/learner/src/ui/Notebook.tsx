@@ -79,7 +79,7 @@ function NotebookCard({ entry, model, visible }: { entry: NotebookEntry; model: 
   const [saved, setSaved] = useState(false);
   const [voiceError, setVoiceError] = useState('');
   const isTextAbbreviation = !japanese && textAbbreviations.get(entry.sourceEntryId) === normalizeSearch(entry.target);
-  function edit() { setTarget(entry.target); setMeaning(entry.meaning); setExample(entry.example); setReading(entry.reading ?? ''); setExampleReading(entry.exampleReading ?? ''); setEditing(true); setSaved(false); }
+  function edit() { setTarget(entry.target); setMeaning(entry.meaning); setExample(entry.example); setReading(entry.reading ?? ''); setExampleReading(entry.exampleReading ?? ''); setError(''); setEditing(true); setSaved(false); }
   function save() {
     const result = notebookEntrySchema.safeParse({ ...entry, target, meaning, example,
       ...(japanese ? { reading: reading.trim() || undefined, exampleReading: exampleReading.trim() || undefined } : {}), updatedAt: new Date().toISOString() });
@@ -113,7 +113,7 @@ function NotebookCard({ entry, model, visible }: { entry: NotebookEntry; model: 
       {!!entry.exampleReading && <Text style={s.muted}>{entry.exampleReading}</Text>}
     </View>}
     <View style={notebookStyles.actions}><Button quiet compact icon="edit" disabled={model.blocked} onPress={edit}>Edit note</Button></View>
-    {saved && <Text accessibilityLiveRegion="polite" style={s.muted}>Changes saved in this browser.</Text>}
+    {saved && <Text accessibilityLiveRegion="polite" style={s.muted}>Changes saved on this device.</Text>}
   </>}</View>;
 }
 

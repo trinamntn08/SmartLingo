@@ -48,10 +48,10 @@ test('Japanese readings, B1 browsing, notebook capture and exact resume stay sep
   await page.keyboard.press('Enter');
   await expect(button(page, 'Next')).toBeEnabled();
   await expect(button(page, 'Authorship and review')).toHaveCount(0);
-  const japaneseTranscript = panel(page).getByTestId('dialogue-japanese-transcript');
+  const japaneseTranscript = panel(page).getByTestId('bilingual-dialogue');
   await expect(japaneseTranscript.getByText('Konnichiwa. Tanaka desu.', { exact: true })).toBeVisible();
   await expect(japaneseTranscript.getByText('Sumimasen. Mou ichido, yukkuri onegai shimasu.', { exact: true })).toBeVisible();
-  await expect(panel(page).getByTestId('dialogue-english-transcript').getByText('Hello. I am Tanaka.', { exact: true })).toBeVisible();
+  await expect(panel(page).getByTestId('bilingual-dialogue').getByText('Hello. I am Tanaka.', { exact: true })).toBeVisible();
   await openCourseOutline(panel(page));
   const outline = panel(page).getByRole('navigation', { name: 'Course outline' });
   const days = outline.getByRole('link', { name: /^Choose lesson / });
@@ -145,7 +145,7 @@ test('Japanese readings, B1 browsing, notebook capture and exact resume stay sep
   await notebook.getByRole('textbox', { name: 'Example kana reading', exact: true }).fill('れいぶんのよみ');
   await notebook.getByRole('button', { name: 'Save changes', exact: true }).click();
   await page.getByRole('textbox', { name: 'Search notebook', exact: true }).fill('');
-  await expect(page.getByText('Changes saved in this browser.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Changes saved on this device.', { exact: true })).toBeVisible();
   await page.getByRole('textbox', { name: 'Search notebook', exact: true }).fill('じぶんのよみ');
   await expect(notebook.getByText('My Japanese study note', { exact: true })).toBeVisible();
   await expect(page.getByText('Japanese → meaning', { exact: true })).toBeVisible();

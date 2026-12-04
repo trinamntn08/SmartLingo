@@ -44,6 +44,8 @@ export function LearningHub({ language, lessons, model, mode, kanaLesson, onMode
   const sectionNavigation = <View style={[hub.sectionNavigation, materialFirst && hub.trailingNavigation]}>
     <View role="navigation" accessibilityLabel="Learning sections" style={hub.modes}>
       {learnModes.map(choice => <Button compact quiet key={choice} selected={choice === mode} disabled={disabled} onPress={() => onMode(choice)} href={hrefForMode(choice)}>{choice}</Button>)}
+    </View>
+    <View style={hub.destinations}>
       {courseShortcut}
       <Button nativeID="learn-courses-trigger" compact quiet icon="layers" href={routeHref(catalogueRoute)}
         disabled={disabled} onPress={() => navigate(catalogueRoute)}>Courses</Button>
@@ -75,7 +77,10 @@ export function LearningHub({ language, lessons, model, mode, kanaLesson, onMode
 function CompactCourseEntry({ course, day, status, loading, disabled, href, onOpen }: CourseLaunchProps) {
   return <View style={[s.card, hub.courseEntry]} testID="open-course-panel">
     <Text style={hub.courseTitle}>{course.title}</Text>
-    <Text style={s.body}>{loading ? 'Loading course progress…' : `Lesson ${day.dayNumber}: ${day.title}`}</Text>
+    {loading ? <Text accessibilityLiveRegion="polite" style={s.muted}>Loading course progress…</Text> : <>
+      <Text accessibilityRole="header" aria-level={2} style={hub.lessonTitle}>Lesson {day.dayNumber}: {day.title}</Text>
+      <Text style={s.muted}>{day.outcome}</Text>
+    </>}
     {status === 'unavailable' && <Text accessibilityLiveRegion="polite" style={s.muted}>Saved course progress is unavailable. You can still study.</Text>}
     <View style={hub.modes}>
       <Button compact primary href={href} disabled={loading || disabled} onPress={onOpen}>Open course</Button>
@@ -85,11 +90,14 @@ function CompactCourseEntry({ course, day, status, loading, disabled, href, onOp
 
 const hub = StyleSheet.create({
   page: { gap: 20, minWidth: 0 },
-  sectionNavigation: { gap: 4, paddingBottom: 8, borderBottomWidth: 1, borderColor: colors.line },
+  sectionNavigation: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between',
+    gap: 8, paddingBottom: 12, borderBottomWidth: 1, borderColor: colors.line, minWidth: 0 },
   trailingNavigation: { paddingBottom: 0, paddingTop: 8, borderBottomWidth: 0, borderTopWidth: 1 },
-  modes: { ...s.row, gap: 4 },
-  courseEntry: { padding: 12, gap: 4 },
+  modes: { ...s.row, gap: 4, minWidth: 0, maxWidth: '100%', flexShrink: 1 },
+  destinations: { ...s.row, gap: 4, minWidth: 0, maxWidth: '100%', flexShrink: 1 },
+  courseEntry: { padding: 16, gap: 8, borderWidth: 0, borderBottomWidth: 1, borderRadius: 0, boxShadow: 'none' },
   courseTitle: { ...designTokens.typography.smallLabel, color: colors.primary },
+  lessonTitle: { ...designTokens.typography.compactHeading, color: colors.ink },
 });
 
 function ListeningSection({ lessons, language, active }: { lessons: Lesson[]; language: TargetLanguage; active: boolean }) {

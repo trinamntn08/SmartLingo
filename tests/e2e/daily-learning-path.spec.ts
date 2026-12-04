@@ -71,7 +71,7 @@ test('solving the sentence early leaves the answer and the lesson steps availabl
   await buildAcceptedSentence(page, lesson);
   await expect(panel(page).getByText(lesson.sentenceActivity.answers[0], { exact: true })).toBeVisible();
   await expect(panel(page).getByText('Sentence solved', { exact: true })).toHaveCount(0);
-  await expect(panel(page).getByText(lesson.sentenceActivity.explanation, { exact: true })).toHaveCount(0);
+  await expect(panel(page).getByText(lesson.sentenceActivity.explanation, { exact: true })).toBeVisible();
   await expect(panel(page).getByRole('button', { name: 'Review key phrases', exact: true })).toHaveCount(0);
   await expect(panel(page).getByRole('heading', { name: 'Related practice', exact: true })).toHaveCount(0);
   await expect(panel(page).getByRole('navigation', { name: 'Lesson steps' })

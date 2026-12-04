@@ -1,4 +1,4 @@
-import { expectGrammarNote, guidedLessonButton, expectDialoguePhoto, expectFrenchTranscripts, openGrammar, openKeyPhrases, openRestaurant, openTopic, studyKeyPhrasesAndOpenMatch } from './learner-journeys';
+import { expectGrammarNote, guidedLessonButton, expectDialoguePhoto, expectPairedFrenchDialogue, openGrammar, openKeyPhrases, openRestaurant, openTopic, studyKeyPhrasesAndOpenMatch } from './learner-journeys';
 import { test, expect, type Page } from '@playwright/test';
 import { getFrenchTopicPractice, getLearnerGrammar, lessons, restaurantLesson } from '@smartlingo/content';
 
@@ -12,7 +12,7 @@ async function expectNoHorizontalOverflow(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 }
 
-test('the food-needs dialogue keeps the complete French and English transcripts separate', async ({ page }) => {
+test('the food-needs dialogue pairs every French turn with its English translation', async ({ page }) => {
   await page.route('**/127.0.0.1:3001/**', route => route.abort());
   await page.goto('/');
   await openTopic(page, 'Restaurant');
@@ -20,9 +20,9 @@ test('the food-needs dialogue keeps the complete French and English transcripts 
   const stage = page.getByTestId('lesson-stage');
   const lesson = lessons.find(item => item.id === 'fr.restaurant.explain-food-needs')!;
   const brief = getLearnerGrammar(lesson);
-  const { french } = await expectFrenchTranscripts(stage, lesson.dialogue);
-  await expectDialoguePhoto(stage, 'french-bistro-dialogue.jpg');
-  await expect(french.getByRole('button', { name: `Listen to ${lesson.dialogue[0].target}`, exact: true })).toBeVisible();
+  const dialogue = await expectPairedFrenchDialogue(stage, lesson.dialogue);
+  await expectDialoguePhoto(page.getByRole('main'), 'french-bistro-dialogue.jpg');
+  await expect(dialogue.getByRole('button', { name: `Listen to ${lesson.dialogue[0].target}`, exact: true })).toBeVisible();
   const grammar = stage.getByTestId('grammar-note');
   await expect(grammar).toHaveCount(0);
   await expect(button(page, 'Next')).toBeVisible();
@@ -30,7 +30,7 @@ test('the food-needs dialogue keeps the complete French and English transcripts 
   await button(page, 'Next').click();
   const label = stage.getByRole('heading', { name: 'Key phrases', exact: true });
   await expect(label).toBeFocused();
-  await expect(label).toHaveCSS('opacity', '0');
+  await expect(label).toHaveCSS('opacity', '1');
   await expect(grammar).toHaveCount(0);
   await button(page, 'Next').click();
   await expect(page).toHaveURL(`/lesson/fr/${lesson.id}/grammar`);
@@ -139,7 +139,7 @@ test('restaurant details are visible directly and practice/notebook completion s
   await button(page, 'Edit note').click();
   await page.getByRole('textbox', { name: 'English meaning', exact: true }).fill('My morning greeting');
   await button(page, 'Save changes').click();
-  await expect(page.getByText('Changes saved in this browser.')).toBeVisible();
+  await expect(page.getByText('Changes saved on this device.')).toBeVisible();
   await page.reload();
   await expect(page.getByText('My morning greeting')).toBeVisible();
   await openTopic(page, restaurantLesson.topic);
@@ -176,7 +176,7 @@ test('stale tab capture preserves another tab’s notebook edit', async ({ page,
   await button(page, 'Edit note').click();
   await page.getByRole('textbox', { name: 'English meaning', exact: true }).fill('Keep my personal note');
   await button(page, 'Save changes').click();
-  await expect(page.getByText('Changes saved in this browser.')).toBeVisible();
+  await expect(page.getByText('Changes saved on this device.')).toBeVisible();
   await button(stale, 'Save bonjour').click();
   await expect(button(stale, 'Unsave bonjour')).toHaveAttribute('aria-pressed', 'true');
   await button(stale, 'Review').click();

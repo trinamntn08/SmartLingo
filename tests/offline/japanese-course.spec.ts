@@ -36,7 +36,7 @@ test('Japanese B1 study, readings, saved vocabulary and exact cursor cold-start 
   await cold.goBack();
   const day = japaneseCourse.days.at(-1)!;
   await catalogue.getByRole('link', { name: `Lesson ${day.dayNumber}: ${day.title}`, exact: true }).click();
-  await expect(panel.getByTestId('dialogue-japanese-transcript').getByText('Bii-shitsu nara niji kara tsukaemasu ne.', { exact: true })).toBeVisible();
+  await expect(panel.getByTestId('bilingual-dialogue').getByText('Bii-shitsu nara niji kara tsukaemasu ne.', { exact: true })).toBeVisible();
   await panel.getByRole('navigation', { name: 'Lesson steps' }).getByRole('link', { name: 'Key phrases', exact: true }).click();
   const path = `/course/ja/${japaneseCourse.id}/${day.id}/lesson-vocabulary`;
   await expect(cold).toHaveURL(url => url.pathname === path);

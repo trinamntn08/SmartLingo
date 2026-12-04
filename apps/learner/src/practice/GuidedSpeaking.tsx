@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { Lesson, TargetLanguage } from '@smartlingo/domain';
-import { Platform, Text, View, useWindowDimensions } from 'react-native';
+import { Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useNavigation, useVisitState } from '../app/WebNavigation';
 import { audio } from '../audio';
 import { WordPlaybackButton } from '../audio/WordPlaybackButton';
@@ -23,11 +23,11 @@ export function GuidedSpeaking({ lessons }: { lessons: Lesson[] }) {
     if (!choice) return;
     navigate({ kind: 'speaking', language: choice.language as TargetLanguage, topic: speaking?.topic, lessonId: id, revision: choice.revision, line: 1 });
   }
-  return <View testID="guided-speaking" style={t.page}>
+  return <View testID="guided-speaking" style={[t.page, layout.page]}>
     <ScreenHeader eyebrow="Say it in context" title="Speaking practice" subtitle={compact ? 'Listen to your partner. Try your reply aloud.' : 'Take a part in an everyday conversation. Listen to your partner, then try your own reply.'} />
     {speaking?.lessonId && !selected && lesson && <Text accessibilityLiveRegion="polite" style={s.muted}>That dialogue is unavailable. An available dialogue is shown instead.</Text>}
     {!lesson ? <View style={t.panel}><Text style={s.body}>No scripted dialogues are available yet. Choose another language or return to vocabulary and lessons to study useful phrases.</Text></View> : <View style={t.board}>
-      <View style={[t.side, compact ? { gap: 8 } : t.panel]}>
+      <View style={[t.side, compact ? { gap: 12 } : t.panel]}>
       {!compact && <View style={s.row}><View style={[t.icon, { backgroundColor: colors.brandTint }]}><Icon name="mic" size={24} /></View><Text accessibilityRole="header" style={t.sectionTitle}>Set the scene</Text></View>}
       {Platform.OS === 'web' ? <label htmlFor={selectId} style={{ color: colors.ink, fontFamily: designTokens.typography.body.fontFamily, fontSize: designTokens.typography.label.fontSize, display: 'grid', gap: 8, minWidth: 0 }}>Speaking lesson
         <select id={selectId} value={lesson.id} onChange={event => chooseLesson(event.target.value)} style={{ width: '100%', maxWidth: '100%', minWidth: 0, minHeight: 48, padding: 10, border: `1px solid ${colors.inputBorder}`, borderRadius: 12, color: colors.ink, background: colors.card, fontSize: designTokens.typography.body.fontSize }}>
@@ -62,7 +62,7 @@ function DialoguePractice({ lesson }: { lesson: Lesson }) {
       { repeat: options.repeat, snapshot: { [`${stateKey}:role`]: selectedRole, [`${stateKey}:reading`]: options.reading ?? false } });
   }
   return <View style={[t.main, t.panel, compact && { padding: 18, gap: 14 }]}>
-    <Text style={s.eyebrow}>Choose your role</Text>
+    <View style={t.stack}><Text style={s.eyebrow}>Choose your role</Text><Text style={s.muted}>Take one part. The other lines are your partner’s replies.</Text></View>
     <View style={s.row}>{roles.map(choice => <Button compact={compact} key={choice} selected={choice === role} label={`Practise as ${choice}`} onPress={() => {
       if (choice !== role || index !== 0) openLine(0, choice, { repeat: true });
     }}>{choice}</Button>)}</View>
@@ -97,21 +97,22 @@ function DialogueRound({ lesson, role, index, stateKey, onNext, onRepeat }: {
   return <View style={{ gap: compact ? 14 : 22, minWidth: 0 }}>
     <View style={t.panelHeader}><Text accessibilityLiveRegion="polite" style={s.eyebrow}>Line {index + 1} of {lesson.dialogue.length}</Text><Text style={t.label}>{ownLine ? 'Your turn' : 'Your partner'} · {line.role}</Text></View>
     <View style={s.progressTrack}><View style={[s.progressFill, { width: `${(index + 1) / lesson.dialogue.length * 100}%` }]} /></View>
-    <View testID="speaking-line" style={[t.stage, { backgroundColor: ownLine ? colors.goldTint : colors.soft, paddingVertical: compact ? 18 : 30 }, compact && { paddingHorizontal: 18, gap: 14 }]}>
-      {!compact && <View style={s.row}><Icon name={ownLine ? 'mic' : 'headphones'} size={24} /><Text style={s.eyebrow}>{ownLine ? 'Your reply' : 'Listen to your partner'}</Text></View>}
-      <Text style={t.label}>English meaning</Text><Text style={s.body}>{line.meaning}</Text>
+    <View testID="speaking-line" style={[t.stage, layout.dialogueStage, { backgroundColor: ownLine ? colors.goldTint : colors.brandTint, borderColor: ownLine ? colors.yellow : colors.brandBorder, paddingVertical: compact ? 18 : 30 }, compact && { paddingHorizontal: 16, gap: 14 }]}>
+      <View style={s.row}><Icon name={ownLine ? 'mic' : 'headphones'} size={24} /><Text style={s.eyebrow}>{ownLine ? 'Your reply' : 'Listen to your partner'}</Text></View>
+      {ownLine && <View style={t.stack}><Text style={t.label}>English meaning</Text><Text style={s.body}>{line.meaning}</Text></View>}
       {(!ownLine || revealed) ? <>
         <WordPlaybackButton testID="speaking-target" text={line.target} language={lesson.language as TargetLanguage}
           textStyle={[s.target, { fontSize: 31, lineHeight: 43, fontWeight: '500' }]} playing={playing}
           label={ownLine ? 'Listen to model reply' : 'Listen to partner'} onPress={() => void play()} />
         {!!line.reading && <>
           <View style={s.row}><Button selected={reading} onPress={() => setReading(value => !value)}>{reading ? 'Hide reading' : 'Show reading'}</Button></View>
-          {reading && <Text style={s.body}>{line.reading}</Text>}
+          {reading && <Text {...(Platform.OS === 'web' ? { lang: lesson.language } : { accessibilityLanguage: lesson.language })} style={s.muted}>{line.reading}</Text>}
         </>}
       </> : <>
         <Text style={s.muted}>Try saying this meaning in your own words, then compare with the model.</Text>
         <View style={s.row}><Button onPress={() => setRevealed(true)}>Show model reply</Button></View>
       </>}
+      {!ownLine && <View style={t.stack}><Text style={t.label}>English meaning</Text><Text style={s.body}>{line.meaning}</Text></View>}
       {ownLine && revealed && <Text style={s.muted}>Model-supported practice. Other suitable replies may also work.</Text>}
     </View>
     {playing && <Text accessibilityLiveRegion="polite" style={s.muted}>Preparing or playing dialogue audio…</Text>}
@@ -123,3 +124,8 @@ function DialogueRound({ lesson, role, index, stateKey, onNext, onRepeat }: {
     </View>
   </View>;
 }
+
+const layout = StyleSheet.create({
+  page: { width: '100%', maxWidth: 1120, alignSelf: 'center' },
+  dialogueStage: { borderWidth: 1, minWidth: 0 },
+});

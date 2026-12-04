@@ -44,7 +44,7 @@ test('personal word works without API, survives edits/reload, enters review and 
   await page.getByRole('button', { name: 'Edit note', exact: true }).click();
   await page.getByRole('textbox', { name: 'English meaning', exact: true }).fill('My phrase for meeting again today');
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
-  await expect(page.getByText('Changes saved in this browser.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Changes saved on this device.', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Reveal meaning', exact: true }).click();
   await page.getByRole('button', { name: 'Needed help', exact: true }).click();
   await expect(page.getByText('You’re up to date for today.', { exact: true })).toBeVisible();

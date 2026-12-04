@@ -46,7 +46,7 @@ export function CourseLaunchCard({ course, day, status, resumeStage, loading, hr
   ]}>
     <View style={[launch.copy, compact && launch.copyCompact]}>
       {featured && !loading && <Text style={launch.featureContext}>
-        {status === 'resume' && resumeStage ? `Continue ? Step ${courseLessonStages.indexOf(resumeStage) + 1} of ${courseLessonStages.length}` : course.title}
+        {status === 'resume' && resumeStage ? `Continue · Step ${courseLessonStages.indexOf(resumeStage) + 1} of ${courseLessonStages.length}` : course.title}
       </Text>}
       {showCourseName && <Text accessibilityRole="header" aria-level={2} style={launch.courseTitle}>
         {course.title}

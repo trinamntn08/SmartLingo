@@ -136,10 +136,10 @@ function LessonPicker({ id, lessons, selected, onChoose, compact }: {
 
 const layout = StyleSheet.create({
   page: { alignSelf: 'center', width: '100%', maxWidth: 840, minWidth: 0, gap: 16 },
-  pageHeader: { ...s.row, justifyContent: 'space-between', columnGap: 16, rowGap: 0 },
+  pageHeader: { ...s.row, justifyContent: 'space-between', columnGap: 16, rowGap: 8 },
   destinationHeading: { outlineWidth: 0 },
-  lessonRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 },
-  lessonTitle: { flex: 1, minWidth: 0, fontSize: 20, lineHeight: 28, letterSpacing: -0.3 },
+  lessonRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, minWidth: 0 },
+  lessonTitle: { flexGrow: 1, flexShrink: 1, flexBasis: 240, minWidth: 0, fontSize: 22, lineHeight: 30, letterSpacing: -0.3 },
   picker: { padding: 12, gap: 8 },
   pickerRows: { padding: 4, gap: 4 },
 });

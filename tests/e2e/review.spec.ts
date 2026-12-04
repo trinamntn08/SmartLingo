@@ -50,7 +50,7 @@ test('manual review saves once, retries safely, survives reload and follows loca
   await page.getByRole('button', { name: 'Edit note', exact: true }).click();
   await page.getByRole('textbox', { name: 'English meaning', exact: true }).fill('A revised greeting');
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
-  await expect(page.getByText('Changes saved in this browser.')).toBeVisible();
+  await expect(page.getByText('Changes saved on this device.')).toBeVisible();
   await expect(page.getByText('1 card due', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Remembered', exact: true })).toHaveCount(0);
 });

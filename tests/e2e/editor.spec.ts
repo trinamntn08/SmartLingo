@@ -71,7 +71,7 @@ test('isolated editor draft, preview and explicit publication reach cached learn
   await page.getByRole('button', { name: 'Preview saved revision', exact: true }).click();
   await expect(page.getByText(`Saved revision ${restaurantLesson.revision + 1} · temporary practice`, { exact: true })).toBeVisible();
   await expect(page.getByText('Estimated duration: 12 minutes', { exact: true })).toBeVisible();
-  await expect(page.getByTestId('dialogue-french-transcript').getByText('Host', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('bilingual-dialogue').getByText('Host', { exact: true })).toBeVisible();
   await expect(page.getByText('Bonjour ! Vous préférez une table à l’intérieur ou en terrasse ?', { exact: true })).toBeVisible();
   await expect(page.getByText('Hello! Would you prefer a table inside or outside?', { exact: true })).toBeVisible();
   await page.getByRole('navigation', { name: 'Lesson steps' }).getByRole('button', { name: 'Grammar', exact: true }).click();
@@ -134,7 +134,7 @@ test('isolated editor draft, preview and explicit publication reach cached learn
   await expect(page.getByText('In France, un café usually means an espresso.', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Unsave bonjour', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.getByTestId('lesson-step-dialogue').click();
-  await expect(page.getByTestId('dialogue-french-transcript').getByText('Host', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('bilingual-dialogue').getByText('Host', { exact: true })).toBeVisible();
   await expect(page.getByText('Bonjour ! Vous préférez une table à l’intérieur ou en terrasse ?', { exact: true })).toBeVisible();
   await expect(page.getByText('Hello! Would you prefer a table inside or outside?', { exact: true })).toBeVisible();
 });
@@ -162,7 +162,7 @@ test('Japanese draft readings reach the shared preview and cached publication', 
   await page.getByRole('button', { name: 'Save draft revision', exact: true }).click();
   await expect(page.getByText(`Draft revision ${original.revision + 1} saved locally.`, { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Preview saved revision', exact: true }).click();
-  const japanese = page.getByTestId('dialogue-japanese-transcript');
+  const japanese = page.getByTestId('bilingual-dialogue');
   await expect(japanese.getByText(line.reading, { exact: true })).toBeVisible();
   await expect(page.getByText(line.meaning, { exact: true })).toBeVisible();
   await page.getByRole('navigation', { name: 'Lesson steps' }).getByRole('button', { name: 'Key phrases' }).click();

@@ -41,7 +41,7 @@ test('Japanese guided practice saves after the transcript and keeps the lesson c
   const task = lesson.japanesePractice!.tasks.find(task => task.mode === 'choice' && task.skill === 'listening');
   if (task?.mode !== 'choice') throw new Error('Expected a guided listening choice');
   await page.goto(routeHref({ kind: 'course', language: 'ja-JP', courseId: japaneseCourse.id, dayId: day.id }));
-  await expect(page.getByTestId('dialogue-japanese-transcript')).toBeVisible();
+  await expect(page.getByTestId('bilingual-dialogue')).toBeVisible();
   await finishCore(page, lesson);
   const disclosure = page.getByRole('button', { name: 'Can-do practice and checkpoint', exact: true });
   await disclosure.click();

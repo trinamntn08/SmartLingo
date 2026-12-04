@@ -14,6 +14,8 @@ The main integration brings together the latest verified bilingual browser previ
 
 ## Shared course system
 
+Status checked on 4 December 2026: the latest whole-app UI redesign is saved on `feat/whole-app-study-redesign` at `b5d47f3`, paused and not merged to main. It still needs completed screens and browser, offline and Android validation. The existing export remains the pre-redesign build `91f53198cb5b`; the shared preview on port 8082 was unreachable during this check. [Current status evidence](WORK_LOG.md#2026-12-04-verify-the-current-project-status)
+
 The French and Japanese catalogue supplies material to one guided reader, with shared outlines, time estimates and saved supplementary practice. The opening step shows the lesson outcome and bilingual dialogue. French activities use the existing course progress and backup formats. Japanese keeps kana, readings, checkpoints and local pronunciation choices. Report loads history on demand and includes saved practice for either language.
 
 Both topic catalogues use the same local curriculum workshop and publication cache. Both languages can start an optional local-web conversation with the same text, recording, transcription and notebook controls. [Course architecture](decisions/0050-shared-course-system.md) · [Validation](SESSION_CHECKPOINT.md)

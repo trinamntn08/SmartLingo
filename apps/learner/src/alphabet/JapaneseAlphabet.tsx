@@ -6,7 +6,6 @@ import { routeHref, topicRouteKey } from '../app/routes';
 import { audio, speakCourseAudio } from '../audio';
 import { isAndroidApp } from '../platform/runtime';
 import { Button } from '../ui/controls';
-import { Icon } from '../ui/Icon';
 import { PracticeFeedback } from '../ui/PracticeFeedback';
 import { colors, designTokens as tokens, styles as s } from '../ui/theme';
 import type { LearningModel } from '../ui/useLearning';
@@ -215,9 +214,12 @@ function AlphabetRow({ headingId, recognitionId, wordsId, lesson, model, progres
         {hasWords && <Button accent={requiresWords && allTried} trailingIcon="arrow-right" onPress={() => openStep('words')}>Word recall</Button>}
       </View>
     </> : <>
-      {hasCharacters && <View style={[layout.characters, compact && layout.compactCharacters]} accessibilityLabel="Characters and sounds in this row">
+      {hasCharacters && <View style={layout.study}>
+        <View style={layout.stack}><Text style={s.eyebrow}>Study the sounds</Text><Text style={s.muted}>Tap a character, its reading or the speaker to listen. Then try recognition practice.</Text></View>
+        <View style={[layout.characters, compact && layout.compactCharacters]} accessibilityLabel="Characters and sounds in this row">
         {lesson.characters.map(character => <KanaCharacterCell key={character.id} character={character} compact={compact}
           playing={playback.playing === character.id} onPlay={() => void playback.play(character)} />)}
+        </View>
       </View>}
       <View style={s.row}>
         {hasCharacters && <Button accent={!completed} trailingIcon="arrow-right" onPress={() => openCharacter(lesson.characters[0])}>Recognition practice</Button>}
@@ -241,14 +243,20 @@ function AlphabetRow({ headingId, recognitionId, wordsId, lesson, model, progres
 }
 
 function KanaCharacterCell({ character, playing, onPlay, compact }: { character: Character; playing: boolean; onPlay: () => void; compact: boolean }) {
-  const [focused, setFocused] = useState(false);
-  return <Pressable accessibilityRole="button" accessibilityLabel={playing ? `Stop audio for ${character.kana}` : `Listen to ${character.kana}`}
-    onPress={onPlay} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-    style={({ pressed }) => [layout.cell, compact && layout.compactCell, (pressed || playing) && layout.playingCell, focused && layout.focus]}>
-    <Text {...japaneseText} style={[layout.kana, compact && layout.compactKana]}>{character.kana}</Text>
-    <Text style={layout.reading}>{character.romaji}</Text>
-    <View style={layout.audio}><Icon name={playing ? 'stop' : 'speaker'} color={colors.audioIcon} size={tokens.control.audioIconSize} /></View>
-  </Pressable>;
+  const [focused, setFocused] = useState<'character' | 'reading' | null>(null);
+  return <View style={[layout.cell, compact && layout.compactCell, playing && layout.playingCell]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`Play character ${character.kana}`} onPress={onPlay}
+      onFocus={() => setFocused('character')} onBlur={() => setFocused(null)}
+      style={({ pressed }) => [layout.characterAction, focused === 'character' && layout.focus, pressed && { opacity: tokens.opacity.pressed }]}>
+      <Text {...japaneseText} style={[layout.kana, compact && layout.compactKana]}>{character.kana}</Text>
+    </Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel={`Hear reading ${character.romaji}`} onPress={onPlay}
+      onFocus={() => setFocused('reading')} onBlur={() => setFocused(null)}
+      style={({ pressed }) => [layout.readingAction, focused === 'reading' && layout.focus, pressed && { opacity: tokens.opacity.pressed }]}>
+      <Text style={layout.reading}>{character.romaji}</Text>
+    </Pressable>
+    <Button compact quiet iconOnly icon={playing ? 'stop' : 'speaker'} label={playing ? `Stop audio for ${character.kana}` : `Listen to ${character.kana}`} onPress={onPlay} />
+  </View>;
 }
 
 function RecognitionRound({ headingId, lesson, round, characterId, stateKey, playback, onAttempt, onNext, onRepeat, requiresWords }: {
@@ -282,6 +290,7 @@ function RecognitionRound({ headingId, lesson, round, characterId, stateKey, pla
     <Text nativeID={headingId} accessibilityRole="header" aria-level={2} accessibilityLiveRegion="polite" style={s.heading}>
       {readingVisible ? `Which character is “${character.romaji}”?` : 'Which kana matches the sound?'}
     </Text>
+    <Text style={s.muted}>Listen, then choose a character. Show the reading whenever you need support.</Text>
     <View style={s.row}>
       <Button compact icon={playing ? 'stop' : 'speaker'} onPress={() => void playback.play(character)}>{playing ? 'Stop sound' : 'Play sound'}</Button>
       {!readingVisible && !answer && <Button compact quiet onPress={() => setShowReading(true)}>Show reading</Button>}
@@ -299,29 +308,31 @@ function RecognitionRound({ headingId, lesson, round, characterId, stateKey, pla
 
 const layout = StyleSheet.create({
   page: { width: '100%', maxWidth: 880, alignSelf: 'center', gap: 24, minWidth: 0 },
-  lesson: { minWidth: 0, gap: 16 },
-  heading: { gap: 4, borderLeftWidth: 3, borderColor: colors.yellow, paddingLeft: 12 },
+  lesson: { minWidth: 0, gap: tokens.space.xl },
+  heading: { gap: 8, borderLeftWidth: 3, borderColor: colors.yellow, paddingLeft: 16 },
   count: { fontVariant: ['tabular-nums'] },
   stack: { gap: 4 },
   noteTitle: { fontWeight: '600' },
   notes: { gap: 4, borderLeftWidth: 1, borderColor: colors.line, paddingLeft: 12 },
+  study: { gap: tokens.space.lg, minWidth: 0 },
   characters: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  compactCharacters: { gap: 4 },
-  cell: { flexBasis: '18%', flexGrow: 1, flexShrink: 1, minWidth: tokens.control.minimumTarget + 4, maxWidth: '100%', alignItems: 'center', justifyContent: 'center', paddingVertical: 12,
+  compactCharacters: { gap: 8 },
+  cell: { flexBasis: 120, flexGrow: 1, flexShrink: 1, minWidth: 88, maxWidth: '100%', alignItems: 'center', justifyContent: 'center', paddingVertical: 12,
     gap: 4, borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
-  compactCell: { paddingVertical: 8, borderRadius: 8 },
+  compactCell: { flexBasis: '31%', flexGrow: 0, paddingVertical: 8 },
   playingCell: { backgroundColor: colors.brandTint },
   kana: { ...tokens.typography.target, color: colors.ink, fontSize: 52, lineHeight: 64, fontWeight: '400', textAlign: 'center' },
-  compactKana: { fontSize: 32, lineHeight: 40 },
-  reading: { ...tokens.typography.caption, color: colors.muted, textAlign: 'center' },
-  audio: { alignSelf: 'center', justifyContent: 'center', minHeight: tokens.control.minimumTarget },
+  compactKana: { fontSize: 44, lineHeight: 56 },
+  reading: { ...tokens.typography.label, color: colors.muted, textAlign: 'center', flexShrink: 1 },
+  characterAction: { minWidth: tokens.control.minimumTarget, minHeight: 64, alignItems: 'center', justifyContent: 'center', borderRadius: tokens.radius.sm },
+  readingAction: { minWidth: tokens.control.minimumTarget, maxWidth: '100%', minHeight: tokens.control.minimumTarget, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center', borderRadius: tokens.radius.sm },
   footer: { gap: 8, paddingTop: 12, borderTopWidth: 1, borderColor: colors.line },
   chooser: { minWidth: 0, gap: 12 },
   rowList: { borderTopWidth: 1, borderColor: colors.line },
-  rowOption: { minHeight: 48, paddingHorizontal: 12, paddingVertical: 8, gap: 8, flexDirection: 'row', alignItems: 'center',
+  rowOption: { minHeight: 64, paddingHorizontal: 12, paddingVertical: 12, gap: 8, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center',
     borderBottomWidth: 1, borderBottomColor: colors.line, borderLeftWidth: 3, borderLeftColor: 'transparent' },
-  rowCopy: { flex: 1, minWidth: 0 },
-  rowCharacters: { ...tokens.typography.label, color: colors.ink, textAlign: 'right' },
+  rowCopy: { flexGrow: 1, flexShrink: 1, flexBasis: 200, minWidth: 0 },
+  rowCharacters: { ...tokens.typography.label, color: colors.ink, textAlign: 'right', maxWidth: '100%', flexShrink: 1 },
   rowTint: { backgroundColor: colors.card },
   activeRow: { borderLeftColor: colors.primary, backgroundColor: colors.brandTint },
   focus: { outlineColor: colors.focusRing, outlineWidth: tokens.focus.outlineWidth, outlineStyle: 'solid', outlineOffset: 1, zIndex: 1 },

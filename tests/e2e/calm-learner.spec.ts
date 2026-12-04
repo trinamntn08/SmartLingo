@@ -27,9 +27,10 @@ for (const language of ['French', 'Japanese'] as const) {
     const opening = (language === 'French' ? openCoursePilot : japaneseCourse).days[0];
     await expect(page.getByRole('heading', { name: `Lesson 1: ${opening.title}`, exact: true })).toBeVisible();
     await expect(page.getByText('Step 1 of 6', { exact: true })).toBeVisible();
-    if (language === 'French') await expect(page.getByTestId('dialogue-french-transcript').locator('[lang="fr-FR"]').first()).toBeInViewport();
-    else await expect(page.getByTestId('dialogue-japanese-transcript')).toBeVisible();
-    await expect(page.getByTestId('dialogue-english-transcript')).toBeVisible();
+    const firstTurn = page.getByTestId('dialogue-turn').first();
+    const locale = language === 'French' ? 'fr-FR' : 'ja-JP';
+    await expect(firstTurn.locator(`[lang="${locale}"]`).first()).toBeInViewport();
+    await expect(firstTurn.locator('[lang="en"]')).toBeVisible();
     await button(page, 'Next').click();
     await expect(page.getByText('Step 2 of 6', { exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Key phrases', exact: true })).toBeVisible();

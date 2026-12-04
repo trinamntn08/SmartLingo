@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { Platform, Text, View } from 'react-native';
 import { languageNames, type TargetLanguage } from '@smartlingo/domain';
+import { toolsStyles as t } from '../ui/learnerToolsStyles';
 import { Button } from '../ui/controls';
 import { isAndroidApp } from '../platform/runtime';
 import { colors, styles as s } from '../ui/theme';
@@ -70,7 +71,7 @@ function DeviceAudioPreferencesPanel({ language }: { language: TargetLanguage })
     finally { setPlaying(false); }
   }
 
-  return <View style={s.card}>
+  return <View style={t.utilitySection}>
     <Text accessibilityRole="header" style={s.heading}>{name} audio</Text>
     <Text style={s.body}>{android && language === 'ja-JP' ? 'Japanese lessons include native-speaker recordings. You can also select a device voice.' : `Choose a synthetic voice offered by your ${android ? 'device' : 'browser'} and listen before deciding. Voice quality varies by device.`}</Text>
     {!supported ? <Text style={s.body}>Device speech is unavailable here. All lesson text and translations remain available.</Text> : <>
@@ -90,7 +91,7 @@ function DeviceAudioPreferencesPanel({ language }: { language: TargetLanguage })
       {!!selectedVoice && <Text accessibilityLiveRegion="polite" style={s.muted}>Current voice: {selectedVoice.name} ({selectedVoice.lang}).{missingPreference ? ' Your saved voice is unavailable; this voice will be used until it returns.' : ''}</Text>}
       <Text style={s.body}>Speaking speed</Text>
       <View style={s.row}>{audioRates.map(rate => <Button key={rate} selected={preferences.rate === rate} label={`Speaking speed: ${rate === 0.7 ? 'Slow' : rate === 0.85 ? 'Gentle' : 'Normal'}`} onPress={() => save({ ...preferences, rate })}>{rate === 0.7 ? 'Slow · 0.7×' : rate === 0.85 ? 'Gentle · 0.85×' : 'Normal · 1×'}</Button>)}</View>
-      <View style={s.notice}><Text style={s.body}>{sample}</Text><Text style={s.muted}>{sampleMeaning}</Text></View>
+      <View style={[s.notice, { backgroundColor: colors.brandTint }]}><Text style={s.heading}>{sample}</Text><Text style={s.muted}>{sampleMeaning}</Text></View>
       <View style={s.row}>
         <Button primary disabled={!selectedVoice} onPress={() => void preview()}>{playing ? 'Stop voice preview' : `Preview ${name} voice`}</Button>
         <Button onPress={() => {

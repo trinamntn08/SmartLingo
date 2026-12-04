@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import type { CourseDay, OpenCourse } from '@smartlingo/domain';
+import { courseLessonStages, type CourseDay, type CourseLessonStage, type OpenCourse } from '@smartlingo/domain';
 import { isAndroidApp } from '../platform/runtime';
 import { Button } from '../ui/controls';
 import { colors, designTokens, styles as s } from '../ui/theme';
@@ -8,6 +8,7 @@ export interface CourseLaunchProps {
   course: OpenCourse;
   day: CourseDay;
   status: 'start' | 'resume' | 'next' | 'complete' | 'unavailable';
+  resumeStage?: CourseLessonStage;
   loading: boolean;
   href: string;
   onOpen: () => void;
@@ -30,7 +31,7 @@ const featuredActions: Record<CourseLaunchProps['status'], string> = {
   unavailable: 'Start lesson',
 };
 
-export function CourseLaunchCard({ course, day, status, loading, href, onOpen, disabled, featured = false, showCourseName = !featured }: CourseLaunchProps & {
+export function CourseLaunchCard({ course, day, status, resumeStage, loading, href, onOpen, disabled, featured = false, showCourseName = !featured }: CourseLaunchProps & {
   featured?: boolean; showCourseName?: boolean;
 }) {
   const compact = useWindowDimensions().width < designTokens.layout.compactBreakpoint;
@@ -44,6 +45,9 @@ export function CourseLaunchCard({ course, day, status, loading, href, onOpen, d
     compact && (featured ? launch.featuredCompact : launch.regularCompact),
   ]}>
     <View style={[launch.copy, compact && launch.copyCompact]}>
+      {featured && !loading && <Text style={launch.featureContext}>
+        {status === 'resume' && resumeStage ? `Continue · Step ${courseLessonStages.indexOf(resumeStage) + 1} of ${courseLessonStages.length}` : course.title}
+      </Text>}
       {showCourseName && <Text accessibilityRole="header" aria-level={2} style={launch.courseTitle}>
         {course.title}
       </Text>}
@@ -67,15 +71,17 @@ export function CourseLaunchCard({ course, day, status, loading, href, onOpen, d
 }
 
 const launch = StyleSheet.create({
-  regular: { padding: 20, gap: 12 },
+  regular: { padding: 20, gap: 16, borderRadius: 0, borderWidth: 0, borderBottomWidth: 1, boxShadow: 'none',
+    flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' },
   regularCompact: { padding: 16 },
-  featured: { padding: 32, backgroundColor: colors.green, borderWidth: 0, boxShadow: 'none', gap: 20 },
+  featured: { padding: 30, backgroundColor: colors.card, borderWidth: 0, boxShadow: 'none', gap: 20 },
   featuredCompact: { padding: 20, gap: 16 },
-  copy: { minWidth: 0, gap: 12 },
+  copy: { minWidth: 0, flexShrink: 1, gap: 12, maxWidth: 680 },
+  featureContext: { ...designTokens.typography.smallLabel, color: colors.primary },
   copyCompact: { gap: 8 },
   courseTitle: { ...designTokens.typography.smallLabel, color: colors.primary },
   lessonTitle: { fontSize: 22, lineHeight: 28 },
-  featuredTitle: { fontSize: 36, lineHeight: 44, letterSpacing: -0.9 },
+  featuredTitle: { fontSize: 38, lineHeight: 45, letterSpacing: -1 },
   featuredTitleCompact: { fontSize: 28, lineHeight: 36, letterSpacing: -0.5 },
   outcome: { fontSize: 16, lineHeight: 24 },
   note: { ...designTokens.typography.caption, color: colors.muted },

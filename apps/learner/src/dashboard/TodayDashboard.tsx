@@ -8,6 +8,8 @@ import { useNavigation, useVisitState } from '../app/WebNavigation';
 import { CourseLaunchCard, type CourseLaunchProps } from '../course/CourseLaunchCard';
 import { isAndroidApp } from '../platform/runtime';
 import { SidebarRow, sidebarStyles } from '../ui/SidebarRow';
+import { ContextImage } from '../ui/ContextImage';
+import { getContextPhoto } from '../ui/contextPhotos';
 import { StudyLaunchCard } from '../ui/StudyLaunchCard';
 import { colors, designTokens as tokens, styles as s } from '../ui/theme';
 import { preferJapaneseLetters } from './preferJapaneseLetters';
@@ -58,18 +60,23 @@ export function TodayDashboard({ language, courseLaunch, otherCourses, courseStu
 
   return <View style={[today.screen, wide && today.wideScreen]}>
     <View style={[today.recommendation, wide && today.wideRecommendation]}>
-      <View style={[today.poster, compact && today.compactPoster]}>
-        <View accessible={false} aria-hidden pointerEvents="none" style={[today.circle, compact && today.compactCircle]} />
-        <Text style={today.sectionLabel}>{languageNames[language]}</Text>
-        <Text accessibilityRole="header" aria-level={1} style={[s.hero, today.pageTitle, compact && today.compactTitle]}>Today</Text>
+      <View style={today.masthead}>
+        <View style={today.headingCopy}>
+          <Text style={today.sectionLabel}>{languageNames[language]}</Text>
+          <Text accessibilityRole="header" aria-level={1} style={[s.title, compact && s.compactTitle]}>Today</Text>
+        </View>
+        {compact && <ContextImage photo={getContextPhoto(language)} style={today.compactPhoto} />}
       </View>
-      <View testID="today-next-step" style={today.nextStep}>
+      <View style={[today.feature, !compact && today.splitFeature]}>
+        <View testID="today-next-step" style={[today.nextStep, !compact && today.splitNextStep]}>
         {recommendedRow ? <StudyLaunchCard featured context={recommendedRow.script === 'hiragana' ? 'Hiragana' : 'Katakana'}
           title={alphabetLessonTitle(recommendedRow)}
           status={alphabet.completed ? `${alphabet.completed} of ${alphabet.total} rows studied` : undefined}
           action={{ label: !alphabet.completed && !alphabet.taskIds.size ? 'Start Hiragana' : 'Continue Japanese letters',
             href: routeHref(lettersRoute), onOpen: () => navigate(lettersRoute), disabled }} />
           : <CourseLaunchCard {...courseLaunch} featured />}
+        </View>
+        {!compact && <ContextImage photo={getContextPhoto(language)} style={today.scene} />}
       </View>
       {language === 'ja-JP' && <View style={today.letters}><KanaStudyLinks disabled={disabled} /></View>}
     </View>
@@ -114,28 +121,29 @@ export function TodayDashboard({ language, courseLaunch, otherCourses, courseStu
 }
 
 const today = StyleSheet.create({
-  screen: { gap: 24, minWidth: 0 },
-  wideScreen: { flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 40 },
-  recommendation: { minWidth: 0, backgroundColor: colors.green, borderWidth: 1,
-    borderColor: colors.successBorder, borderRadius: 24 },
+  screen: { width: '100%', maxWidth: 1344, alignSelf: 'center', gap: 20, minWidth: 0 },
+  wideScreen: { flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 32 },
+  recommendation: { gap: 16, minWidth: 0 },
   wideRecommendation: { flex: 1 },
-  poster: { position: 'relative', overflow: 'hidden', borderTopLeftRadius: 24, borderTopRightRadius: 24,
-    paddingHorizontal: 32, paddingTop: 28, gap: 6 },
-  compactPoster: { paddingHorizontal: 20, paddingTop: 20 },
-  circle: { position: 'absolute', width: 280, height: 280, borderRadius: 140, top: -178, right: -85,
-    backgroundColor: colors.brandTint },
-  compactCircle: { width: 200, height: 200, borderRadius: 100, top: -127, right: -90 },
-  sectionLabel: { ...tokens.typography.smallLabel, color: colors.accent, fontWeight: '700' },
-  pageTitle: { fontSize: 64, lineHeight: 70 },
-  compactTitle: { fontSize: 44, lineHeight: 50 },
-  letters: { paddingHorizontal: 20, paddingBottom: 20 },
-  nextStep: { width: '100%', maxWidth: 768 },
-  sidebar: { width: tokens.layout.sidebarWidth, flexShrink: 0 },
-  options: { maxWidth: 768 },
+  masthead: { minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16,
+    paddingBottom: 14, borderBottomWidth: 2, borderColor: colors.primary },
+  headingCopy: { gap: 2, minWidth: 0 },
+  sectionLabel: { ...tokens.typography.smallLabel, color: colors.primary },
+  compactPhoto: { width: 90, height: 66, borderRadius: tokens.radius.sm },
+  feature: { minWidth: 0, backgroundColor: colors.card, borderRadius: tokens.radius.lg, borderColor: colors.line,
+    borderWidth: 1 },
+  splitFeature: { flexDirection: 'row' },
+  nextStep: { minWidth: 0 },
+  splitNextStep: { flex: 1, justifyContent: 'center' },
+  scene: { width: '34%', borderTopRightRadius: tokens.radius.lg, borderBottomRightRadius: tokens.radius.lg },
+  letters: { paddingVertical: 8 },
+  sidebar: { width: tokens.layout.sidebarWidth, flexShrink: 0, borderWidth: 0, borderTopWidth: 2,
+    borderColor: colors.brandBorder, borderRadius: 0, paddingTop: 16 },
+  options: { maxWidth: 768, paddingVertical: 4 },
   hidden: { display: 'none' },
   navigation: { gap: 16 },
-  heading: { paddingHorizontal: 8, color: colors.accent },
+  heading: { paddingHorizontal: 8 },
   courseGroup: { paddingTop: 8 },
-  courseHeading: { fontSize: 13, fontWeight: '500' },
+  courseHeading: { ...tokens.typography.smallLabel, color: colors.primary },
   skillsGroup: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 12 },
 });

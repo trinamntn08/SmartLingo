@@ -10,7 +10,6 @@ import { colors, designTokens, styles as s } from './theme';
 import type { LearningModel } from './useLearning';
 import { ReviewPanel } from '../review/ReviewPanel';
 import { PersonalWordForm } from './PersonalWordForm';
-import { ScreenHeader } from './ScreenHeader';
 import { toolsStyles as t } from './learnerToolsStyles';
 
 const textAbbreviations = new Map(slangExpressions.filter(expression => expression.textAbbreviation)
@@ -29,18 +28,23 @@ export function Notebook({ model, onExplore, language = 'fr-FR', onWriteBlocked 
     else navigate({ kind: 'review', language, view: 'practice' });
   }
   return <View style={t.page}>
-    <ScreenHeader eyebrow={name} title={focusRecall ? 'Review saved words' : 'Notebook'}
-      action={focusRecall || model.notebook.length ? <Button compact icon={focusRecall ? 'arrow-left' : 'layers'} quiet={focusRecall}
-        onPress={toggleFocus}>{focusRecall ? 'Show notebook' : 'Focus review'}</Button> : null} />
+    <View style={notebookStyles.headingRow}>
+      <View style={t.stack}>
+        <Text style={s.eyebrow}>{name}</Text>
+        <Text accessibilityRole="header" aria-level={1} style={[s.title, compact && s.compactTitle]}>{focusRecall ? 'Review saved words' : 'Notebook'}</Text>
+      </View>
+      {(focusRecall || model.notebook.length > 0) && <Button compact primary={!focusRecall} icon={focusRecall ? 'arrow-left' : 'layers'}
+        onPress={toggleFocus}>{focusRecall ? 'Show notebook' : 'Focus review'}</Button>}
+    </View>
     <View style={t.board}>
       <View style={[t.main, focusRecall && { display: 'none' }]}>
-        <View style={[t.panel, compact && notebookStyles.compactPanel]}>
+        <View style={notebookStyles.index}>
           <View style={t.panelHeader}>
             <Text accessibilityRole="header" style={t.sectionTitle}>{model.notebook.length ? 'Saved words' : 'No saved words yet'}</Text>
             <PersonalWordForm embedded model={model} language={language} />
           </View>
           {model.notebook.length ? <>
-            <View style={t.stack}>
+            <View style={notebookStyles.search}>
               <TextInput accessibilityLabel="Search notebook" placeholder="Search words or notes"
                 value={query} onChangeText={setQuery} style={s.input} />
               <View style={t.panelHeader}>
@@ -50,9 +54,9 @@ export function Notebook({ model, onExplore, language = 'fr-FR', onWriteBlocked 
               {!matches.size && <Text style={s.body}>No saved words match. Try a different word or clear the search.</Text>}
             </View>
             <View testID="notebook-entries">{model.notebook.map(entry => <NotebookCard key={entry.id} entry={entry} model={model} visible={matches.has(entry.id)} />)}</View>
-          </> : <View style={[t.stack, notebookStyles.prompt]}>
+          </> : <View style={notebookStyles.prompt}>
             <Text style={s.body}>Save a word from a lesson or add your own.</Text>
-            <Button compact accent trailingIcon="arrow-right" onPress={onExplore}>Find a lesson</Button>
+            <Button compact primary trailingIcon="arrow-right" onPress={onExplore}>Find a lesson</Button>
           </View>}
         </View>
       </View>
@@ -75,7 +79,7 @@ function NotebookCard({ entry, model, visible }: { entry: NotebookEntry; model: 
   const [saved, setSaved] = useState(false);
   const [voiceError, setVoiceError] = useState('');
   const isTextAbbreviation = !japanese && textAbbreviations.get(entry.sourceEntryId) === normalizeSearch(entry.target);
-  function edit() { setTarget(entry.target); setMeaning(entry.meaning); setExample(entry.example); setReading(entry.reading ?? ''); setExampleReading(entry.exampleReading ?? ''); setEditing(true); setSaved(false); }
+  function edit() { setTarget(entry.target); setMeaning(entry.meaning); setExample(entry.example); setReading(entry.reading ?? ''); setExampleReading(entry.exampleReading ?? ''); setError(''); setEditing(true); setSaved(false); }
   function save() {
     const result = notebookEntrySchema.safeParse({ ...entry, target, meaning, example,
       ...(japanese ? { reading: reading.trim() || undefined, exampleReading: exampleReading.trim() || undefined } : {}), updatedAt: new Date().toISOString() });
@@ -91,35 +95,35 @@ function NotebookCard({ entry, model, visible }: { entry: NotebookEntry; model: 
     {japanese && <><Text style={s.body}>Example kana reading (optional)</Text><TextInput accessibilityLabel="Example kana reading" value={exampleReading} onChangeText={setExampleReading} maxLength={1000} editable={!model.busy && !model.saveError} multiline style={s.input} /></>}
     {!!error && <Text accessibilityRole="alert" style={[s.body, { color: colors.danger }]}>{error}</Text>}<View style={s.row}><Button primary disabled={model.blocked} onPress={save}>Save changes</Button><Button disabled={model.busy || !!model.saveError} onPress={() => setEditing(false)}>Cancel</Button></View>
   </> : <>
-    <View style={[t.panelHeader, notebookStyles.entryHeader]}>
-      <View style={[t.stack, notebookStyles.entryCopy]}>
+    <View style={t.stack}>
         <View style={s.row}>
           {isTextAbbreviation
-            ? <Text accessibilityRole="header" style={[s.heading, { fontWeight: '500', flexShrink: 1 }]}>{entry.target}</Text>
+            ? <Text accessibilityRole="header" style={[s.heading, { flexShrink: 1 }]}>{entry.target}</Text>
             : <Speak language={notebookLanguage(entry)} text={entry.target} onError={setVoiceError}
-              headingLevel={2} wordStyle={[s.heading, { fontWeight: '500' }]} />}
-          {japanese && <JapaneseWordReading target={entry.target} reading={entry.reading} />}
+              headingLevel={2} wordStyle={s.heading} />}
           {isTextAbbreviation && <Text style={t.detail}>Text shorthand</Text>}
         </View>
+        {japanese && <JapaneseWordReading target={entry.target} reading={entry.reading} />}
         {!japanese && !!entry.reading && <Text style={t.detail}>{entry.reading}</Text>}
         <Text style={s.body}>{entry.meaning}</Text>
-      </View>
-      <Button quiet compact icon="edit" disabled={model.blocked} onPress={edit}>Edit note</Button>
     </View>
     {!isTextAbbreviation && !!voiceError && <Text accessibilityRole="alert" style={[s.muted, { color: colors.danger }]}>{voiceError}</Text>}
-    {!!entry.example && <View style={t.stack}>
+    {!!entry.example && <View style={notebookStyles.example}>
       <Text style={t.label}>Example or note</Text><Text style={s.muted}>{entry.example}</Text>
       {!!entry.exampleReading && <Text style={s.muted}>{entry.exampleReading}</Text>}
     </View>}
-    {saved && <Text accessibilityLiveRegion="polite" style={s.muted}>Changes saved in this browser.</Text>}
+    <View style={notebookStyles.actions}><Button quiet compact icon="edit" disabled={model.blocked} onPress={edit}>Edit note</Button></View>
+    {saved && <Text accessibilityLiveRegion="polite" style={s.muted}>Changes saved on this device.</Text>}
   </>}</View>;
 }
 
 const notebookStyles = StyleSheet.create({
-  compactPanel: { padding: 16 },
-  prompt: { alignItems: 'flex-start' },
+  headingRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  index: { backgroundColor: colors.card, borderTopWidth: 3, borderColor: colors.primary, padding: 16, gap: 16 },
+  search: { gap: 6 },
+  prompt: { alignItems: 'flex-start', gap: 16, paddingVertical: 12 },
+  example: { borderLeftWidth: 2, borderColor: colors.brandBorder, paddingLeft: 12, gap: 4 },
+  actions: { alignSelf: 'flex-start' },
   review: { flexBasis: 340 },
   focusedReview: { flexBasis: '100%', maxWidth: 700 },
-  entryHeader: { flexWrap: 'nowrap', alignItems: 'flex-start' },
-  entryCopy: { flex: 1 },
 });

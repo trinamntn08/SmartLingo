@@ -52,14 +52,15 @@ function NavigationItem({ tab, selected, disabled, onPress, href, mobile }: {
     {...routePress(disabled ? undefined : href, onPress)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
     onHoverIn={() => setHovered(true)} onHoverOut={() => setHovered(false)}
     style={({ pressed }) => ({ flexDirection: mobile ? 'column' : 'row', gap: mobile ? 2 : 8, alignItems: 'center', justifyContent: 'center',
-      minHeight: mobile ? 48 : 47, paddingVertical: 3, paddingHorizontal: mobile ? 2 : 11,
-      ...(mobile ? { flex: 1, minWidth: 0 } : {}),
-      borderRadius: mobile ? 12 : designTokens.radius.pill,
-      backgroundColor: selected && !mobile ? colors.primary : pressed || hovered ? colors.brandTint : 'transparent', opacity: disabled ? 0.5 : 1,
-      outlineWidth: focused ? 3 : 0, outlineStyle: 'solid', outlineOffset: 2, outlineColor: colors.focusRing })}>
+      minHeight: mobile ? 56 : designTokens.control.minimumTarget, paddingVertical: 5, paddingHorizontal: mobile ? 2 : 11,
+      ...(mobile ? { flex: 1, minWidth: designTokens.control.minimumTarget } : {}),
+      borderRadius: mobile ? designTokens.radius.sm : designTokens.radius.pill,
+      borderBottomWidth: mobile ? 2 : 0, borderBottomColor: selected && mobile ? colors.primary : 'transparent',
+      backgroundColor: selected ? mobile ? colors.brandTint : colors.primary : pressed || hovered ? colors.brandTint : 'transparent', opacity: disabled ? designTokens.opacity.disabled : 1,
+      outlineWidth: focused ? designTokens.focus.outlineWidth : 0, outlineStyle: 'solid', outlineOffset: mobile ? -3 : 2, outlineColor: colors.focusRing })}>
     <View style={{ width: mobile ? 38 : 27, height: mobile ? 25 : 27, borderRadius: 9, alignItems: 'center', justifyContent: 'center',
-      backgroundColor: mobile && selected ? colors.primary : 'transparent' }}>
-      <Icon name={icons[tab]} size={mobile ? 20 : 17} color={selected ? colors.yellow : colors.ink} />
+      backgroundColor: 'transparent' }}>
+      <Icon name={icons[tab]} size={mobile ? 20 : 17} color={selected ? mobile ? colors.primary : colors.yellow : colors.ink} />
     </View>
     <Text style={{ ...(mobile ? { ...designTokens.typography.caption, fontSize: 12, lineHeight: 16, width: '100%', minWidth: 0 } : designTokens.typography.muted), textAlign: 'center', flexShrink: 1, color: selected ? mobile ? colors.primary : colors.onPrimary : colors.muted,
       fontWeight: selected ? '700' : '600' }}>{tab}</Text>

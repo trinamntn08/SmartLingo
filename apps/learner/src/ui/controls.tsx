@@ -10,6 +10,7 @@ export function Button({ children, onPress, href, primary, accent, selected, tog
   iconOnly?: boolean;
 }) {
   const [focused, setFocused] = useState(false);
+  const [hovered, setHovered] = useState(false);
   const filled = primary || accent;
   const foreground = selected ? colors.primary : filled ? colors.onPrimary : colors.ink;
   const selectedState = toggle ? undefined : selected;
@@ -17,10 +18,12 @@ export function Button({ children, onPress, href, primary, accent, selected, tog
     aria-pressed={toggle ? !!selected : undefined} aria-disabled={!!disabled}
     aria-expanded={expanded} aria-controls={controls} accessibilityState={{ disabled: !!disabled, selected: selectedState, expanded }}
     disabled={disabled} {...routePress(disabled ? undefined : href, onPress)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-    style={({ pressed }) => [s.button, { maxWidth: '100%', minWidth: 0, flexShrink: 1 }, compact && s.buttonCompact, quiet && s.buttonQuiet,
-      filled && s.buttonPrimary, selected && s.buttonSelected, !!marker && s.buttonMarked,
+    onHoverIn={() => setHovered(true)} onHoverOut={() => setHovered(false)}
+    style={({ pressed }) => [s.button, compact && s.buttonCompact, quiet && s.buttonQuiet,
+      filled && s.buttonPrimary, hovered && !disabled && (filled ? s.buttonPrimaryHover : s.buttonHover),
+      selected && s.buttonSelected, !!marker && s.buttonMarked,
       iconOnly && { minWidth: designTokens.control.minimumTarget, paddingHorizontal: 0 },
-      focused && !disabled && { outlineColor: colors.focusRing, outlineWidth: designTokens.focus.outlineWidth, outlineStyle: 'solid', outlineOffset: designTokens.focus.outlineOffset },
+      focused && !disabled && s.buttonFocus,
       { opacity: disabled ? designTokens.opacity.disabled : pressed ? designTokens.opacity.pressed : 1 }]}>
     {icon && <Icon name={icon} size={18} color={foreground} />}
     {!!marker && <View style={[s.buttonMarker, selected && { backgroundColor: colors.primary }]}>

@@ -84,7 +84,7 @@ test('optional AI exchange saves only an explicit editable phrase and discards t
   await page.getByRole('button', { name: 'Edit note', exact: true }).click();
   await page.getByRole('textbox', { name: 'English meaning', exact: true }).fill('My useful café request');
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
-  await expect(page.getByText('Changes saved in this browser.')).toBeVisible();
+  await expect(page.getByText('Changes saved on this device.')).toBeVisible();
   await page.reload();
   await page.getByRole('button', { name: 'Review', exact: true }).click();
   await expect(page.getByText('My useful café request', { exact: true })).toBeVisible();

@@ -82,7 +82,7 @@ test('download and explicit restore recover learning in a fresh browser without 
     await restored.getByRole('button', { name: 'Edit note', exact: true }).click();
     await restored.getByRole('textbox', { name: 'English meaning', exact: true }).fill('Keep my newer personal note');
     await restored.getByRole('button', { name: 'Save changes', exact: true }).click();
-    await expect(restored.getByText('Changes saved in this browser.')).toBeVisible();
+    await expect(restored.getByText('Changes saved on this device.')).toBeVisible();
     await restored.getByRole('button', { name: 'Profile', exact: true }).click();
     await openProfileSection(restored, 'Offline & backups');
     await restored.getByLabel('Choose a learning backup', { exact: true }).setInputFiles(path);

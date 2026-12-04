@@ -10,10 +10,11 @@ export function PracticeFeedback({ tone, title, target, language, children, nati
   language?: TargetLanguage; children?: ReactNode; nativeID?: string; testID?: string;
 }) {
   const correction = tone === 'correction';
-  const color = correction ? colors.danger : colors.success;
+  const model = tone === 'model';
+  const color = correction ? colors.danger : model ? colors.ink : colors.success;
   const languageProps = language && (Platform.OS === 'web' ? { lang: language } : { accessibilityLanguage: language });
   return <View accessibilityLiveRegion="polite" testID={testID}
-    style={[layout.card, correction ? layout.correction : layout.positive]}>
+    style={[layout.card, correction ? layout.correction : model ? layout.model : layout.positive]}>
     <View style={layout.header}>
       <Icon name={correction ? 'review' : tone === 'model' ? 'book' : 'check'} size={20} color={color} />
       <Text nativeID={nativeID} accessibilityRole="header" aria-level={3} style={[layout.title, { color }]}>{title}</Text>
@@ -26,6 +27,7 @@ export function PracticeFeedback({ tone, title, target, language, children, nati
 const layout = StyleSheet.create({
   card: { minWidth: 0, padding: 16, gap: 8, borderRadius: 12, borderWidth: 1 },
   positive: { backgroundColor: colors.green, borderColor: colors.successBorder },
+  model: { backgroundColor: colors.goldTint, borderColor: colors.yellow },
   correction: { backgroundColor: colors.softDanger, borderColor: colors.errorBorder },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 },
   title: { ...s.body, fontSize: 17, lineHeight: 25, fontWeight: '700', flexShrink: 1 },

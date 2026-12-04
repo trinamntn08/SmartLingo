@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { languageNames, normalizeSearch, practiceLevels, type Lesson, type PracticeContext, type TargetLanguage, type TargetPracticeReply } from '@smartlingo/domain';
 import { audio } from '../audio';
 import { Badge, Button } from '../ui/controls';
 import { Speak } from '../audio/Speak';
-import { colors, styles as s } from '../ui/theme';
+import { colors, designTokens, styles as s } from '../ui/theme';
 import type { LearningModel } from '../ui/useLearning';
 import { Conversation, type ConversationState } from './conversation';
 import { RecordInput, type RecordInputHandle } from './RecordInput';
@@ -49,10 +49,10 @@ export function ConversationPractice({ language, lessons, model, active = true }
   useEffect(() => { if (state.exchanges.length) setText(''); }, [state.exchanges.length]);
   function stop() { recording.current?.clear(); recordingGuard.current = false; setRecordingActive(false); practice.clear(); setText(''); setEnglishHelp(false); audio.stop(); }
 
-  return <View testID={`${languageName.toLowerCase()}-practice`} style={[t.page, { padding: 8 }]}>
-    <View style={s.row}><Badge>Optional AI practice</Badge><Badge>Text, recording + device replay</Badge></View>
+  return <View testID={`${languageName.toLowerCase()}-practice`} style={[t.page, layout.conversation]}>
+    <View style={s.row}><Badge>Optional AI practice</Badge><Text style={s.muted}>Online conversation</Text></View>
     <View style={t.stack}><Text accessibilityRole="header" style={s.heading}>{languageName} conversation</Text><Text style={s.body}>Try a short everyday conversation. {languageName} replies, English meanings and helpful feedback stay visible.</Text></View>
-    <View style={[t.inset, { backgroundColor: colors.goldTint }]}>
+    <View style={[t.inset, layout.serviceNotice]}>
       <Text style={t.detail}>Sending a message or transcribing a recording shares it with OpenAI and may use paid API credits. Your conversation clears when you stop or leave. Only phrases you save stay in your notebook.</Text>
     </View>
     {!state.session && <View style={t.board}>
@@ -60,7 +60,7 @@ export function ConversationPractice({ language, lessons, model, active = true }
       <Text style={s.eyebrow}>Choose a situation</Text>
       <TextInput accessibilityLabel="Search conversation lessons" placeholder="Search lesson, topic or role" value={query} onChangeText={value => { setQuery(value); setPage(0); }} editable={!state.busy} style={s.input} />
       {!filtered.length ? <Text style={s.body}>No lessons match. Try a broader search.</Text> : <>
-        <ScrollView style={{ maxHeight: 230 }} contentContainerStyle={{ gap: 8 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 230 }} contentContainerStyle={{ gap: 8, padding: 4 }}>
           {filtered.slice(visiblePage * 5, visiblePage * 5 + 5).map(lesson => <Button key={lesson.id} selected={selected?.id === lesson.id} disabled={state.busy}
             label={`Use ${lesson.title}, ${lesson.topic}, ${lesson.role}, ${lesson.level}`} onPress={() => { setLessonId(lesson.id); setLevel(null); }}>
             {lesson.title} · {lesson.topic} · {lesson.role} · {lesson.level === 'foundation' ? 'Foundations' : lesson.level}
@@ -122,6 +122,12 @@ export function ConversationPractice({ language, lessons, model, active = true }
     <Text style={s.muted}>AI suggestions can be mistaken. This is supported practice, not a proficiency assessment.</Text>
   </View>;
 }
+
+const layout = StyleSheet.create({
+  conversation: { width: '100%', maxWidth: 1120, alignSelf: 'center', marginTop: designTokens.space.lg, paddingTop: designTokens.space.xxl,
+    borderTopWidth: 2, borderColor: colors.brandBorder },
+  serviceNotice: { backgroundColor: colors.goldTint, borderLeftWidth: 3, borderColor: colors.yellow },
+});
 
 function SuggestedPhrase({ phrase, id, language, model }: { phrase: NonNullable<TargetPracticeReply['phrase']>; id: string; language: TargetLanguage; model: LearningModel }) {
   const [saved, setSaved] = useState(false);

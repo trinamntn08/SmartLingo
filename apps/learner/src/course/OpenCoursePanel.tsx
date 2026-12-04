@@ -147,7 +147,7 @@ export function OpenCoursePanel({ course, route, recommendedDay, learning, model
   return <View testID="open-course-panel" style={[layout.panel, compact && layout.compactPanel]}>
     <View style={[s.row, layout.header]}>
       {!compactAndroid && <View style={layout.context}>
-        <Text accessibilityRole="header" style={[s.heading, { fontSize: 21 }, compact && designTokens.typography.label]}>{course.title}</Text>
+        <Text accessibilityRole="header" style={[s.heading, designTokens.typography.label]}>{course.title}</Text>
         {showDraftPreview && <Text style={s.muted}>{sidebar ? 'Draft preview'
           : `${course.days.length} guided ${course.days.length === 1 ? 'lesson' : 'lessons'} · Draft preview`}</Text>}
       </View>}
@@ -207,7 +207,7 @@ const layout = StyleSheet.create({
   compactNavigation: { flexGrow: 1, justifyContent: 'space-between' },
   journey: { gap: 24, minWidth: 0 },
   compactJourney: { gap: 8 },
-  splitJourney: { flexDirection: 'row', alignItems: 'flex-start' },
+  splitJourney: { flexDirection: 'row', alignItems: 'flex-start', columnGap: 32 },
   reader: { gap: 16, minWidth: 0 },
   splitReader: { flex: 1 },
 });

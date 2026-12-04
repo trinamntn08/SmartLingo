@@ -208,6 +208,10 @@ test('visual kana rows support keyboard choices at 320px without a dropdown or s
   await expect(heading).toBeFocused();
   await expect(heading).toBeInViewport();
   await page.keyboard.press('Tab');
+  await expect(button(page, `Play character ${second.characters[0]!.kana}`)).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(button(page, `Hear reading ${second.characters[0]!.romaji}`)).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(button(page, `Listen to ${second.characters[0]!.kana}`)).toBeFocused();
   await expect(next).toContainText('Current row');
   await expect(next).toContainText('Not studied');

@@ -114,7 +114,7 @@ export function CourseOutline({ id, sidebar, course, route, day, progressIndex, 
         ? lessonCount(unit.dayIds.length) : `${matching.length} of ${lessonCount(unit.dayIds.length)}`;
       return <View key={unit.id} testID={`course-unit-${unit.id}`} style={t.unit}>
         <View nativeID={current ? activeUnitHeadingId : undefined} accessibilityRole="header" aria-level={3}>
-          <SidebarRow title={`Unit ${position + 1}: ${unit.title}`} description={count}
+          <SidebarRow title={`Unit ${position + 1}: ${unit.title}`} description={current ? `Current unit · ${count}` : count}
             label={`Unit ${position + 1}: ${unit.title}`} expanded={expanded} controls={detailsId}
             onPress={() => setUnitChoices(choices => ({ ...choices, [choiceKey]: !expanded }))} />
         </View>
@@ -133,6 +133,7 @@ export function CourseOutline({ id, sidebar, course, route, day, progressIndex, 
     <View style={[sidebarStyles.group, t.header]}>
       <Text accessibilityRole="header" aria-level={2} style={sidebarStyles.title}>Course outline</Text>
       <Text style={t.courseTitle}>{course.title}</Text>
+      <Text style={t.position}>Lesson {day.dayNumber} of {course.days.length}</Text>
       <Text style={sidebarStyles.meta}>{units?.length ? `${units.length} ${units.length === 1 ? 'unit' : 'units'} · ` : ''}{lessonCount(course.days.length)}</Text>
       <Text accessibilityLiveRegion="polite" style={[sidebarStyles.meta, t.progress]}>
         {completedDays ? `${completedDays.size} of ${lessonCount(course.days.length)} complete`
@@ -161,15 +162,16 @@ export function CourseOutline({ id, sidebar, course, route, day, progressIndex, 
 }
 
 const t = StyleSheet.create({
-  outline: { gap: 12 },
+  outline: { gap: 16, boxShadow: 'none' },
   splitOutline: { flexShrink: 1, minHeight: 0 },
   header: { gap: 4 },
   courseTitle: { ...designTokens.typography.label, color: colors.ink },
+  position: { ...designTokens.typography.smallLabel, color: colors.primary, fontVariant: ['tabular-nums'] },
   progress: { fontWeight: '600', color: colors.primary },
   chooser: { gap: 4, minWidth: 0 },
   group: { gap: 4, paddingBottom: 8 },
   unit: { borderTopWidth: 1, borderColor: colors.line },
-  unitLessons: { gap: 2, paddingBottom: 4 },
+  unitLessons: { gap: 2, paddingBottom: 8, marginLeft: 8, paddingLeft: 4, borderLeftWidth: 1, borderColor: colors.line },
   unitNote: { paddingHorizontal: 12, paddingVertical: 4 },
   filters: { gap: 4 },
   hidden: { display: 'none' },

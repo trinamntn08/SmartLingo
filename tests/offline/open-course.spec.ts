@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { frenchCourses, getFrenchTopicPractice, frenchCourseLessonsByDay, openCoursePilot } from '@smartlingo/content';
 import { buildCourseLesson, buildCourseStudy } from '@smartlingo/content';
-import { buildAcceptedSentence, guidedLessonButton, expectDialoguePhoto, expectFrenchTranscripts, openCourseOutline,
+import { buildAcceptedSentence, guidedLessonButton, expectDialoguePhoto, expectPairedFrenchDialogue, openCourseOutline,
   expectGrammarNote, openProfileSection, openTodayCourse, openTopic } from '../e2e/learner-journeys';
 
 const panel = (page: Page) => page.getByTestId('open-course-panel');
@@ -70,7 +70,7 @@ test('the original French opening, notebook and saved cursor cold-start offline'
   await expect(step(cold, `Lesson 1: ${opening.title}`)).toBeVisible();
   const dialogue = opening.blocks.find(block => block.kind === 'dialogue')!;
   if (dialogue.kind !== 'dialogue') throw new Error('Missing dialogue');
-  await expectFrenchTranscripts(panel(cold), dialogue.lines);
+  await expectPairedFrenchDialogue(panel(cold), dialogue.lines);
   await expectDialoguePhoto(panel(cold), 'french-neighbour-dialogue.jpg');
   const { grammarNote } = buildCourseStudy(openCoursePilot, opening);
   const grammar = panel(cold).getByTestId('grammar-note');
@@ -97,7 +97,7 @@ test('the original French opening, notebook and saved cursor cold-start offline'
   await expect(button(cold, 'Unsave bonsoir')).toHaveAttribute('aria-pressed', 'true');
   await openTopic(cold, 'Restaurant');
   await cold.getByRole('button', { name: 'Open Explain food needs', exact: true }).click();
-  await expectDialoguePhoto(cold.getByTestId('lesson-stage'), 'french-bistro-dialogue.jpg');
+  await expectDialoguePhoto(cold.getByRole('main'), 'french-bistro-dialogue.jpg');
   expect(sourceRequests).toEqual([]);
 });
 

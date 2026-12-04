@@ -42,14 +42,14 @@ export function GuidedCourseCatalogue({ language, courses, progressIndex, loadin
 
     function renderLesson(day: CourseDay) {
       const completed = complete?.has(day.id);
-      return <SidebarRow key={day.id} title={day.title} marker={String(day.dayNumber)}
+      return <SidebarRow key={day.id} title={day.title} marker={String(day.dayNumber)} description={completed ? 'Completed' : undefined}
         label={`Lesson ${day.dayNumber}: ${day.title}${completed ? ', completed' : ''}`}
         trailingIcon={completed ? 'check' : undefined}
         href={routeHref({ kind: 'course', language, courseId: course.id, dayId: day.id })}
         disabled={disabled || loading} onPress={() => onOpenDay(course, day)} />;
     }
 
-    return <View key={course.id} style={[s.card, compact && t.compactCard]}>
+    return <View key={course.id} style={t.course}>
       <View style={t.courseHeading}>
         <Text accessibilityRole="header" aria-level={2} style={sidebarStyles.title}>{course.title}</Text>
         <Text style={sidebarStyles.meta}>
@@ -62,6 +62,7 @@ export function GuidedCourseCatalogue({ language, courses, progressIndex, loadin
           <Text accessibilityRole="header" aria-level={3} style={sidebarStyles.sectionLabel}>
             Unit {index + 1}: {unit.title}
           </Text>
+          {unit.outcome && <Text style={sidebarStyles.meta}>{unit.outcome}</Text>}
           <View style={t.rows}>{course.days.filter(day => unit.dayIds.includes(day.id)).map(renderLesson)}</View>
         </View>)}
       </View> : <View style={t.rows}>{course.days.map(renderLesson)}</View>}
@@ -79,19 +80,19 @@ export function GuidedCourseCatalogue({ language, courses, progressIndex, loadin
     </View>
     {language === 'ja-JP' && <KanaStudyLinks disabled={disabled} />}
     {loading && <Text accessibilityLiveRegion="polite" style={sidebarStyles.meta}>Loading saved course progress…</Text>}
-    {!loading && !progressAvailable && <Text accessibilityLiveRegion="polite" style={sidebarStyles.meta}>Saved course progress is unavailable.</Text>}
+    {!loading && !progressAvailable && <Text accessibilityLiveRegion="polite" style={sidebarStyles.meta}>Saved course progress is unavailable. You can still open and study any lesson.</Text>}
     {courses.length ? courses.map(renderCourse) : <Text style={s.muted}>No guided courses are available yet.</Text>}
   </View>;
 }
 
 const t = StyleSheet.create({
-  catalogue: { width: '100%', maxWidth: 1000, alignSelf: 'center', gap: tokens.space.lg },
+  catalogue: { width: '100%', maxWidth: 840, alignSelf: 'center', minWidth: 0, gap: tokens.space.xxl },
+  course: { minWidth: 0, paddingTop: tokens.space.xxl, borderTopWidth: 1, borderColor: colors.line, gap: tokens.space.lg },
   courseHeading: { gap: tokens.space.xs },
   header: { flexWrap: 'nowrap', justifyContent: 'space-between' },
   title: { flexShrink: 1, minWidth: 0 },
-  compactCard: { padding: tokens.space.md },
-  units: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.space.lg },
-  unit: { flexGrow: 1, flexBasis: 256, minWidth: 0, gap: tokens.space.xs },
-  compactUnit: { flexBasis: '100%' },
+  units: { gap: tokens.space.xxl },
+  unit: { minWidth: 0, gap: tokens.space.sm },
+  compactUnit: { gap: tokens.space.xs },
   rows: { borderTopWidth: 1, borderColor: colors.line, paddingTop: tokens.space.xs },
 });

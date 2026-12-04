@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import { audio } from '../index';
 import { audioRates, japaneseAudioPreferences, type AudioPreferences } from '../preferences';
 import { getTargetVoices, selectTargetVoice, subscribeVoiceChanges, voiceId } from '../voices';
+import { toolsStyles as t } from '../../ui/learnerToolsStyles';
 import { Button } from '../../ui/controls';
 import { colors, styles as s } from '../../ui/theme';
 import { japaneseSource, type JapaneseSource } from './preferences';
@@ -70,7 +71,7 @@ export function JapaneseAudioPreferencesPanel() {
     finally { if (mounted.current) setClearing(false); }
   }
   const selectStyle = { width: '100%', minWidth: 0, minHeight: 48, padding: 12, borderRadius: 12, border: `1px solid ${colors.inputBorder}`, background: colors.card, color: colors.ink, fontSize: 16 };
-  return <View style={s.card}>
+  return <View style={t.utilitySection}>
     <Text accessibilityRole="header" style={s.heading}>Japanese audio</Text>
     <Text style={s.body}>Automatic plays bundled Japanese recordings when available. Other phrases can use a Japanese device voice, saved audio or free local speech.</Text>
     <View style={{ gap: 8 }}>
@@ -97,7 +98,7 @@ export function JapaneseAudioPreferencesPanel() {
     <Text style={s.muted}>{selectedVoice ? `Current device voice: ${selectedVoice.name} (${selectedVoice.lang}).` : 'No Japanese device voice is available. Automatic can use bundled recordings, saved audio or VOICEVOX.'}</Text>
     <Text style={s.body}>Speaking speed</Text>
     <View style={s.row}>{audioRates.map(rate => <Button key={rate} selected={preferences.rate === rate} label={`Speaking speed: ${rate === 0.7 ? 'Slow' : rate === 0.85 ? 'Gentle' : 'Normal'}`} onPress={() => savePreferences({ ...preferences, rate })}>{rate === 0.7 ? 'Slow · 0.7×' : rate === 0.85 ? 'Gentle · 0.85×' : 'Normal · 1×'}</Button>)}</View>
-    <View style={s.notice}><Text style={s.body}>こんにちは。コーヒーをください。</Text><Text style={s.muted}>Hello. A coffee, please.</Text></View>
+    <View style={[s.notice, { backgroundColor: colors.brandTint }]}><Text style={s.heading}>こんにちは。コーヒーをください。</Text><Text style={s.muted}>Hello. A coffee, please.</Text></View>
     <View style={s.row}>
       <Button primary disabled={clearing} onPress={() => void preview()}>{playing ? 'Stop voice preview' : 'Preview Japanese voice'}</Button>
       <Button onPress={() => setVoices(getTargetVoices('ja-JP'))}>Refresh voice list</Button>

@@ -1,24 +1,26 @@
-import { Text, View } from 'react-native';
+import { Text, View, useWindowDimensions } from 'react-native';
 import type { Lesson } from '@smartlingo/domain';
 import { LessonScreen } from '../ui/LessonScreen';
 import { colors, styles as s } from '../ui/theme';
 import { usePreviewLearning } from './usePreviewLearning';
+import { curriculumLanguageName } from './languageFields';
 
 export function SavedPreview({ lesson, onClose }: { lesson: Lesson; onClose: () => void }) {
   const model = usePreviewLearning();
+  const compact = useWindowDimensions().width < 600;
   const pictureAnswer = lesson.vocabulary.find(entry => entry.id === lesson.pictureActivity.entryId)!;
   const meaningActivity = lesson.pictureActivity.mode === 'meaning';
 
   return <View style={{ gap: 20 }}>
-    <View style={[s.notice, { backgroundColor: colors.yellow }]}>
+    <View style={[s.notice, { backgroundColor: colors.goldTint, borderLeftWidth: 3, borderColor: colors.yellow }]}>
       <Text style={s.heading}>Saved revision {lesson.revision} · temporary practice</Text>
       <Text style={s.body}>This is the real lesson interface. Attempts, word saves, and completion here exist only in this preview and do not touch your learner notebook or progress.</Text>
     </View>
     <LessonScreen lesson={lesson} model={model} onExit={onClose} />
-    <View style={s.card}>
+    <View style={{ gap: 16, padding: compact ? 16 : 24, backgroundColor: colors.card, borderTopWidth: 1, borderColor: colors.line, minWidth: 0 }}>
       <Text accessibilityRole="header" style={s.heading}>Author review details</Text>
       <Text style={s.muted}>Answer keys are shown here for curriculum review. These details are separate from learner practice.</Text>
-      <Text style={s.body}>Level: {lesson.level} · Target language: {lesson.language} · Explanation language: {lesson.explanationLanguage}</Text>
+      <Text style={s.body}>Level: {lesson.level === 'foundation' ? 'Foundations' : lesson.level} · Target language: {curriculumLanguageName(lesson.language)} · Explanation language: {curriculumLanguageName(lesson.explanationLanguage)}</Text>
       <Text style={s.body}>Estimated duration: {lesson.durationMinutes} minutes</Text>
       <Text style={s.eyebrow}>{meaningActivity ? 'Meaning answer' : 'Picture answer'}</Text>
       <Text style={s.body}>{pictureAnswer.target} ({pictureAnswer.id})</Text>

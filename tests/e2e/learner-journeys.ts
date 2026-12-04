@@ -114,17 +114,24 @@ export async function openListeningFilters(library: Locator) {
   }
 }
 
-export async function expectFrenchTranscripts(scope: Locator, lines: readonly { target: string; meaning: string }[]) {
-  const french = scope.getByTestId('dialogue-french-transcript');
-  const english = scope.getByTestId('dialogue-english-transcript');
-  await expect(french).toBeVisible();
-  await expect(english).toBeVisible();
-  await expect(french.locator('[lang="fr-FR"]')).toHaveText(lines.map(line => line.target));
-  await expect(english.locator('[lang="en"]')).toHaveText(lines.map(line => line.meaning));
-  const order = await scope.locator('[data-testid="dialogue-french-transcript"], [data-testid="dialogue-english-transcript"]')
-    .evaluateAll(elements => elements.map(element => element.getAttribute('data-testid')));
-  expect(order).toEqual(['dialogue-french-transcript', 'dialogue-english-transcript']);
-  return { french, english };
+export async function expectPairedFrenchDialogue(scope: Locator, lines: readonly { target: string; meaning: string }[]) {
+  const dialogue = scope.getByTestId('bilingual-dialogue');
+  await expect(dialogue).toBeVisible();
+  const turns = dialogue.getByTestId('dialogue-turn');
+  await expect(turns).toHaveCount(lines.length);
+  for (const [index, line] of lines.entries()) {
+    const turn = turns.nth(index);
+    await expect(turn.locator('[lang="fr-FR"]')).toHaveText(line.target);
+    await expect(turn.locator('[lang="en"]')).toHaveText(line.meaning);
+    await expect(turn.getByRole('button', { name: `Listen to ${line.target}`, exact: true })).toBeVisible();
+    const order = await turn.locator('[lang="fr-FR"], [lang="en"]').evaluateAll(elements =>
+      elements.map(element => element.getAttribute('lang')));
+    expect(order).toEqual(['fr-FR', 'en']);
+    const target = await turn.locator('[lang="fr-FR"]').boundingBox();
+    const meaning = await turn.locator('[lang="en"]').boundingBox();
+    expect(meaning!.y).toBeGreaterThanOrEqual(target!.y + target!.height);
+  }
+  return dialogue;
 }
 
 export async function expectDialoguePhoto(scope: Locator, filename: string) {
@@ -134,8 +141,8 @@ export async function expectDialoguePhoto(scope: Locator, filename: string) {
     image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0 && image.src.endsWith(`/learning-scenes/${name}`),
   ), filename)).toBe(true);
   const photoBox = await photo.boundingBox();
-  const frenchBox = await scope.getByTestId('dialogue-french-transcript').boundingBox();
-  expect(photoBox!.y + photoBox!.height).toBeLessThanOrEqual(frenchBox!.y);
+  const dialogueBox = await scope.getByTestId('bilingual-dialogue').boundingBox();
+  expect(photoBox!.y + photoBox!.height).toBeLessThanOrEqual(dialogueBox!.y);
 }
 
 export async function buildAcceptedSentence(page: Page, lesson: Lesson) {

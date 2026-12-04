@@ -1,9 +1,9 @@
-import { useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
-import { languageNames, type TargetLanguage } from '@smartlingo/domain';
+﻿import { useState } from 'react';
+import { Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import type { TargetLanguage } from '@smartlingo/domain';
 import { Speak } from '../audio/Speak';
 import { getJapaneseDialoguePronunciation } from '../content/japaneseDialoguePronunciation';
-import { colors, styles as s } from './theme';
+import { colors, designTokens as tokens, styles as s } from './theme';
 
 interface DialogueTurn {
   role: string;
@@ -12,57 +12,51 @@ interface DialogueTurn {
   reading?: string;
 }
 
-export function BilingualDialogue({ turns, highlightedRole = turns[0]?.role, language = 'fr-FR', study = false }: {
-  turns: readonly DialogueTurn[];
-  highlightedRole?: string;
-  language?: TargetLanguage;
-  study?: boolean;
+export function BilingualDialogue({ turns, highlightedRole, language }: {
+  turns: readonly DialogueTurn[]; highlightedRole?: string; language: TargetLanguage;
 }) {
-  return <View style={t.transcripts}>
-    <Transcript turns={turns} language={language} highlightedRole={highlightedRole} study={study} />
-    <Transcript turns={turns} language="en" highlightedRole={highlightedRole} study={study} />
-  </View>;
-}
-
-function Transcript({ turns, language, highlightedRole, study }: {
-  turns: readonly DialogueTurn[]; language: TargetLanguage | 'en'; highlightedRole?: string; study: boolean;
-}) {
-  const target = language !== 'en';
-  const label = target ? languageNames[language] : 'English';
-  const languageProps = Platform.OS === 'web' ? { lang: language } : { accessibilityLanguage: language };
-
-  return <View testID={`dialogue-${label.toLowerCase()}-transcript`} style={[t.transcript, target && !study && t.targetTranscript]}>
-    <Text accessibilityRole="header" aria-level={3} style={[t.transcriptHeading, study && t.studyHeading]}>{label}</Text>
-    {turns.map((turn, index) => <View key={index} style={t.turn}>
-      <Text style={[s.muted, t.role, turn.role === highlightedRole && t.highlightedRole]}>{turn.role}</Text>
-      {target ? <SpokenTurn turn={turn} language={language} /> : <Text {...languageProps} style={s.body}>{turn.meaning}</Text>}
+  const compact = useWindowDimensions().width < tokens.layout.compactBreakpoint;
+  return <View testID="bilingual-dialogue" style={layout.transcript}>
+    {turns.map((turn, index) => <View key={index} testID="dialogue-turn"
+      style={[layout.turn, compact && layout.compactTurn, index > 0 && layout.rule]}>
+      <View style={layout.speaker}>
+        <View aria-hidden style={[layout.cue, turn.role === highlightedRole && layout.ownCue]} />
+        <Text style={layout.role}>{turn.role}</Text>
+      </View>
+      <SpokenTurn turn={turn} language={language} compact={compact} />
     </View>)}
   </View>;
 }
 
-function SpokenTurn({ turn, language }: { turn: DialogueTurn; language: TargetLanguage }) {
+function SpokenTurn({ turn, language, compact }: { turn: DialogueTurn; language: TargetLanguage; compact: boolean }) {
   const [voiceError, setVoiceError] = useState('');
   const pronunciation = language === 'ja-JP' ? getJapaneseDialoguePronunciation(turn.target, turn.reading) : undefined;
   const reading = pronunciation ?? turn.reading;
   const readingLanguage = pronunciation ? 'ja-Latn' : language;
-  const readingLanguageProps = Platform.OS === 'web' ? { lang: readingLanguage } : { accessibilityLanguage: readingLanguage };
-  return <>
-    <Speak language={language} text={turn.target} onError={setVoiceError} courseClip={language === 'ja-JP'} wordStyle={[s.body, t.targetSentence]} />
-    {!!reading && <Text {...readingLanguageProps} style={s.muted}>{reading}</Text>}
-    {!!voiceError && <Text accessibilityRole="alert" style={[s.muted, t.voiceError]}>{voiceError}</Text>}
-  </>;
+  const readingProps = Platform.OS === 'web' ? { lang: readingLanguage } : { accessibilityLanguage: readingLanguage };
+  const englishProps = Platform.OS === 'web' ? { lang: 'en' } : { accessibilityLanguage: 'en' };
+  return <View style={layout.line}>
+    <Speak language={language} text={turn.target} onError={setVoiceError} courseClip={language === 'ja-JP'}
+      wordStyle={[layout.target, compact && layout.compactTarget]} />
+    {!!reading && <Text {...readingProps} style={layout.reading}>{reading}</Text>}
+    <Text {...englishProps} style={layout.meaning}>{turn.meaning}</Text>
+    {!!voiceError && <Text accessibilityRole="alert" style={[s.muted, layout.voiceError]}>{voiceError}</Text>}
+  </View>;
 }
 
-const t = StyleSheet.create({
-  transcripts: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch', gap: 16, minWidth: 0 },
-  transcript: { flexBasis: 284, flexGrow: 1, flexShrink: 1, minWidth: 0, padding: 16, gap: 12, borderRadius: 12,
-    borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
-  targetTranscript: { backgroundColor: colors.brandTint, borderColor: colors.brandBorder },
-  studyHeading: { marginBottom: 4 },
-  transcriptHeading: { ...s.heading, fontSize: 20, lineHeight: 28 },
-  turn: { gap: 4, minWidth: 0, borderTopWidth: 1, borderColor: colors.line, paddingTop: 8 },
-  role: { fontSize: 14, lineHeight: 20 },
-  highlightedRole: { color: colors.ink, fontWeight: '600' },
-  targetSentence: { fontWeight: '600' },
+const layout = StyleSheet.create({
+  transcript: { minWidth: 0, backgroundColor: colors.card, borderTopWidth: 2, borderBottomWidth: 1, borderColor: colors.brandBorder },
+  turn: { minWidth: 0, paddingVertical: 18, paddingHorizontal: 20, gap: 4 },
+  compactTurn: { paddingVertical: 12, paddingHorizontal: 14 },
+  rule: { borderTopWidth: 1, borderTopColor: colors.line },
+  speaker: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  cue: { height: 8, width: 8, borderRadius: 4, backgroundColor: colors.brandBorder },
+  ownCue: { backgroundColor: colors.primary },
+  role: { ...tokens.typography.smallLabel, color: colors.accent },
+  line: { minWidth: 0, gap: 2 },
+  target: { ...tokens.typography.heading, color: colors.ink, fontSize: 24, lineHeight: 34 },
+  compactTarget: { fontSize: 21, lineHeight: 30 },
+  reading: { ...tokens.typography.muted, color: colors.accent },
+  meaning: { ...tokens.typography.body, color: colors.muted },
   voiceError: { color: colors.danger },
 });

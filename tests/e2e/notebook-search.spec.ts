@@ -34,7 +34,7 @@ test('notebook search handles accents, English and examples while preserving a h
   await page.getByRole('button', { name: 'Clear notebook search', exact: true }).click();
   await expect(entries.getByRole('textbox', { name: 'English meaning', exact: true })).toHaveValue('Keep this unsaved edit');
   await entries.getByRole('button', { name: 'Save changes', exact: true }).click();
-  await expect(entries.getByText('Changes saved in this browser.', { exact: true })).toBeVisible();
+  await expect(entries.getByText('Changes saved on this device.', { exact: true })).toBeVisible();
   await search.fill('keep this');
   await expect(entries.getByRole('heading', { name: 'à tout à l’heure', exact: true })).toBeVisible();
   await search.scrollIntoViewIfNeeded();

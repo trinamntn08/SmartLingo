@@ -1,4 +1,4 @@
-import { buildAcceptedSentence, guidedLessonButton, expectDialoguePhoto, expectFrenchTranscripts, openCourseOutline, openProfileSection, openLessonFromTopics, openTodayCourse } from './learner-journeys';
+import { buildAcceptedSentence, guidedLessonButton, expectDialoguePhoto, expectPairedFrenchDialogue, openCourseOutline, openProfileSection, openLessonFromTopics, openTodayCourse } from './learner-journeys';
 import { expect, test, type Page } from '@playwright/test';
 import { frenchCourses, frenchCourseLessonsByDay, japaneseCourse, openCoursePilot } from '@smartlingo/content';
 import { courseDayProgressRevision, courseLessonStageId, type CourseDay, type CourseEvent } from '@smartlingo/domain';
@@ -81,7 +81,9 @@ test('Today opens French courses independently and Learn focuses on the recommen
   await expect(page).toHaveURL(/\/fr\.course-b1\.day-3\/lesson-vocabulary$/u);
 
   await today();
-  await expect(guidedLessonButton(page)).toHaveText(/Start lesson/u);
+  await expect(guidedLessonButton(page)).toHaveText(/Continue lesson/u);
+  await expect(page.getByTestId('today-next-step').getByRole('heading', { name: `Lesson ${b1.days[2].dayNumber}: ${b1.days[2].title}`, exact: true })).toBeVisible();
+  await expect(page.getByText('Continue · Step 2 of 6', { exact: true })).toBeVisible();
   await openTodayCourse(page, a2.title);
   await expect(page).toHaveURL(/\/fr\.course-a2\.day-1\/lesson-vocabulary$/u);
   await page.getByRole('button', { name: 'Learn', exact: true }).click();
@@ -129,13 +131,9 @@ test('all five opening lessons share a six-step reader with full transcripts and
     await expect(stepTab(page, 'dialogue')).toHaveAttribute('aria-current', 'step');
     const dialogue = day.blocks.find(block => block.kind === 'dialogue')!;
     if (dialogue.kind !== 'dialogue') throw new Error('Missing dialogue');
-    const { french, english } = await expectFrenchTranscripts(coursePanel(page), dialogue.lines);
+    await expectPairedFrenchDialogue(coursePanel(page), dialogue.lines);
     await expectDialoguePhoto(coursePanel(page), day === firstDay ? 'french-neighbour-dialogue.jpg' : 'french-workshop-dialogue.jpg');
     if (day === firstDay) {
-      const frenchBox = (await french.boundingBox())!;
-      const englishBox = (await english.boundingBox())!;
-      if (page.viewportSize()!.width >= 600) expect(englishBox.x).toBeGreaterThan(frenchBox.x);
-      else expect(englishBox.y).toBeGreaterThanOrEqual(frenchBox.y + frenchBox.height);
       await expect(button(page, 'Source credits and licence')).toHaveCount(0);
       await expect(button(page, 'Authorship and review')).toHaveCount(0);
     }

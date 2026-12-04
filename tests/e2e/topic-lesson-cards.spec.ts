@@ -26,10 +26,9 @@ test('topic cards preserve order and continue to the next lesson after completio
   await expect(cards.getByRole('button', { name: /^Open / })).toHaveCount(3);
   await expect(firstCard.getByText('Lesson 1', { exact: true })).toBeVisible();
   await expect(firstCard.getByText('Up next', { exact: true })).toBeVisible();
-  const axis = page.viewportSize()!.width >= 1280 ? 'x' : 'y';
   await expect.poll(async () => {
     const [a, b, c] = await Promise.all([firstCard, secondCard, thirdCard].map(card => card.boundingBox()));
-    return !!(a && b && c && a[axis] < b[axis] && b[axis] < c[axis]);
+    return !!(a && b && c && a.y < b.y && b.y < c.y);
   }).toBe(true);
   const search = page.getByRole('textbox', { name: 'Search lessons' });
   await search.fill(second.subtitle);

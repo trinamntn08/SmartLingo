@@ -111,10 +111,10 @@ export function LearnerApp({ active, onOpenEditor }: LearnerAppProps) {
   const courseLaunches: CourseLaunchProps[] = recommendations.map(recommendation => {
     const { course, day } = recommendation;
     const startRoute = { kind: 'course', language: course.language, courseId: course.id, dayId: day.id } as const;
-    return { ...recommendation, loading: courseLearning.loading, href: routeHref(startRoute),
+    return { ...recommendation, resumeStage: courseResumeStage(day, courseLearning.progressIndex.progress(course, day)), loading: courseLearning.loading, href: routeHref(startRoute),
       disabled: switchingBlocked, onOpen: () => navigation.navigate(startRoute) };
   });
-  const recentCourse = isAndroidApp() ? courseLaunches.find(item => item.course.id === latestStudy?.courseId) : undefined;
+  const recentCourse = courseLaunches.find(item => item.course.id === latestStudy?.courseId);
   const courseLaunch = recentCourse ?? courseLaunches[0]!;
   const otherCourses = courseLaunches.filter(item => item !== courseLaunch);
   const selectedCourse = route.kind === 'courses' && route.courseId

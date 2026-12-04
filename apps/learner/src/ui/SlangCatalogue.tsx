@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import { Image, Platform, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { findSlangExpressions, slangCategories, slangCategoryIds, slangExpressions,
   type SlangCategory, type SlangExpression, type SlangRegister } from '@smartlingo/content';
 import { useVisitState } from '../app/WebNavigation';
 import { Speak } from '../audio/Speak';
 import { Button } from './controls';
+import { Icon } from './Icon';
 import { NotebookStar } from './NotebookStar';
 import { colors, designTokens as tokens, styles as s } from './theme';
 import type { LearningModel } from './useLearning';
@@ -38,11 +39,13 @@ export function SlangCatalogue({ model }: { model: LearningModel }) {
   const { width } = useWindowDimensions();
   const compact = width < 680;
   const [resultWidth, setResultWidth] = useState(0);
-  const columns = resultWidth >= 900 ? 3 : resultWidth >= 600 ? 2 : 1;
+  const columns = resultWidth >= 800 ? 2 : 1;
   const cardWidth = columns === 1 ? '100%' : (resultWidth - (columns - 1) * cardGap) / columns;
   const [{ query, category, limit }, setBrowse] = useVisitState('slang:browse', initialBrowse);
   const results = findSlangExpressions(query, category);
   const visible = results.slice(0, limit);
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
+  const [searchFocused, setSearchFocused] = useState(false);
 
   function updateQuery(value: string) {
     setBrowse({ query: value, category, limit: pageSize });
@@ -70,11 +73,13 @@ export function SlangCatalogue({ model }: { model: LearningModel }) {
         style={[styles.heroPhoto, compact && styles.heroPhotoCompact]} resizeMode="cover" />
     </View>
 
-    <View style={styles.filters}>
-      <TextInput accessibilityLabel="Search slang" placeholder="Search in French or English"
+    <View style={[styles.filters, searchFocused && styles.searchFocus]}>
+      <Icon name="search" size={20} color={colors.muted} />
+      <TextInput ref={input} accessibilityLabel="Search slang" placeholder="Search in French or English"
         value={query} onChangeText={updateQuery} autoCapitalize="none" autoCorrect={false}
+        onFocus={() => setSearchFocused(true)} onBlur={() => setSearchFocused(false)}
         placeholderTextColor={colors.muted} style={styles.search} />
-      {!!query && <Button onPress={() => updateQuery('')}>Clear search</Button>}
+      {!!query && <Button compact quiet label="Clear search" onPress={() => { updateQuery(''); input.current?.focus(); }}>Clear</Button>}
     </View>
     {compact ? <ScrollView horizontal accessibilityLabel="Expression categories" keyboardShouldPersistTaps="handled"
       contentContainerStyle={styles.categoryStrip}>{categoryButtons}</ScrollView>
@@ -111,7 +116,7 @@ function ExpressionCard({ expression, model, compact }: {
 }) {
   const { id, sourceEntryId, category, target, meaning, example, exampleMeaning, note, register, textAbbreviation } = expression;
 
-  return <View testID={`expression-${id}`} style={[s.card, styles.expression]}>
+  return <View testID={`expression-${id}`} style={styles.expression}>
     <View style={styles.summary}>
       <View style={styles.definition}>
         <View testID="slang-term" style={styles.term}>
@@ -140,31 +145,35 @@ function ExpressionCard({ expression, model, compact }: {
 }
 
 const styles = StyleSheet.create({
-  catalogue: { alignSelf: 'center', width: '100%', gap: 16, minWidth: 0 },
+  catalogue: { alignSelf: 'center', width: '100%', maxWidth: 1120, gap: 20, minWidth: 0 },
   hero: { flexDirection: 'row', alignItems: 'stretch', gap: 24 },
   heroCompact: { flexDirection: 'column', gap: 16 },
   intro: { minWidth: 0, justifyContent: 'center', paddingVertical: 24, gap: 8 },
   introWide: { flex: 1 },
   introCompact: { paddingVertical: 0 },
-  heroPhoto: { width: '48%', minHeight: 224, borderRadius: tokens.radius.card, backgroundColor: colors.sand },
-  heroPhotoCompact: { width: '100%', height: 124, minHeight: 0 },
-  filters: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
-  search: { ...s.input, minWidth: 180, flexGrow: 1, flexBasis: 300 },
+  heroPhoto: { width: '38%', minHeight: 200, borderRadius: tokens.radius.card, backgroundColor: colors.sand },
+  heroPhotoCompact: { width: '100%', height: 104, minHeight: 0 },
+  filters: { flexDirection: 'row', alignItems: 'center', minWidth: 0, gap: 8, backgroundColor: colors.card,
+    paddingLeft: 12, paddingRight: 4, borderWidth: 1, borderColor: colors.inputBorder, borderRadius: tokens.radius.input },
+  search: { ...tokens.typography.muted, color: colors.ink, minHeight: tokens.control.inputHeight,
+    minWidth: 0, flex: 1, paddingVertical: 8, outlineWidth: 0 },
+  searchFocus: { outlineWidth: tokens.focus.outlineWidth, outlineOffset: 2, outlineStyle: 'solid', outlineColor: colors.focusRing },
   categories: { ...s.row, gap: 8 },
-  categoryStrip: { ...s.row, flexWrap: 'nowrap', gap: 8, padding: 4 },
+  categoryStrip: { ...s.row, flexWrap: 'nowrap', gap: 8, padding: 4, paddingBottom: 8 },
   results: { marginTop: 8, gap: 16 },
   resultHeader: { ...s.row, justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
   count: { ...s.muted, ...tokens.typography.caption, fontVariant: ['tabular-nums'] },
   cards: { flexDirection: 'row', flexWrap: 'wrap', gap: cardGap, alignItems: 'stretch' },
-  expression: { flex: 1, padding: 16, gap: 12 },
+  expression: { flex: 1, minWidth: 0, paddingVertical: 20, paddingHorizontal: 4, gap: 12,
+    borderTopWidth: 1, borderColor: colors.line },
   summary: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   definition: { flex: 1, minWidth: 0, gap: 4 },
   term: { ...s.row, alignItems: 'center', gap: 4 },
-  target: { ...s.heading, fontSize: 22, lineHeight: 28, maxWidth: '100%', flexShrink: 1 },
-  targetCompact: { fontSize: 20, lineHeight: 28 },
+  target: { ...s.heading, fontSize: 26, lineHeight: 34, maxWidth: '100%', flexShrink: 1 },
+  targetCompact: { fontSize: 24, lineHeight: 32 },
   termActions: { ...s.row, alignItems: 'flex-start', gap: 4, maxWidth: '100%' },
   meaning: { ...s.body, fontSize: 16, lineHeight: 24 },
-  thumbnail: { width: 72, height: 72, borderRadius: tokens.radius.sm, backgroundColor: colors.sand },
+  thumbnail: { width: 64, height: 64, borderRadius: tokens.radius.sm, backgroundColor: colors.sand },
   thumbnailCompact: { width: 48, height: 48 },
   example: { paddingVertical: 8, paddingLeft: 12, borderLeftWidth: 1, borderColor: colors.inputBorder, gap: 4 },
   exampleFrench: { ...s.body, fontSize: 16, lineHeight: 24, fontWeight: '500' },

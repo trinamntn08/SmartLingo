@@ -1,4 +1,4 @@
-import { Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import type { Lesson, Vocabulary } from '@smartlingo/domain';
 import { colors, designTokens, styles as s } from '../ui/theme';
 import { Button } from '../ui/controls';
@@ -20,6 +20,7 @@ export function DraftFields({ draft, onChange, disabled, durationText, onDuratio
   const targetLanguage = curriculumLanguageName(draft.language);
   const explanationLanguage = curriculumLanguageName(draft.explanationLanguage);
   const languageFields = curriculumLanguageFields(draft.language);
+  const compact = useWindowDimensions().width < 600;
 
   function changeWord(index: number, fields: Partial<Vocabulary>) {
     onChange({ ...draft, vocabulary: draft.vocabulary.map((word, at) => at === index ? { ...word, ...fields } : word) });
@@ -30,8 +31,8 @@ export function DraftFields({ draft, onChange, disabled, durationText, onDuratio
   function changeDialogue(index: number, fields: Partial<Lesson['dialogue'][number]>) {
     onChange({ ...draft, dialogue: draft.dialogue.map((line, at) => at === index ? { ...line, ...fields } : line) });
   }
-  return <View style={{ gap: 24 }}>
-    <View style={s.card}><Text style={s.eyebrow}>01 · Lesson details</Text><Text accessibilityRole="header" style={s.heading}>Lesson introduction</Text>
+  return <View style={[fields.surface, compact && { padding: 16 }]}>
+    <View style={fields.section}><Text style={s.eyebrow}>Lesson details</Text><Text accessibilityRole="header" style={s.heading}>Lesson introduction</Text>
       <Text style={s.muted}>Set the scene and the practical outcome learners will work towards.</Text>
       <Field label="Lesson title" value={draft.title} disabled={disabled} multiline={false} onChange={title => onChange({ ...draft, title })} />
       <Field label="Lesson subtitle" value={draft.subtitle} disabled={disabled} multiline={false} onChange={subtitle => onChange({ ...draft, subtitle })} />
@@ -46,9 +47,9 @@ export function DraftFields({ draft, onChange, disabled, durationText, onDuratio
         label={`Lesson level ${level === 'foundation' ? 'Foundations' : level}`} onPress={() => onChange({ ...draft, level })}>{level === 'foundation' ? 'Foundations' : level}</Button>)}</View>
       <Text style={s.muted}>Level labels describe lesson content. They do not measure a learner’s proficiency.</Text>
     </View>
-    <View style={s.notice}><Text style={s.body}>Edit lesson details, vocabulary support, dialogue text and grammar help. Vocabulary target words, pictures, exercise answers and the order of dialogue lines stay fixed in this editor.</Text></View>
-    <View style={{ gap: 8 }}><Text style={s.eyebrow}>02 · Vocabulary support</Text><Text accessibilityRole="header" style={s.heading}>Words in context</Text><Text style={s.muted}>{draft.vocabulary.length} entries · {explanationLanguage} meanings, examples and useful notes</Text></View>
-    {draft.vocabulary.map((word, index) => <View key={word.id} style={[s.card, { borderLeftWidth: 4, borderLeftColor: colors.yellow }]}><Text style={s.eyebrow}>Vocabulary {index + 1} · {word.id}</Text><Text accessibilityRole="header" style={[s.heading, { fontSize: 30, lineHeight: 40 }]}>{word.target}</Text>
+    <Text style={s.muted}>Edit lesson details, vocabulary support, dialogue text and grammar help. Vocabulary target words, pictures, exercise answers and the order of dialogue lines stay fixed in this editor.</Text>
+    <View style={fields.sectionHeading}><Text style={s.eyebrow}>Vocabulary support</Text><Text accessibilityRole="header" style={s.heading}>Words in context</Text><Text style={s.muted}>{draft.vocabulary.length} entries · {explanationLanguage} meanings, examples and useful notes</Text></View>
+    {draft.vocabulary.map((word, index) => <View key={word.id} style={fields.entry}><Text style={s.eyebrow}>Vocabulary {index + 1}</Text><Text accessibilityRole="header" style={[s.heading, { fontSize: 30, lineHeight: 40 }]}>{word.target}</Text>
       {languageFields.gender && <View style={s.row}>{([
         [undefined, 'No gender'], ['masculine', 'm.'], ['feminine', 'f.'], ['both', 'm./f.'],
       ] as const).map(([gender, label]) => <Button key={label} selected={vocabularyPresentation(word).gender === gender} disabled={disabled}
@@ -62,10 +63,10 @@ export function DraftFields({ draft, onChange, disabled, durationText, onDuratio
         maxLength={1000} onChange={exampleReading => changeWord(index, { exampleReading: exampleReading.trim() ? exampleReading : undefined })} />}
       <Field label={`${word.target} — Word note`} value={word.note} disabled={disabled} onChange={note => changeWord(index, { note })} />
     </View>)}
-    <View style={{ gap: 16 }}><Text style={s.eyebrow}>03 · Conversation</Text><Text accessibilityRole="header" style={s.heading}>Dialogue</Text>
+    <View style={fields.sectionHeading}><Text style={s.eyebrow}>Conversation</Text><Text accessibilityRole="header" style={s.heading}>Dialogue</Text>
       <Text style={s.body}>Edit each speaker role, {targetLanguage} line and {explanationLanguage} translation. Save a draft, then use the lesson preview to review the conversation.</Text>
       {languageFields.readings && <Text style={s.muted}>When editing an example or dialogue line, update its {languageFields.readings.toLowerCase()} too.</Text>}
-      {draft.dialogue.map((line, index) => <View key={index} style={s.card}>
+      {draft.dialogue.map((line, index) => <View key={index} style={fields.entry}>
         <Text style={s.eyebrow}>Dialogue line {index + 1}</Text>
         <Field label={`Dialogue line ${index + 1} — Speaker role`} value={line.role} disabled={disabled} multiline={false} onChange={role => changeDialogue(index, { role })} />
         <View style={[s.split, { gap: 16 }]}><View style={[s.column, { flexBasis: 220 }]}><Field label={`Dialogue line ${index + 1} — ${targetLanguage} text`} value={line.target} disabled={disabled} onChange={target => changeDialogue(index, { target })} /></View>
@@ -74,9 +75,16 @@ export function DraftFields({ draft, onChange, disabled, durationText, onDuratio
           onChange={reading => changeDialogue(index, { reading: reading.trim() ? reading : undefined })} />}
       </View>)}
     </View>
-    <View style={s.card}><Text style={s.eyebrow}>04 · Language notes</Text><Text accessibilityRole="header" style={s.heading}>Optional grammar help</Text>
+    <View style={fields.entry}><Text style={s.eyebrow}>Language notes</Text><Text accessibilityRole="header" style={s.heading}>Optional grammar help</Text>
       <Field label="Grammar title" value={draft.grammar.title} disabled={disabled} multiline={false} onChange={title => onChange({ ...draft, grammar: { ...draft.grammar, title } })} />
       <Field label="Grammar explanation" value={draft.grammar.explanation} disabled={disabled} onChange={explanation => onChange({ ...draft, grammar: { ...draft.grammar, explanation } })} />
     </View>
   </View>;
 }
+
+const fields = StyleSheet.create({
+  surface: { backgroundColor: colors.card, padding: 24, gap: 24, minWidth: 0 },
+  section: { gap: 18, minWidth: 0 },
+  sectionHeading: { gap: 12, paddingTop: 16, minWidth: 0 },
+  entry: { borderTopWidth: 1, borderColor: colors.line, paddingTop: 24, gap: 18, minWidth: 0 },
+});

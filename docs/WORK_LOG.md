@@ -2,6 +2,12 @@
 
 Track every work request here, including status checks, reviews and documentation tasks. Follow [the session workflow](SESSION_WORKFLOW.md#repository-check-and-synchronization-first) before reporting status or editing. Keep one dated entry per task, update it as work progresses, and preserve previous entries. Full implementation evidence belongs in linked plans, decisions and Git history; [the checkpoint](SESSION_CHECKPOINT.md) owns the latest recovery action.
 
+## 2026-12-28 Recheck remote learner version
+
+- At 00:42 CET in Europe/Paris, all 123 fetched branches matched live GitHub without mismatches. Local and remote main were already at `be091922def0e585ab2695828012ea6d4917667f` (0 ahead, 0 behind), including the launch record `14c28adae9a6f76723f010f254907b6ebdb98638`. Started `chore/remote-check-20261228` in `.worktrees/remote-check-20261228` there. Preserved all six original worktrees, including the primary `docs/github-about-update` at `56884e542cb7403789114152d7198a7cf66057d8` with unrelated edits to both tracking documents and untracked books.
+- No remote head changed since the previous handoff. The latest learner commit on main remains `feat/whole-app-study-redesign` at `3e6040fb151132fbb1376b8fe7b22d31e4a3d9fa`. Primary learner, packages, manifests and web scripts match. Reverified the root, manifest and all 823 served asset hashes for build `19f752f6c2a347fe0dfeaddbbe1f9a8e184164f926ef48c7304be52b117fc74f` on port 8082. No rebuild needed.
+- The final fetch of the previous task found `feat/learner-ui` at `a3124dbde4bca1609d3ad2b1ae81440f5b3033cd`. It remains separate from main and the preview. Its French-only shell diverged at `2249086c31781a94005205b20edb87135a85d7f7` with 158 commits unique to main and one unique to the feature. A fresh `git merge-tree` check found 29 conflicting paths including navigation, lesson UI and the editor. Repository checks, TypeScript and `git diff --check` passed. Only the two tracking documents changed for this check.
+
 ## 2026-12-28 Fetch and open the web preview
 
 - At 00:35 CET (Europe/Paris), all 121 fetched origin heads matched live GitHub with no mismatches. Local main was 0 ahead and 3 behind. Fast-forwarded it from `56884e542cb7403789114152d7198a7cf66057d8` to `7045a18fddb8190c0c1b709220e05df893a91b94` (0/0) and started `chore/web-preview-20261228` there in `.worktrees/web-preview-20261228`. Preserved the primary `docs/github-about-update` checkout at the old SHA, its two modified tracking documents and untracked `docs/books/`, and all other worktrees.

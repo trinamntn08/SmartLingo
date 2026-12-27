@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { audio } from '../src/audio/index';
+import { audio, playAudio } from '../src/audio/index';
+import japaneseClips from '../public/japanese-audio/manifest.json';
 
 test('missing speech support rejects while text study remains possible', async () => {
   assert.equal(audio.available(), false);
@@ -36,16 +37,16 @@ test('device speech uses French and settles playback, replacement, cancellation,
     await assert.rejects(audio.speak('bonjour'));
     frenchAvailable = true;
     assert.equal(audio.available(), true);
-    const playing = audio.speak('bonjour');
+    const playing = playAudio('bonjour');
     assert.equal(current?.lang, 'fr-FR');
     assert.equal(current?.rate, 0.85);
-    const replacement = audio.speak('merci');
-    await playing;
+    const replacement = playAudio('merci');
+    assert.equal(await playing, false);
     audio.stop();
-    await replacement;
-    const finished = audio.speak('un café');
+    assert.equal(await replacement, false);
+    const finished = playAudio('un café');
     current?.onend?.({} as SpeechSynthesisEvent);
-    await finished;
+    assert.equal(await finished, true);
     const failed = assert.rejects(audio.speak('de l’eau'), /could not play/);
     current?.onerror?.({} as SpeechSynthesisErrorEvent);
     await failed;
@@ -59,5 +60,35 @@ test('device speech uses French and settles playback, replacement, cancellation,
     else Reflect.deleteProperty(globalThis, 'speechSynthesis');
     if (originalUtterance) Object.defineProperty(globalThis, 'SpeechSynthesisUtterance', originalUtterance);
     else Reflect.deleteProperty(globalThis, 'SpeechSynthesisUtterance');
+  }
+});
+
+test('automatic Japanese audio plays a bundled synthetic clip and reports completion or cancellation', async () => {
+  const text = 'こんにちは。田中です。';
+  const originalAudio = Object.getOwnPropertyDescriptor(globalThis, 'Audio');
+  let current: Clip | undefined;
+  class Clip {
+    playbackRate = 1;
+    onended?: () => void;
+    onerror?: () => void;
+    constructor(readonly src: string) { current = this; }
+    play() { return Promise.resolve(); }
+    pause() {}
+    removeAttribute() {}
+    load() {}
+  }
+  Object.defineProperty(globalThis, 'Audio', { configurable: true, value: Clip });
+  try {
+    const cancelled = playAudio(text, 'ja-JP');
+    assert.equal(current?.src, `/japanese-audio/${japaneseClips[text].file}`);
+    audio.stop();
+    assert.equal(await cancelled, false);
+    const finished = playAudio(text, 'ja-JP');
+    current?.onended?.();
+    assert.equal(await finished, true);
+  } finally {
+    audio.stop();
+    if (originalAudio) Object.defineProperty(globalThis, 'Audio', originalAudio);
+    else Reflect.deleteProperty(globalThis, 'Audio');
   }
 });

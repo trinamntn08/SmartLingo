@@ -1,3 +1,4 @@
+import { openProfileSection } from './learner-journeys';
 import { test, expect, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import type { NotebookEntry } from '@smartlingo/domain';
@@ -43,13 +44,14 @@ test('personal word works without API, survives edits/reload, enters review and 
   await page.getByRole('button', { name: 'Edit note', exact: true }).click();
   await page.getByRole('textbox', { name: 'English meaning', exact: true }).fill('My phrase for meeting again today');
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
-  await expect(page.getByText('Changes saved in this browser.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Changes saved on this device.', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Reveal meaning', exact: true }).click();
   await page.getByRole('button', { name: 'Needed help', exact: true }).click();
   await expect(page.getByText('You’re up to date for today.', { exact: true })).toBeVisible();
   await page.screenshot({ path: info.outputPath('personal-notebook.png') });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole('button', { name: 'Profile', exact: true }).click();
+  await openProfileSection(page, 'Offline & backups');
   const downloaded = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download learning backup', exact: true }).click();
   const file = info.outputPath('personal-backup.json');

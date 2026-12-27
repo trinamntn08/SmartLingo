@@ -1,68 +1,39 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
-import { audio } from '../audio';
-import { generatedPreferences } from '../audio/generated/preferences';
-import { subscribeAudioNotice, subscribeGeneratedPreferences } from '../audio/generated/runtime';
-import { GeneratedPhraseOptions } from '../audio/generated/GeneratedPhraseOptions';
-import { Button } from './Button';
-import { Icon } from './Icon';
-import { colors, styles as s } from './theme';
+import { useState, type ReactNode } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { colors, designTokens, styles as s } from './theme';
+import { Icon, type IconName } from './Icon';
+import { routePress } from './routePress';
 
-export { Button };
+export function Button({ children, onPress, href, primary, accent, selected, toggle, disabled, label, expanded, controls, compact, quiet, icon, iconOnly, trailingIcon, marker, nativeID }: {
+  children?: ReactNode; onPress: () => void; primary?: boolean; selected?: boolean; disabled?: boolean; label?: string;
+  accent?: boolean; toggle?: boolean; expanded?: boolean; controls?: string; compact?: boolean; quiet?: boolean; icon?: IconName; trailingIcon?: IconName; href?: string; marker?: string; nativeID?: string;
+  iconOnly?: boolean;
+}) {
+  const [focused, setFocused] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const filled = primary || accent;
+  const foreground = selected ? colors.primary : filled ? colors.onPrimary : colors.ink;
+  const selectedState = toggle ? undefined : selected;
+  return <Pressable nativeID={nativeID} accessibilityRole="button" accessibilityLabel={label} aria-selected={selectedState}
+    aria-pressed={toggle ? !!selected : undefined} aria-disabled={!!disabled}
+    aria-expanded={expanded} aria-controls={controls} accessibilityState={{ disabled: !!disabled, selected: selectedState, expanded }}
+    disabled={disabled} {...routePress(disabled ? undefined : href, onPress)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+    onHoverIn={() => setHovered(true)} onHoverOut={() => setHovered(false)}
+    style={({ pressed }) => [s.button, compact && s.buttonCompact, quiet && s.buttonQuiet,
+      filled && s.buttonPrimary, hovered && !disabled && (filled ? s.buttonPrimaryHover : s.buttonHover),
+      selected && s.buttonSelected, !!marker && s.buttonMarked,
+      iconOnly && { minWidth: designTokens.control.minimumTarget, paddingHorizontal: 0 },
+      focused && !disabled && s.buttonFocus,
+      { opacity: disabled ? designTokens.opacity.disabled : pressed ? designTokens.opacity.pressed : 1 }]}>
+    {icon && <Icon name={icon} size={18} color={foreground} />}
+    {!!marker && <View style={[s.buttonMarker, selected && { backgroundColor: colors.primary }]}>
+      <Text style={[s.buttonMarkerText, { color: selected ? colors.onPrimary : colors.primary }]}>{marker}</Text>
+    </View>}
+    {!iconOnly && <Text style={[s.buttonText, { minWidth: 0, maxWidth: '100%', flexShrink: 1, color: foreground }, !!marker && s.buttonMarkedText]}>{children}</Text>}
+    {trailingIcon && <Icon name={trailingIcon} size={18} color={accent && !selected ? colors.yellow : foreground} />}
+  </Pressable>;
+}
 
 export function Badge({ children }: { children: ReactNode }) {
   return <View style={s.badge}><Text style={s.badgeText}>{children}</Text></View>;
-}
-
-export function Speak({ text, onError }: { text: string; onError?: (message: string) => void }) {
-  const [state, setState] = useState<'idle' | 'playing'>('idle');
-  const [error, setError] = useState('');
-  const [focused, setFocused] = useState(false);
-  useEffect(() => () => audio.stop(), [text]);
-  const [neuralEnabled, setNeuralEnabled] = useState(() => generatedPreferences.get().enabled);
-  const [options, setOptions] = useState(false);
-  const [optionsFocused, setOptionsFocused] = useState(false);
-  useEffect(() => subscribeGeneratedPreferences(() => setNeuralEnabled(generatedPreferences.get().enabled)), []);
-  useEffect(() => subscribeAudioNotice(message => { if (state === 'playing') { setError(message); onError?.(message); } }), [state, onError]);
-  useEffect(() => { setOptions(false); }, [text, neuralEnabled]);
-  useEffect(() => {
-    if (!options || typeof document === 'undefined') return;
-    // React Native Web activates its Escape handler after the modal's show lifecycle.
-    // Handle the first keydown too, so dismissal never depends on an animation finishing.
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      event.preventDefault(); event.stopPropagation(); setOptions(false);
-    };
-    document.addEventListener('keydown', closeOnEscape, true);
-    return () => document.removeEventListener('keydown', closeOnEscape, true);
-  }, [options]);
-  async function play() {
-    if (state === 'playing') { audio.stop(); setState('idle'); return; }
-    setError(''); onError?.(''); setState('playing');
-    try { await audio.speak(text); } catch (failure) {
-      const message = failure instanceof Error ? failure.message : 'Voice is unavailable. Read the French text instead.';
-      setError(message); onError?.(message);
-    }
-    finally { setState('idle'); }
-  }
-  return <View style={{ gap: 6, maxWidth: '100%' }}>
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 }}><Pressable accessibilityRole="button" accessibilityLabel={state === 'playing' ? 'Stop audio' : `Listen to ${text}`}
-      onPress={() => void play()} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-      style={({ pressed }) => ({ minWidth: 44, minHeight: 44, alignSelf: 'flex-start', alignItems: 'center', justifyContent: 'center',
-        borderRadius: 22, borderWidth: 2, borderColor: focused ? '#246944' : 'transparent', backgroundColor: pressed ? colors.green : colors.mint })}>
-      <Icon name={state === 'playing' ? 'stop' : 'volume'} color={colors.forest} />
-    </Pressable>
-    {neuralEnabled && <Pressable accessibilityRole="button" accessibilityLabel={`Audio options for ${text}`} aria-expanded={options} onPress={() => setOptions(value => !value)}
-      onFocus={() => setOptionsFocused(true)} onBlur={() => setOptionsFocused(false)}
-      style={({ pressed }) => ({ minWidth: 44, minHeight: 44, justifyContent: 'center', alignItems: 'center', borderRadius: 22, borderWidth: 2, borderColor: optionsFocused ? '#246944' : 'transparent', backgroundColor: pressed ? colors.sand : 'transparent' })}><Icon name="more" /></Pressable>}</View>
-    {neuralEnabled && options && <Modal transparent visible animationType="none" onRequestClose={() => setOptions(false)}>
-      <View style={{ flex: 1, padding: 16, backgroundColor: 'rgba(25,32,29,0.35)', justifyContent: 'center', alignItems: 'center' }}>
-        <ScrollView style={{ width: '100%', maxWidth: 520, maxHeight: '90%', backgroundColor: colors.card, borderRadius: 20 }} contentContainerStyle={{ padding: 24, gap: 18 }}>
-          <Text accessibilityRole="header" style={s.heading}>Audio options</Text>
-          <GeneratedPhraseOptions text={text} />
-          <Button icon="close" onPress={() => setOptions(false)}>Close audio options</Button>
-        </ScrollView>
-      </View>
-    </Modal>}
-    {!onError && !!error && <Text accessibilityRole="alert" style={[s.muted, { color: colors.danger }]}>{error}</Text>}</View>;
 }

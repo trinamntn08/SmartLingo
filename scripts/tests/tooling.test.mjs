@@ -41,12 +41,16 @@ test('parse project skill frontmatter and reject missing or duplicate metadata',
   assert.throws(() => parseSkill('# No metadata'));
 });
 test('block local data/secrets while permitting templates and source curriculum', () => {
-  for (const file of ['.env', '.ENV', 'apps/api/.ENV.LOCAL', 'apps/api/.env.local', 'local.key', 'data/local.sqlite', 'exports/learner.json', 'recordings/a.wav']) assert.equal(protectedPath(file), true);
-  for (const file of ['.env.example', '.ENV.EXAMPLE', 'apps/api/.env.local.example', 'packages/content/lesson.json', 'references/1.jpg']) assert.equal(protectedPath(file), false);
+  for (const file of ['.env', '.ENV', 'apps/api/.ENV.LOCAL', 'apps/api/.env.local', 'local.key', 'data/local.sqlite', 'exports/learner.json', 'recordings/a.wav', 'Secrets.json', 'config/CREDENTIALS.JSON', 'rclone.conf', 'signing.jks', 'signing.keystore']) assert.equal(protectedPath(file), true);
+  for (const file of ['.env.example', '.ENV.EXAMPLE', 'apps/api/.env.local.example', 'packages/content/lesson.json', 'references/1.jpg', 'credentials.json.example']) assert.equal(protectedPath(file), false);
 });
 test('recognise likely credential values without matching placeholder names', () => {
   assert.equal(containsCredential('sk-' + 'x'.repeat(30)), true);
   assert.equal(containsCredential('ghp_' + 'x'.repeat(30)), true);
+  assert.equal(containsCredential(JSON.stringify({ refresh_token: '1//' + 'x'.repeat(30) })), true);
+  assert.equal(containsCredential(JSON.stringify({ access_token: 'ya29.' + 'x'.repeat(30) })), true);
+  assert.equal(containsCredential(JSON.stringify({ client_secret: 'GOCSPX-' + 'x'.repeat(30) })), true);
+  assert.equal(containsCredential(JSON.stringify({ client_secret: '', refresh_token: 'placeholder' })), false);
   assert.equal(containsCredential('OPENAI_API_KEY=\n'), false);
 });
 test('scan index bytes even after worktree credential was removed', t => {
@@ -70,9 +74,19 @@ test('scan staged Unicode filenames and allow safe index despite dirty worktree'
 });
 test('reject protected paths added to index', t => {
   const dir = temporaryRepo(t);
-  fs.writeFileSync(path.join(dir, '.env'), 'DUMMY=');
-  git(dir, ['add', '.env']);
-  assert.ok(scanStaged(dir)[0].startsWith('Protected'));
+  const files = ['.env', 'Secrets.json', 'release.keystore'];
+  for (const file of files) fs.writeFileSync(path.join(dir, file), 'synthetic');
+  git(dir, ['add', ...files]);
+  const issues = scanStaged(dir);
+  assert.equal(issues.length, files.length);
+  assert.ok(issues.every(issue => issue.startsWith('Protected')));
+});
+test('report a token-bearing staged filename without printing the filename', t => {
+  const dir = temporaryRepo(t);
+  const file = 'ya29.' + 'x'.repeat(30);
+  fs.writeFileSync(path.join(dir, file), 'safe contents');
+  git(dir, ['add', file]);
+  assert.deepEqual(scanStaged(dir), ['Possible credential in a staged filename. Remove it from the index before inspecting filenames.']);
 });
 test('documentation checks exclude ignored Markdown and tracked learner data', t => {
   const dir = temporaryRepo(t);
@@ -85,11 +99,19 @@ test('documentation checks exclude ignored Markdown and tracked learner data', t
   git(dir, ['add', '-f', 'exports/private.md']);
   assert.deepEqual(markdownSources(dir), ['README.md']);
 });
-test('installer dry run lists all fifteen target files without creating them', t => {
+test('installer dry run includes the design skills and their resources without creating them', t => {
   const dir = temporaryRepo(t);
   fs.cpSync(path.join(root, 'tooling'), path.join(dir, 'tooling'), { recursive: true });
   const plan = installationPlan(dir);
-  assert.equal(plan.length, 15);
+  const targets = new Set(plan.map(item => path.relative(dir, item.to).split(path.sep).join('/')));
+  assert.ok(targets.has('.codex/read-only/change-reviewer.toml'));
+  assert.ok(!targets.has('.codex/agents/change-reviewer.toml'));
+  for (const skill of ['sll-orchestrate', 'sll-tdd', 'banner-design', 'brand', 'design', 'design-system', 'slides', 'ui-styling', 'ui-ux-pro-max']) {
+    assert.ok(targets.has(`.agents/skills/${skill}/SKILL.md`), skill);
+  }
+  for (const resource of ['scripts/search.py', 'catalogs/ux-guidelines.csv', 'catalogs/stacks/react-native.csv', 'LICENSE']) {
+    assert.ok(targets.has(`.agents/skills/ui-ux-pro-max/${resource}`), resource);
+  }
   assert.equal(fs.existsSync(path.join(dir, '.codex')), false);
   assert.ok(plan.every(item => item.to.startsWith(dir + path.sep)));
 });
@@ -104,7 +126,8 @@ test('installer refuses differing existing configuration before copying', t => {
 test('installer copies prepared files and is idempotent in an isolated repository', t => {
   const dir = temporaryRepo(t);
   fs.cpSync(path.join(root, 'tooling'), path.join(dir, 'tooling'), { recursive: true });
-  assert.equal(installPrepared(dir).length, 15);
+  const planned = installationPlan(dir);
+  assert.deepEqual(installPrepared(dir), planned);
   const plan = installationPlan(dir);
   assert.ok(plan.every(item => item.exists));
   for (const item of plan) assert.ok(fs.readFileSync(item.from).equals(fs.readFileSync(item.to)), item.to);

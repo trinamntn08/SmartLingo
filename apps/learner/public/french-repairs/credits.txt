@@ -1,0 +1,17 @@
+SmartLingo French repair unit — draft for owner review
+
+The four voicemails use original SmartLingo scripts. SmartLingo synthesized
+them with Kyutai Pocket TTS using its built-in French Estelle voice, slowed
+the results for study and encoded them as MP3 files.
+
+Kyutai Pocket TTS French model (Creative Commons Attribution 4.0)
+https://huggingface.co/kyutai/pocket-tts-without-voice-cloning
+https://creativecommons.org/licenses/by/4.0/
+
+Estelle uses Kyutai's supplied Unmute developpeuse-3 voice. Kyutai
+identifies that source as CC0.
+https://huggingface.co/kyutai/tts-voices#unmute-prod-website
+
+SmartLingo created the two original context images with OpenAI ImageGen.
+The photo and courtyard illustration were resized and exported as JPEGs.
+Full production records are in docs/curriculum/newcomer-course/media/.

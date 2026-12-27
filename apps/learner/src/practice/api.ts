@@ -1,8 +1,8 @@
 import {
-  practiceContextSchema, practiceSessionSchema, practiceStatusSchema,
-  practiceTurnRequestSchema, practiceTurnResponseSchema, practiceSessionIdSchema,
+  legacyPracticeLanguage, practiceContextSchema, practiceSessionSchema, practiceStatusSchema,
+  practiceTurnRequestSchema, practiceTurnResponseSchema, practiceSessionIdSchema, toTargetPracticeReply,
   type PracticeContext, type PracticeSession, type PracticeStatus,
-  type PracticeTurnRequest, type PracticeTurnResponse,
+  type PracticeTurnRequest, type PracticeTurnResponse, type TargetPracticeReply,
   practiceTranscriptionRequestSchema, practiceTranscriptionResponseSchema,
   type PracticeTranscriptionRequest, type PracticeTranscriptionResponse,
 } from '@smartlingo/domain';
@@ -11,10 +11,12 @@ export class PracticeApiError extends Error {
   constructor(message: string, public readonly status?: number, public readonly terminal = false) { super(message); this.name = 'PracticeApiError'; }
 }
 
+export type ConversationTurn = Omit<PracticeTurnResponse, 'reply'> & { reply: TargetPracticeReply };
+
 export interface PracticeApi {
   status(signal?: AbortSignal): Promise<PracticeStatus>;
   start(context: PracticeContext, signal?: AbortSignal): Promise<PracticeSession>;
-  turn(command: PracticeTurnRequest, signal?: AbortSignal): Promise<PracticeTurnResponse>;
+  turn(command: PracticeTurnRequest, signal?: AbortSignal): Promise<ConversationTurn>;
   transcribe(command: PracticeTranscriptionRequest, signal?: AbortSignal): Promise<PracticeTranscriptionResponse>;
   stop(sessionId: string): Promise<void>;
 }
@@ -71,14 +73,16 @@ function validate<T>(parse: () => T): T {
 export const practiceApi: PracticeApi = {
   async status(signal) { const result = await request('status', undefined, signal); return validate(() => practiceStatusSchema.parse(result)); },
   async start(context, signal) {
-    const result = await request('sessions', { context: practiceContextSchema.parse(context) }, signal);
+    const { language, ...situation } = practiceContextSchema.parse(context);
+    // The original API inferred French from an unqualified situation.
+    const result = await request('sessions', { context: !language || language === legacyPracticeLanguage ? situation : { ...situation, language } }, signal);
     return validate(() => practiceSessionSchema.parse(result));
   },
   async turn(command, signal) {
     const result = await request('turns', practiceTurnRequestSchema.parse(command), signal);
-    const reply = validate(() => practiceTurnResponseSchema.parse(result));
-    if (reply.requestId !== command.requestId || reply.usedTurns > reply.maxTurns) throw new PracticeApiError('The practice server returned a mismatched reply. Stop and start again.');
-    return reply;
+    const response = validate(() => practiceTurnResponseSchema.parse(result));
+    if (response.requestId !== command.requestId || response.usedTurns > response.maxTurns) throw new PracticeApiError('The practice server returned a mismatched reply. Stop and start again.');
+    return { ...response, reply: toTargetPracticeReply(response.reply) };
   },
   async stop(sessionId) { await request('stop', practiceSessionIdSchema.parse({ sessionId })); },
   async transcribe(command, signal) {

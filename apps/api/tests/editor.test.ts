@@ -100,6 +100,18 @@ test('two editors cannot overwrite a newer save, reuse its stale receipt, or pub
   } finally { await app.close(); }
 });
 
+test('an editor cannot move an existing lesson into another language', async () => {
+  const { app, repository } = fixture();
+  try {
+    const response = await post(app, 'draft', {
+      expectedRevision: baseRevision, lesson: { ...restaurantLesson, language: 'ja-JP' },
+    });
+    assert.equal(response.statusCode, 400);
+    assert.equal(repository.getLesson(id)?.language, restaurantLesson.language);
+    assert.equal(repository.getLesson(id)?.revision, baseRevision);
+  } finally { await app.close(); }
+});
+
 test('preview receipts expire at fifteen minutes and cannot publish after expiration', async () => {
   let now = 1000;
   const { app, repository } = fixture({ now: () => now });

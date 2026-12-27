@@ -1,6 +1,7 @@
 import { speechRequestSchema, type SpeechInput, type SpeechRequest, type SpeechResponse, type SpeechStatus } from '@smartlingo/domain';
+import { callProvider } from '../provider-call';
 import { identityKey, makeAsset } from './audio';
-import { SpeechError } from './error';
+import { speechAttemptError, SpeechError } from './error';
 import { SpeechStore } from './store';
 export { SpeechError } from './error';
 
@@ -33,7 +34,7 @@ export class SpeechService {
     this.closed = true;
     if (this.active) {
       this.active.controller.abort();
-      this.store.fail(this.active.requestId, new SpeechError(409, 'Speech request cancelled. Generate again with a new request.', true));
+      this.store.fail(this.active.requestId, speechAttemptError('cancelled'));
     }
     this.store.close();
   }
@@ -51,16 +52,18 @@ export class SpeechService {
     const cancel = () => controller.abort();
     signal?.addEventListener('abort', cancel, { once: true });
     const timer = setTimeout(() => { timedOut = true; controller.abort(); }, this.timeoutMs);
-    const aborted = new Promise<never>((_resolve, reject) => controller.signal.addEventListener('abort', () => reject(new SpeechError(timedOut ? 504 : 409,
-      timedOut ? 'Speech generation timed out. Generate again with a new request.' : 'Speech request cancelled. Generate again with a new request.', true)), { once: true }));
+    const aborted = new Promise<never>((_resolve, reject) => {
+      controller.signal.addEventListener('abort', () => reject(speechAttemptError(timedOut ? 'timedOut' : 'cancelled')), { once: true });
+    });
     try {
-      const bytes = await Promise.race([this.options.provider!.synthesize({ input: request.input, signal: controller.signal }), aborted]);
-      if (controller.signal.aborted || this.closed) throw new SpeechError(409, 'Speech request cancelled. Generate again with a new request.', true);
+      const synthesis = callProvider(() => this.options.provider!.synthesize({ input: request.input, signal: controller.signal }));
+      const bytes = await Promise.race([synthesis, aborted]);
+      if (controller.signal.aborted || this.closed) throw speechAttemptError('cancelled');
       const asset = makeAsset(request.input, bytes);
       this.store.complete(request, asset, this.now());
       return { requestId: request.requestId, asset, cacheHit: false, usage: this.status().usage };
     } catch (error) {
-      const failure = error instanceof SpeechError ? error : new SpeechError(502, 'Speech generation failed. Generate again with a new request.', true);
+      const failure = error instanceof SpeechError ? error : speechAttemptError('providerFailed');
       if (!this.closed) this.store.fail(request.requestId, failure);
       throw failure;
     } finally {

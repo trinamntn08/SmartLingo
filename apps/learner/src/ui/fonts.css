@@ -1,0 +1,42 @@
+@font-face {
+  font-family: Inter;
+  src: url('/fonts/InterVariable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'DM Sans';
+  src: url('/fonts/DMSansVariable.ttf') format('truetype');
+  font-weight: 100 1000;
+  font-style: normal;
+  font-display: swap;
+}
+
+#smartlingo-paper {
+  font-family: Inter, system-ui, 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', Meiryo, sans-serif;
+  color: #193A31;
+  background-image: radial-gradient(circle, rgba(20, 84, 72, 0.065) 0.85px, transparent 1px);
+  background-size: 19px 19px;
+  background-position: 8px 8px;
+}
+
+#smartlingo-paper :where(input, textarea, select, button) { font-family: inherit; }
+
+#smartlingo-paper :is(a, button, input, textarea, select, [role=button], [role=checkbox], [role=tab]):focus-visible {
+  outline: 3px solid #177459;
+  outline-offset: -3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #smartlingo-paper *, #smartlingo-paper *::before, #smartlingo-paper *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0s !important;
+  }
+}
+
+@media (forced-colors: active) {
+  #smartlingo-paper { background-image: none; }
+  #smartlingo-paper :focus-visible { outline-color: Highlight; }
+}

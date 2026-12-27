@@ -28,6 +28,33 @@ test('attempt retries are idempotent and notebook edits persist across reopen', 
   second.close();
 });
 
+test('unstar removes only the saved word and can be repeated after reopening', async () => {
+  const factory = new IDBFactory();
+  const repository = await openLearningRepository({ factory });
+  const entry = { id: 'notebook.fr.cafe', sourceEntryId: 'fr.cafe', target: 'un café', meaning: 'a coffee', example: '', updatedAt: attempt.occurredAt };
+  const imported = { ...entry, id: 'imported.fr.cafe' };
+  const other = { ...entry, id: 'notebook.fr.bonjour', sourceEntryId: 'fr.bonjour', target: 'bonjour', meaning: 'hello' };
+  await repository.recordEvent(attempt);
+  await repository.captureNotebook(entry);
+  await repository.captureNotebook(imported);
+  await repository.captureNotebook(other);
+  const edited = { ...imported, meaning: 'edited elsewhere' };
+  const concurrent = await openLearningRepository({ factory });
+  await concurrent.saveNotebook(edited);
+  concurrent.close();
+  await assert.rejects(repository.removeNotebookEntries([entry, imported]), /changed in another session/);
+  assert.equal((await repository.listNotebook()).length, 3);
+  await repository.removeNotebookEntries([entry, edited]);
+  repository.close();
+
+  const reopened = await openLearningRepository({ factory });
+  await reopened.removeNotebookEntries([entry, edited]);
+  assert.deepEqual(await reopened.listNotebook(), [other]);
+  assert.deepEqual(await reopened.listEvents(), [attempt]);
+  assert.deepEqual(await reopened.captureNotebook(entry), entry);
+  reopened.close();
+});
+
 test('independent tabs append without losing each other’s attempts', async () => {
   const factory = new IDBFactory();
   const first = await openLearningRepository({ factory });
@@ -38,6 +65,19 @@ test('independent tabs append without losing each other’s attempts', async () 
   ]);
   assert.equal((await first.listEvents()).length, 2);
   first.close(); second.close();
+});
+
+test('a conflicting completion rolls back the whole attempt batch and retries preserve IDs', async () => {
+  const repository = await openLearningRepository({ factory: new IDBFactory() });
+  const sentence: LearningEvent = { ...attempt, activity: 'sentence', result: 'correct', itemId: restaurantLesson.sentenceActivity.id };
+  const completion: LearningEvent = { ...attempt, id: '88888888-8888-4888-8888-888888888888', activity: 'completion', result: 'completed', itemId: attempt.lessonId };
+  await repository.recordEvent(completion);
+  await assert.rejects(repository.recordEvents([sentence, { ...completion, hints: 1 }]), /different attempt/);
+  assert.deepEqual(await repository.listEvents(), [completion]);
+  await repository.recordEvents([sentence, completion]);
+  await repository.recordEvents([sentence, completion]);
+  assert.deepEqual(await repository.listEvents(), [sentence, completion]);
+  repository.close();
 });
 
 test('a stale lesson capture cannot overwrite personal edits from another tab', async () => {
@@ -62,7 +102,7 @@ test('unavailable, closed and invalid storage writes fail visibly', async () => 
   await assert.rejects(repository.recordEvent(attempt));
 });
 
-test('v1 browser data migrates to v2 without removing attempts or notes', async () => {
+test('v1 browser data migrates to v4 without removing attempts or notes', async () => {
   const factory = new IDBFactory();
   const note = { id: 'notebook.fr.cafe', sourceEntryId: 'fr.cafe', target: 'un café', meaning: 'My existing note', example: '', updatedAt: attempt.occurredAt };
   await new Promise<void>((resolve, reject) => {
@@ -78,6 +118,8 @@ test('v1 browser data migrates to v2 without removing attempts or notes', async 
   assert.deepEqual(await store.listEvents(), [attempt]);
   assert.deepEqual(await store.listNotebook(), [note]);
   assert.deepEqual(await store.listPublishedLessons(), []);
+  assert.deepEqual(await store.listReviewEvents(), []);
+  assert.deepEqual(await store.listCourseEvents(), []);
   await store.cachePublishedLessons([{ ...restaurantLesson, revision: 3, status: 'published' }]);
   store.close();
   const reopened = await openLearningRepository({ factory });
@@ -100,7 +142,7 @@ test('published cache rejects drafts and conflicting immutable revisions atomica
   store.close();
 });
 
-test('v2 cached publications survive v3 review-store migration; manual rating retries stay idempotent', async () => {
+test('v2 cached publications survive v4 migration; manual rating retries stay idempotent', async () => {
   const factory = new IDBFactory();
   await new Promise<void>((resolve, reject) => {
     const request = factory.open('smartlingo-learning', 2);
@@ -114,6 +156,7 @@ test('v2 cached publications survive v3 review-store migration; manual rating re
   });
   const store = await openLearningRepository({ factory });
   assert.equal((await store.listPublishedLessons())[0].revision, 3);
+  assert.deepEqual(await store.listCourseEvents(), []);
   const rating = { id: '99999999-9999-4999-8999-999999999999', notebookId: 'notebook.fr.cafe', entryUpdatedAt: '2026-11-14T12:00:00Z', skill: 'recognition' as const, source: 'manual' as const, algorithmVersion: 1 as const, rating: 'helped' as const, occurredAt: '2026-11-14T12:00:00Z', studyDate: '2026-11-14', timeZone: 'UTC' };
   await store.recordReview(rating);
   await store.recordReview(rating);

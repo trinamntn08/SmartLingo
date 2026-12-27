@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { DatabaseSync } from 'node:sqlite';
-import { restaurantLesson } from '@smartlingo/content';
+import { japaneseLessons, restaurantLesson } from '@smartlingo/content';
 import { parseCurriculumCommand, runCurriculumCommand } from '../src/curriculum-backup-cli';
 import { contentDatabasePath, defaultContentDatabasePath, projectRoot } from '../src/database-path';
 import { inspectCurriculumSnapshot } from '../src/curriculum-backup';
@@ -87,6 +87,10 @@ test('an explicit recovered database starts the API without changing the backup 
     try {
       assert.equal((await app.inject('/health')).statusCode, 200);
       assert.equal((await app.inject(`/lessons/${restaurantLesson.id}`)).json().lesson.title, 'Private saved draft');
+      const japanese = japaneseLessons[0]!;
+      const seeded = await app.inject(`/lessons/${japanese.id}`);
+      assert.equal(seeded.statusCode, 200);
+      assert.deepEqual(seeded.json().lesson, JSON.parse(JSON.stringify(japanese)));
       assert.equal((await app.inject('/published-lessons')).json().lessons.length, 1);
       assert.deepEqual(readFileSync(source), before);
     } finally { await app.close(); }

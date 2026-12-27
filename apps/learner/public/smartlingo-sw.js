@@ -1,12 +1,16 @@
 /* Explicit, integrity-checked web assets only. Learner IndexedDB is never accessed here. */
 'use strict';
 
+importScripts('/learner-document.js');
+
 const CACHE_PREFIX = 'smartlingo-assets-v1-';
 const RECORD_PATH = '/__smartlingo_offline_complete__';
 const MAX_TOTAL_BYTES = 100 * 1024 * 1024;
 const MAX_FILE_BYTES = 32 * 1024 * 1024;
 const MAX_MANIFEST_BYTES = 1024 * 1024;
 const MAX_FILES = 2000;
+const DOWNLOAD_BATCH_SIZE = 6;
+const CACHE_CHECK_BATCH_SIZE = 32;
 const REQUEST_TIMEOUT_MS = 30000;
 const DOCUMENT_TIMEOUT_MS = 3000;
 let mutations = Promise.resolve();
@@ -96,6 +100,14 @@ async function sha256(bytes) {
   return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
+async function allFilesCached(cache, files) {
+  for (let start = 0; start < files.length; start += CACHE_CHECK_BATCH_SIZE) {
+    const entries = await Promise.all(files.slice(start, start + CACHE_CHECK_BATCH_SIZE).map(file => cache.match(file.url)));
+    if (entries.some(entry => !entry)) return false;
+  }
+  return true;
+}
+
 async function completeRecord(cache) {
   const response = await cache.match(RECORD_PATH);
   if (!response) return null;
@@ -106,10 +118,7 @@ async function completeRecord(cache) {
     if (typeof record.downloadedAt !== 'string' || !Number.isFinite(Date.parse(record.downloadedAt))) return null;
   } catch { return null; }
   // The browser can evict individual entries after a successful download.
-  for (const file of record.manifest.files) {
-    if (!await cache.match(file.url)) return null;
-  }
-  return record;
+  return await allFilesCached(cache, record.manifest.files) ? record : null;
 }
 
 async function inspectCaches() {
@@ -135,6 +144,17 @@ async function inspectCaches() {
   };
 }
 
+async function stageFile(cache, file) {
+  const downloaded = await fetchBytes(file.url, file.size);
+  if (downloaded.bytes.byteLength !== file.size || await sha256(downloaded.bytes) !== file.sha256) {
+    throw new Error('An offline file failed its integrity check. Retry the download.');
+  }
+  // Preserve content/security headers, excluding transport details for decoded bytes.
+  const headers = new Headers(downloaded.headers);
+  for (const header of ['content-encoding', 'content-length', 'transfer-encoding']) headers.delete(header);
+  await cache.put(file.url, new Response(downloaded.bytes, { status: 200, headers }));
+}
+
 async function download(expectedBuildId, progress) {
   if (expectedBuildId !== undefined && (typeof expectedBuildId !== 'string' || !/^[a-f0-9]{64}$/.test(expectedBuildId))) {
     throw new Error('The requested offline build is invalid.');
@@ -155,21 +175,18 @@ async function download(expectedBuildId, progress) {
   let bytes = 0;
   let completed = 0;
   progress({ completed, total: manifest.files.length, bytes });
-  for (const file of manifest.files) {
-    const downloaded = await fetchBytes(file.url, file.size);
-    if (downloaded.bytes.byteLength !== file.size || await sha256(downloaded.bytes) !== file.sha256) {
-      throw new Error('An offline file failed its integrity check. Retry the download.');
-    }
-    // Preserve content/security headers, excluding transport details for decoded bytes.
-    const headers = new Headers(downloaded.headers);
-    for (const header of ['content-encoding', 'content-length', 'transfer-encoding']) headers.delete(header);
-    await cache.put(file.url, new Response(downloaded.bytes, { status: 200, headers }));
-    bytes += file.size;
-    progress({ completed: ++completed, total: manifest.files.length, bytes });
+  for (let start = 0; start < manifest.files.length; start += DOWNLOAD_BATCH_SIZE) {
+    const batch = manifest.files.slice(start, start + DOWNLOAD_BATCH_SIZE);
+    // Wait for every staged write before reporting failure. A retry must never race
+    // leftover writes into a cache it has already cleaned up.
+    const results = await Promise.allSettled(batch.map(file => stageFile(cache, file)));
+    const failed = results.find(result => result.status === 'rejected');
+    if (failed) throw failed.reason;
+    completed += batch.length;
+    bytes += batch.reduce((total, file) => total + file.size, 0);
+    progress({ completed, total: manifest.files.length, bytes });
   }
-  for (const file of manifest.files) {
-    if (!await cache.match(file.url)) throw new Error('Browser storage lost an offline file. Free space and retry.');
-  }
+  if (!await allFilesCached(cache, manifest.files)) throw new Error('Browser storage lost an offline file. Free space and retry.');
   // This is the only publication point. Failed/terminated attempts remain incomplete.
   await cache.put(RECORD_PATH, new Response(JSON.stringify({ manifest, downloadedAt: new Date().toISOString() }), {
     headers: { 'content-type': 'application/json' },
@@ -232,8 +249,7 @@ async function fetchDocument(request) {
   }
 }
 
-async function serveAsset(request, url) {
-  const document = request.mode === 'navigate' && (url.pathname === '/' || url.pathname === '/index.html');
+async function serveAsset(request, url, document) {
   let networkResponse;
   let networkError;
   if (document) {
@@ -243,12 +259,19 @@ async function serveAsset(request, url) {
     } catch (error) { networkError = error; }
   }
   const saved = await inspectCaches();
+  const nested = document && url.pathname !== '/' && url.pathname !== '/index.html';
   for (const entry of saved.complete) {
+    if (nested && !entry.manifest.files.some(file => file.url === '/learner-document.js')) continue;
     const path = document ? '/index.html' : url.pathname;
     if (entry.manifest.files.some(file => file.url === path)) {
       const response = await entry.cache.match(path);
       if (response) return response;
     }
+  }
+  if (nested && saved.complete.length) {
+    return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><title>Update offline SmartLingo</title><p>This link needs a newer offline copy.</p><p><a href="/">Open SmartLingo</a> and update the offline copy in Profile when you are online.</p></html>', {
+      status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' },
+    });
   }
   if (networkResponse) return networkResponse;
   if (networkError) throw networkError;
@@ -258,7 +281,7 @@ async function serveAsset(request, url) {
 self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
-  const document = request.mode === 'navigate' && (url.pathname === '/' || url.pathname === '/index.html');
-  if (request.method !== 'GET' || url.origin !== self.location.origin || (url.search && !document) || url.hash || reservedPath(url.pathname)) return;
-  event.respondWith(serveAsset(request, url));
+  const document = request.mode === 'navigate' && isLearnerDocumentPath(url.pathname);
+  if (request.method !== 'GET' || url.origin !== self.location.origin || (url.search && !document) || url.hash || (!document && reservedPath(url.pathname))) return;
+  event.respondWith(serveAsset(request, url, document));
 });

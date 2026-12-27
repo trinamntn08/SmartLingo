@@ -296,9 +296,12 @@ test('provider response errors, redirects, wrong formats and oversized streams d
   }
 });
 
-test('speech route requires explicit valid input and reports sanitized failures', async () => {
+test('speech route requires valid input and excludes typed adapter errors from responses and the attempt ledger', async t => {
   let calls = 0;
-  const app = createApp(new SqliteLessonRepository(':memory:'), { speech: { provider: { async synthesize() { calls++; throw new Error('test-secret Bonjour'); } } } });
+  const marker = randomUUID(), databasePath = temporaryDatabase(t);
+  const app = createApp(new SqliteLessonRepository(':memory:'), { speech: {
+    databasePath, provider: { synthesize() { calls++; throw new SpeechError(401, marker); } },
+  } });
   try {
     assert.equal((await app.inject('/speech/status')).json().available, true);
     assert.equal(calls, 0);
@@ -306,11 +309,36 @@ test('speech route requires explicit valid input and reports sanitized failures'
       assert.equal((await app.inject({ method: 'POST', url: '/speech/generate', headers, payload })).statusCode, 400);
     }
     assert.equal(calls, 0);
-    const response = await app.inject({ method: 'POST', url: '/speech/generate', headers, payload: request() });
-    assert.equal(response.statusCode, 502);
+    const failed = request();
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const response = await app.inject({ method: 'POST', url: '/speech/generate', headers, payload: failed });
+      assert.equal(response.body.includes(marker), false);
+      assert.equal(response.statusCode, 502);
+      assert.equal(response.json().code, 'attempt_ended');
+      assert.equal(response.headers['cache-control'], 'no-store');
+    }
+    assert.equal(calls, 1);
+    const db = new DatabaseSync(databasePath, { readOnly: true });
+    try {
+      const result = db.prepare('SELECT error_message FROM speech_requests WHERE id = ?').get(failed.requestId);
+      assert.equal(typeof result?.error_message === 'string' && result.error_message.includes(marker), false);
+    } finally { db.close(); }
+  } finally { await app.close(); }
+});
+
+test('replays keep unknown historical speech failures out of HTTP responses', async t => {
+  const marker = randomUUID(), databasePath = temporaryDatabase(t), original = request();
+  const app = createApp(new SqliteLessonRepository(':memory:'), { speech: { databasePath } });
+  try {
+    const db = new DatabaseSync(databasePath);
+    try {
+      db.prepare('INSERT INTO speech_requests (id,key,state,created_at,lease_until,error_status,error_message) VALUES (?,?,?,?,?,?,?)')
+        .run(original.requestId, await speechKey(original.input), 'failed', Date.now(), 0, 401, marker);
+    } finally { db.close(); }
+    const response = await app.inject({ method: 'POST', url: '/speech/generate', headers, payload: original });
+    assert.equal(response.body.includes(marker), false);
+    assert.equal(response.statusCode, 409);
     assert.equal(response.json().code, 'attempt_ended');
-    assert.doesNotMatch(response.body, /test-secret|Bonjour/);
-    assert.equal(response.headers['cache-control'], 'no-store');
   } finally { await app.close(); }
 });
 

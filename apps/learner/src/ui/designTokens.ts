@@ -1,0 +1,49 @@
+/** Shared visual values. Feature-specific layouts stay with their components. */
+import { Platform } from 'react-native';
+
+export const colors = {
+  paper: '#FCFAF5', card: '#FFFEFB', ink: '#193A31', muted: '#52675F',
+  primary: '#145448', onPrimary: '#FFFFFF', dark: '#103E33',
+  accent: '#256B54', brandTint: '#E3F0EA', brandBorder: '#B7D1C4',
+  yellow: '#F2C45C', goldTint: '#FFF1CF',
+  green: '#EAF9EF', success: '#176740', successBorder: '#A3D7B5',
+  danger: '#9C343E', softDanger: '#FDEEEF', errorBorder: '#E8B7BC',
+  line: '#D7DED6', sand: '#E8EDE6', soft: '#F2F4EE',
+  inputBorder: '#798C81', focusRing: '#177459',
+  audioIcon: '#205C49', modalScrim: 'rgba(14,44,35,0.38)',
+} as const;
+
+const textStack = 'Inter, system-ui, "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif';
+const fontFamily = Platform.select({ web: textStack });
+const displayFamily = Platform.select({ web: `"DM Sans", ${textStack}` });
+
+export const designTokens = {
+  colors,
+  space: { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 },
+  radius: { sm: 8, md: 12, input: 8, lg: 16, card: 14, pill: 999 },
+  layout: {
+    compactBreakpoint: 600, desktopNavBreakpoint: 1000, fullNavBreakpoint: 1100, sidebarBreakpoint: 1050,
+    shellMaxWidth: 1536, contentMaxWidth: 1240, libraryMaxWidth: 1320, sidebarWidth: 250, readingWidth: 680,
+  },
+  control: { minimumTarget: 44, buttonHeight: 48, inputHeight: 48, audioIconSize: 20 },
+  focus: { outlineWidth: 3, outlineOffset: 3 },
+  opacity: { disabled: 0.5, pressed: 0.75 },
+  shadow: { card: '0 1px 3px rgba(18,55,43,0.05)' },
+  typography: {
+    title: { fontFamily: displayFamily, fontSize: 40, lineHeight: 48, fontWeight: '800', letterSpacing: -1.2 },
+    compactTitle: { fontSize: 32, lineHeight: 40, letterSpacing: -0.5 },
+    hero: { fontFamily: displayFamily, fontSize: 56, lineHeight: 62, fontWeight: '800', letterSpacing: -1.7 },
+    heading: { fontFamily: displayFamily, fontSize: 26, lineHeight: 34, fontWeight: '700', letterSpacing: -0.45 },
+    compactHeading: { fontFamily: displayFamily, fontSize: 22, lineHeight: 29, fontWeight: '700' },
+    sectionHeading: { fontFamily: displayFamily, fontSize: 22, lineHeight: 29, fontWeight: '700' },
+    target: { fontFamily: displayFamily, fontSize: 36, lineHeight: 48, fontWeight: '700' },
+    body: { fontFamily, fontSize: 18, lineHeight: 28 },
+    muted: { fontFamily, fontSize: 16, lineHeight: 24 },
+    eyebrow: { fontFamily, fontSize: 14, lineHeight: 21, fontWeight: '600' },
+    label: { fontFamily, fontSize: 16, lineHeight: 24, fontWeight: '600' },
+    smallLabel: { fontFamily, fontSize: 14, lineHeight: 20, fontWeight: '600' },
+    caption: { fontFamily, fontSize: 14, lineHeight: 20 },
+    button: { fontFamily, fontSize: 16, lineHeight: 24, fontWeight: '600', textAlign: 'center' },
+    metric: { fontFamily: displayFamily, fontSize: 40, lineHeight: 48, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  },
+} as const;

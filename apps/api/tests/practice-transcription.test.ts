@@ -15,7 +15,7 @@ function service(options: PracticeOptions = {}) { return new PracticeService({ p
 test('transcription replays validated text, clears raw buffer and keeps history/turns/token totals separate', async () => {
   let calls = 0;
   let bytes: Uint8Array | undefined;
-  const api = service({ transcriber: { async transcribe(input) { calls++; bytes = input.audio; assert.equal(Buffer.from(input.audio).toString(), 'clip'); return { text: ' Bonjour ' }; } },
+  const api = service({ transcriber: { async transcribe(input) { calls++; bytes = input.audio; assert.equal(Buffer.from(input.audio).toString(), 'clip'); assert.equal(input.language, 'fr-FR'); return { text: ' Bonjour ' }; } },
     provider: { async respond(input) { assert.equal(input.history.length, 0); return provider.respond(); } } });
   try {
     assert.equal(api.status().transcriptionAvailable, true);
@@ -34,6 +34,19 @@ test('transcription replays validated text, clears raw buffer and keeps history/
     assert.equal(turn.usedTurns, 1);
     assert.equal(turn.usage.usedToday, 2);
     assert.equal(turn.usage.inputTokens, 10);
+  } finally { api.close(); }
+});
+
+test('Japanese recordings carry the session language to the transcription adapter', async () => {
+  const transcriber = createOpenAIPracticeTranscriber('test-key', 'model', async (_url, init) => {
+    assert.ok(init?.body instanceof FormData);
+    assert.equal(init.body.get('language'), 'ja');
+    return Response.json({ text: 'こんにちは。' });
+  });
+  const api = service({ transcriber });
+  try {
+    const audio = audioRequest(api.create({ ...context, language: 'ja-JP' }).sessionId);
+    assert.equal((await api.transcribe(audio)).text, 'こんにちは。');
   } finally { api.close(); }
 });
 

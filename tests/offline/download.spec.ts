@@ -1,6 +1,6 @@
-import { buildAcceptedSentence, openRestaurant } from '../e2e/learner-journeys';
+import { expectGrammarNote, guidedLessonButton, buildAcceptedSentence, openGrammar, openKeyPhrases, openLessonFromTopics, openProfileSection, openRestaurant, openTopic, openTopicVocabulary, studyKeyPhrasesAndOpenMatch } from '../e2e/learner-journeys';
 import { expect, test, type Page } from '@playwright/test';
-import { lessons, restaurantLesson } from '@smartlingo/content';
+import { getFrenchTopicPractice, getLearnerGrammar, lessons, restaurantLesson } from '@smartlingo/content';
 
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
 
@@ -29,6 +29,7 @@ test('a fresh offline download starts greetings and saves study, practice and no
   const opening = lessons.find(lesson => lesson.id === 'fr.greetings.hello-goodbye')!;
   await page.goto('/');
   await button(page, 'Profile').click();
+  await openProfileSection(page, 'Offline & backups');
   await expect(button(page, 'Download for offline use')).toBeEnabled();
   await button(page, 'Download for offline use').click();
   await expect(page.getByText('Ready for offline use', { exact: true })).toBeVisible();
@@ -36,9 +37,16 @@ test('a fresh offline download starts greetings and saves study, practice and no
   await context.setOffline(true);
   await page.close();
   const cold = await context.newPage();
-  await cold.goto('http://localhost:8082/');
-  await expect(cold.getByText(opening.subtitle, { exact: true })).toBeVisible();
-  await button(cold, /Start greetings practice/).click();
+  await cold.goto('/');
+  await openLessonFromTopics(cold, opening);
+  await expect(cold.getByTestId('grammar-note')).toHaveCount(0);
+  await cold.reload();
+  await expect(cold.getByText(opening.dialogue[0].meaning, { exact: true }).first()).toBeVisible();
+  await openGrammar(cold);
+  await expect(cold).toHaveURL(/\/grammar$/);
+  await cold.reload();
+  await expectGrammarNote(cold.getByTestId('grammar-note'), getLearnerGrammar(opening));
+  await cold.getByRole('navigation', { name: 'Lesson steps' }).getByRole('link', { name: 'Key phrases', exact: true }).click();
   for (const target of ['bonsoir', 'bonne soirée']) {
     const entry = opening.vocabulary.find(word => word.target === target)!;
     const card = cold.getByTestId(`vocabulary-${entry.id}`);
@@ -49,23 +57,29 @@ test('a fresh offline download starts greetings and saves study, practice and no
   await cold.screenshot({ path: info.outputPath('greetings-offline-study.png'), fullPage: true });
   await button(cold, 'Save bonsoir').click();
   await expect(cold.getByText('Saved bonsoir to your notebook.', { exact: true })).toBeVisible();
-  await button(cold, /Continue to dialogue/).click();
-  await expect(cold.getByText(opening.grammar.explanation, { exact: true })).toBeVisible();
-  await cold.reload();
-  await button(cold, /Continue your lesson/).click();
-  await expect(cold.getByText(opening.dialogue[0].meaning, { exact: true }).first()).toBeVisible();
-  await button(cold, /Try meaning practice/).click();
+  await studyKeyPhrasesAndOpenMatch(cold);
   const target = opening.vocabulary.find(entry => entry.id === opening.pictureActivity.entryId)!;
   await button(cold, target.target).click();
   await expect(cold.getByText('That’s it. You matched the meaning.', { exact: true })).toBeVisible();
-  await button(cold, /Build a sentence/).click();
+  await button(cold, 'Next').click();
   await buildAcceptedSentence(cold, opening);
-  await expect(cold.getByText('That works. Your sentence is saved.', { exact: true })).toBeVisible();
+  await expect(cold.getByText('Lesson complete', { exact: true })).toBeVisible();
   await cold.reload();
-  await button(cold, /Continue your lesson/).click();
-  await button(cold, 'Finish and save session').click();
-  await expect(cold.getByText('Session saved', { exact: true })).toBeVisible();
-  await cold.reload();
+  await expect(cold.getByText('Lesson complete', { exact: true })).toBeVisible();
+  const transfer = cold.getByTestId(`${opening.id}.transfer`);
+  const task = getFrenchTopicPractice(opening)!;
+  await expect(transfer.getByText(task.prompt, { exact: true })).toBeVisible();
+  await button(cold, 'Show example reply').click();
+  await expect(transfer.getByText(task.modelTarget, { exact: true })).toBeVisible();
+  const steps = cold.getByRole('navigation', { name: 'Lesson steps' });
+  await steps.getByRole('link', { name: 'Dialogue' }).click();
+  await expect(cold.getByRole('heading', { name: 'Read a conversation' })).toBeVisible();
+  await steps.getByRole('link', { name: 'Build a sentence' }).click();
+  await expect(cold.getByText('Lesson complete', { exact: true })).toBeVisible();
+  const next = lessons.find(lesson => lesson.id === 'fr.greetings.politeness')!;
+  await button(cold, `Next lesson: ${next.subtitle}`).click();
+  await expect(cold.getByRole('heading', { name: next.subtitle, exact: true })).toBeVisible();
+  await expect(cold.getByText('Lesson 2 of 3', { exact: true })).toBeVisible();
   await button(cold, 'Review').click();
   await expect(cold.getByText('bonsoir', { exact: true }).first()).toBeVisible();
   const [events, notebook] = await learningSnapshot(cold);
@@ -73,17 +87,45 @@ test('a fresh offline download starts greetings and saves study, practice and no
   expect(notebook).toEqual([expect.objectContaining({ sourceEntryId: 'fr.greetings.bonsoir', target: 'bonsoir', meaning: 'good evening' })]);
 });
 
-test('explicit download cold-loads offline and asset removal preserves every learner store', async ({ page, context }, info) => {
+test('French slang cold-loads by URL with its photos and can save expressions offline', async ({ page, context }) => {
+  await page.goto('/today/fr');
+  await button(page, 'Profile').click();
+  await openProfileSection(page, 'Offline & backups');
+  await button(page, 'Download for offline use').click();
+  await expect(page.getByText('Ready for offline use', { exact: true })).toBeVisible();
+  await expect(button(page, 'Refresh offline status')).toBeEnabled();
+  await context.setOffline(true);
+  await page.close();
+
+  const cold = await context.newPage();
+  await cold.goto('/slang/fr');
+  await expect(cold.getByRole('heading', { name: 'Everyday French & slang' })).toBeVisible();
+  await cold.getByRole('textbox', { name: 'Search slang' }).fill('ca marche');
+  const expression = cold.getByTestId(/^expression-fr\.slang\./).first();
+  const heading = expression.getByRole('heading', { name: /ça marche/i });
+  await expect(heading).toBeVisible();
+  const photos = cold.locator('img[src^="/slang-photos/"]');
+  await expect.poll(() => photos.evaluateAll(images => images.length >= 2 && images.every(img => (img as HTMLImageElement).naturalWidth > 0))).toBe(true);
+  const target = (await heading.textContent())!;
+  await button(cold, `Save ${target}`).click();
+  await expect(button(cold, `Unsave ${target}`)).toHaveAttribute('aria-pressed', 'true');
+  const [events, notebook] = await learningSnapshot(cold);
+  expect(events).toEqual([]);
+  expect(notebook).toEqual([expect.objectContaining({ target })]);
+});
+
+test('explicit download cold-loads offline and asset removal preserves every learner store', async ({ page, context, request }, info) => {
   await page.goto('/');
   await openRestaurant(page);
   await button(page, 'Save bonjour').click();
   await expect(page.getByText('Saved bonjour to your notebook.', { exact: true })).toBeVisible();
-  await button(page, /Continue to dialogue/).click();
+  await studyKeyPhrasesAndOpenMatch(page);
   await button(page, 'Review').click();
   await button(page, 'Reveal meaning').click();
   await button(page, 'Needed help').click();
   await expect(page.getByText('You’re up to date for today.', { exact: true })).toBeVisible();
   await button(page, 'Profile').click();
+  await openProfileSection(page, 'Curriculum tools');
   await page.route('**/127.0.0.1:3001/published-lessons', route => route.fulfill({ json: {
     lessons: [{ ...restaurantLesson, revision: 10, status: 'published', subtitle: 'Isolated cached publication' }],
   } }));
@@ -92,9 +134,14 @@ test('explicit download cold-loads offline and asset removal preserves every lea
   await page.unroute('**/127.0.0.1:3001/published-lessons');
   const before = await learningSnapshot(page);
   expect(before.map(rows => rows.length)).toEqual([1, 1, 1, 1]);
+  await openProfileSection(page, 'Offline & backups');
   await expect(button(page, 'Download for offline use')).toBeEnabled();
   expect(await page.evaluate(() => caches.keys())).toEqual([]);
   expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(0);
+  const manifest = await request.get('/offline-manifest.json');
+  expect(manifest.ok()).toBe(true);
+  const { files } = await manifest.json() as { files: { url: string }[] };
+  expect(files.filter(({ url }) => url.startsWith('/vocabulary-photos/'))).toEqual([]);
   await button(page, 'Download for offline use').click();
   await expect(page.getByText('Ready for offline use', { exact: true })).toBeVisible();
   await expect(button(page, 'Refresh offline status')).toBeEnabled();
@@ -104,15 +151,32 @@ test('explicit download cold-loads offline and asset removal preserves every lea
   await context.setOffline(true);
   await page.close();
   const cold = await context.newPage();
-  await cold.goto('http://localhost:8082/');
+  await cold.goto('/');
+  await expect(guidedLessonButton(cold)).toBeVisible();
+  await expect.poll(() => cold.evaluate(() => Array.from(document.fonts).some(font => font.family === 'Inter' && font.status === 'loaded'))).toBe(true);
+  await openTopic(cold, restaurantLesson.topic);
   await expect(cold.getByText('Isolated cached publication', { exact: true })).toBeVisible();
-  await button(cold, /Start restaurant practice/).click();
+  await button(cold, 'Open Isolated cached publication').click();
+  await expect(cold.getByTestId('lesson-stage')).toBeVisible();
+  await openKeyPhrases(cold);
   await expect(cold.getByRole('heading', { name: 'bonjour', exact: true })).toBeVisible();
-  await expect(button(cold, 'Save bonjour')).toBeDisabled();
+  await expect(button(cold, 'Unsave bonjour')).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => cold.locator('img').evaluateAll(images => images.length > 0 && images.every(img => (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0))).toBe(true);
+  await button(cold, 'Learn').click();
+  await button(cold, 'Topic Restaurant').click();
+  const restaurantPhoto = cold.getByAltText(/^Topic context:/);
+  if (info.project.name === 'desktop') {
+    await expect(restaurantPhoto).toHaveAttribute('src', '/generated-vocabulary-photos/restaurant.jpg');
+    await expect.poll(() => restaurantPhoto.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  }
+  await openTopicVocabulary(cold);
+  const coffeePhoto = cold.getByTestId('vocabulary-fr.cafe').locator('img[src^="/generated-vocabulary-photos/"]');
+  await expect(coffeePhoto).toHaveAttribute('src', '/generated-vocabulary-photos/espresso.jpg');
+  await expect.poll(() => coffeePhoto.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   await button(cold, 'Review').click();
   await expect(cold.getByText('You’re up to date for today.', { exact: true })).toBeVisible();
   await button(cold, 'Profile').click();
+  await openProfileSection(cold, 'Offline & backups');
   await expect(cold.getByText('Ready for offline use', { exact: true })).toBeVisible();
   expect(await learningSnapshot(cold)).toEqual(before);
   expect(await cold.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -127,12 +191,13 @@ test('explicit download cold-loads offline and asset removal preserves every lea
   expect(await cold.evaluate(() => caches.keys())).toEqual(['unrelated-owner-cache']);
   await cold.close();
   const removed = await context.newPage();
-  await expect(removed.goto('http://localhost:8082/')).rejects.toThrow();
+  await expect(removed.goto('/')).rejects.toThrow();
 });
 
 test('interrupted download and corrupted update can retry while preserving the last complete copy', async ({ page, context, request }, info) => {
   await page.goto('/');
   await button(page, 'Profile').click();
+  await openProfileSection(page, 'Offline & backups');
   await expect(button(page, 'Download for offline use')).toBeEnabled();
   await request.post('/__test__/mode?fail=1');
   await button(page, 'Download for offline use').click();
@@ -158,9 +223,10 @@ test('interrupted download and corrupted update can retry while preserving the l
   await context.setOffline(true);
   await page.close();
   const old = await context.newPage();
-  await old.goto('http://localhost:8082/');
+  await old.goto('/');
   await expect(old.locator('meta[name="smartlingo-test-build"]')).toHaveCount(0);
   await button(old, 'Profile').click();
+  await openProfileSection(old, 'Offline & backups');
   await expect(old.getByText('Ready for offline use', { exact: true })).toBeVisible();
   await context.setOffline(false);
   await button(old, 'Refresh offline status').click();
@@ -181,14 +247,15 @@ test('interrupted download and corrupted update can retry while preserving the l
   await context.setOffline(true);
   await old.close();
   const updated = await context.newPage();
-  await updated.goto('http://localhost:8082/');
+  await updated.goto('/');
   await expect(updated.locator('meta[name="smartlingo-test-build"]')).toHaveAttribute('content', 'updated');
-  await expect(button(updated, /Start greetings practice/)).toBeVisible();
+  await expect(guidedLessonButton(updated)).toBeVisible();
 });
 
 test('a stalled connection falls back to the saved document within a few seconds', async ({ page, context, request }) => {
   await page.goto('/');
   await button(page, 'Profile').click();
+  await openProfileSection(page, 'Offline & backups');
   await expect(button(page, 'Download for offline use')).toBeEnabled();
   await button(page, 'Download for offline use').click();
   await expect(page.getByText('Ready for offline use', { exact: true })).toBeVisible();
@@ -197,7 +264,7 @@ test('a stalled connection falls back to the saved document within a few seconds
   await page.close();
   const stalled = await context.newPage();
   const start = Date.now();
-  await stalled.goto('http://localhost:8082/?from=saved');
-  await expect(button(stalled, /Start greetings practice/)).toBeVisible();
+  await stalled.goto('/?from=saved');
+  await expect(guidedLessonButton(stalled)).toBeVisible();
   expect(Date.now() - start).toBeLessThan(10000);
 });

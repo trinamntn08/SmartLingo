@@ -13,6 +13,16 @@ coverage/
 test-results/
 playwright-report/
 *.tsbuildinfo
+# Android test packaging
+.gradle/
+local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+apps/android/android/.kotlin/
+apps/android/android/app/src/main/assets/
+apps/android/android/capacitor-cordova-android-plugins/
 # Secrets (keep blank templates)
 .env
 .env.*
@@ -20,6 +30,9 @@ playwright-report/
 .[eE][nN][vV].*
 !.env.example
 !.env.*.example
+[Ss][Ee][Cc][Rr][Ee][Tt][Ss].[Jj][Ss][Oo][Nn]
+[Cc][Rr][Ee][Dd][Ee][Nn][Tt][Ii][Aa][Ll][Ss].[Jj][Ss][Oo][Nn]
+[Rr][Cc][Ll][Oo][Nn][Ee].[Cc][Oo][Nn][Ff]
 *.pem
 *.key
 *.p12
@@ -38,6 +51,7 @@ exports/
 *.db-*
 *.log
 # Local tools/editor state
+/.worktrees/
 .codex/*.local.toml
 .codex/sessions/
 .codex/log/
@@ -47,3 +61,7 @@ exports/
 .idea/
 .DS_Store
 Thumbs.db
+
+CLAUDE.local.md
+.claude/settings.local.json
+__pycache__/

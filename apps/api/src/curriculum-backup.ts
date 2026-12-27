@@ -4,17 +4,11 @@ import {
 } from 'node:fs';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { backup, DatabaseSync } from 'node:sqlite';
-import { lessonSchema } from '@smartlingo/domain';
 import type { CurriculumSnapshotReport, CurriculumSnapshotSummary } from './curriculum-backup-contracts';
+import { curriculumSchemaVersionV1, decodeLessonRevision, lessonRevisionsTableSqlV1 } from './curriculum-sqlite';
 
 const MAX_ROW_BYTES = 8 * 1024 * 1024;
 const BACKUP_TIMEOUT_MS = 30_000;
-const expectedTableSql = `CREATE TABLE lesson_revisions (
-  id TEXT NOT NULL,
-  revision INTEGER NOT NULL CHECK (revision > 0),
-  payload TEXT NOT NULL,
-  PRIMARY KEY (id, revision)
-) STRICT`;
 
 function normalizedSql(sql: string): string {
   return sql.replace(/\s+/g, ' ').trim().replace(/;$/, '').toLowerCase();
@@ -44,7 +38,7 @@ function readOnlyDatabase(path: string): DatabaseSync {
 }
 
 function validateSchema(database: DatabaseSync): void {
-  if (database.prepare('PRAGMA user_version').get()?.user_version !== 1) {
+  if (database.prepare('PRAGMA user_version').get()?.user_version !== curriculumSchemaVersionV1) {
     throw new Error('Unsupported curriculum database schema version.');
   }
   // Full integrity checking also verifies primary-key index correspondence and uniqueness.
@@ -55,7 +49,7 @@ function validateSchema(database: DatabaseSync): void {
   let index = false;
   for (const row of database.prepare('SELECT type, name, tbl_name, sql FROM sqlite_schema').iterate()) {
     if (!table && row.type === 'table' && row.name === 'lesson_revisions' && row.tbl_name === 'lesson_revisions'
-      && typeof row.sql === 'string' && normalizedSql(row.sql) === normalizedSql(expectedTableSql)) {
+      && typeof row.sql === 'string' && normalizedSql(row.sql) === normalizedSql(lessonRevisionsTableSqlV1)) {
       table = true;
     } else if (!index && row.type === 'index' && row.name === 'sqlite_autoindex_lesson_revisions_1'
       && row.tbl_name === 'lesson_revisions' && row.sql === null) {
@@ -78,9 +72,7 @@ function countValidatedRevisions(database: DatabaseSync): CurriculumSnapshotSumm
     FROM lesson_revisions ORDER BY id, revision`).iterate(MAX_ROW_BYTES);
   for (const row of rows) {
     try {
-      if (typeof row.payload !== 'string') throw new Error('Unsupported payload size');
-      const lesson = lessonSchema.parse(JSON.parse(row.payload));
-      if (lesson.id !== row.id || lesson.revision !== row.revision) throw new Error('Revision mismatch');
+      const lesson = decodeLessonRevision(row);
       if (lesson.id !== previousId) { lessonCount++; previousId = lesson.id; }
       revisionCount++;
       if (lesson.status === 'published') publishedRevisionCount++;
@@ -89,7 +81,7 @@ function countValidatedRevisions(database: DatabaseSync): CurriculumSnapshotSumm
       throw new Error('Stored curriculum contains an invalid, mismatched or oversized lesson revision.');
     }
   }
-  return { schemaVersion: 1, lessonCount, revisionCount, publishedRevisionCount };
+  return { schemaVersion: curriculumSchemaVersionV1, lessonCount, revisionCount, publishedRevisionCount };
 }
 
 function inspectDatabase(database: DatabaseSync): CurriculumSnapshotSummary {

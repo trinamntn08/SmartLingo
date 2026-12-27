@@ -104,7 +104,9 @@ test('installer dry run includes the design skills and their resources without c
   fs.cpSync(path.join(root, 'tooling'), path.join(dir, 'tooling'), { recursive: true });
   const plan = installationPlan(dir);
   const targets = new Set(plan.map(item => path.relative(dir, item.to).split(path.sep).join('/')));
-  for (const skill of ['banner-design', 'brand', 'design', 'design-system', 'slides', 'ui-styling', 'ui-ux-pro-max']) {
+  assert.ok(targets.has('.codex/read-only/change-reviewer.toml'));
+  assert.ok(!targets.has('.codex/agents/change-reviewer.toml'));
+  for (const skill of ['sll-orchestrate', 'sll-tdd', 'banner-design', 'brand', 'design', 'design-system', 'slides', 'ui-styling', 'ui-ux-pro-max']) {
     assert.ok(targets.has(`.agents/skills/${skill}/SKILL.md`), skill);
   }
   for (const resource of ['scripts/search.py', 'catalogs/ux-guidelines.csv', 'catalogs/stacks/react-native.csv', 'LICENSE']) {

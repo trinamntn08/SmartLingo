@@ -8,4 +8,5 @@ Preserve offline lesson operation. Mock provider boundaries in ordinary tests; d
 Agree contracts with the primary agent before changing shared types.
 Do not modify dependency manifests or lockfiles unless exclusively assigned.
 Report failure-path evidence, changed files, and checks actually run.
+Follow .agents/skills/sll-tdd/SKILL.md for code changes. Leave delegation and Git writes to the primary agent.
 """

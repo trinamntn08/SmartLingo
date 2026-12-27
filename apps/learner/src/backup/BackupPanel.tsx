@@ -60,12 +60,12 @@ export function BackupPanel() {
   return <View style={s.card}>
     <Text accessibilityRole="header" style={s.heading}>Keep a copy of your learning</Text>
     <Text style={s.body}>Download your notebook, practice history, and cached published lessons as a JSON file. A backup lets you bring them back to this browser or another device.</Text>
-    <View style={s.notice}><Text style={s.body}>Backup files are private and unencrypted. They contain your personal notes and learning history. Server curriculum drafts, recordings, and credentials are excluded.</Text></View>
-    <View style={s.row}><Button primary disabled={!!busy} onPress={() => void download()}>Download learning backup</Button></View>
+    <View style={[s.notice, { backgroundColor: colors.cream }]}><Text style={s.body}>Backup files are private and unencrypted. They contain your personal notes and learning history. Server curriculum drafts, recordings, and credentials are excluded.</Text></View>
+    <View style={s.row}><Button icon="download" primary disabled={!!busy} onPress={() => void download()}>Download learning backup</Button></View>
     <View style={s.divider} />
     <Text accessibilityRole="header" style={s.heading}>Restore from a backup</Text>
     <Text style={s.body}>Choose a SmartLingo backup to inspect it first. Choosing a file does not change your learning data. Maximum file size: 5 MB.</Text>
-    <label style={{ display: 'flex', flexDirection: 'column', gap: 10, color: colors.ink, fontSize: 17, lineHeight: '26px' }}>
+    <label style={{ display: 'flex', flexDirection: 'column', gap: 10, color: colors.ink, fontSize: 16, lineHeight: '26px' }}>
       Choose a learning backup
       <input type="file" accept="application/json,.json" aria-label="Choose a learning backup" disabled={!!busy}
         onChange={event => {
@@ -88,12 +88,12 @@ export function BackupPanel() {
         <Text style={s.body}>Identical practice events are kept once. Cached published lessons keep the newer revision. Your other local entries and cached lessons are preserved.</Text>
         <Text style={s.muted}>Conflicting data for an immutable event or the same lesson revision stops the entire restore. There is no overwrite or reset option.</Text>
       </View>
-      <label style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: 16, background: colors.sand, borderRadius: 12, color: colors.ink, fontSize: 17, lineHeight: '26px' }}>
+      <label style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: 16, background: colors.sand, borderRadius: 12, color: colors.ink, fontSize: 16, lineHeight: '26px' }}>
         <input type="checkbox" checked={trusted} disabled={!!busy} onChange={event => setTrusted(event.currentTarget.checked)}
           style={{ minWidth: 22, width: 22, height: 22, margin: '2px 0 0', accentColor: '#246944' }} />
         <span>I trust this backup file and understand the merge policy.</span>
       </label>
-      <View style={s.row}><Button primary disabled={!!busy || !trusted} onPress={() => void restore()}>Restore backup</Button></View>
+      <View style={s.row}><Button icon="backup" primary disabled={!!busy || !trusted} onPress={() => void restore()}>Restore backup</Button></View>
     </View>}
     {report && <View style={[s.notice, { backgroundColor: colors.green }]}>
       <Text accessibilityRole="header" style={s.heading}>Backup merged successfully</Text>

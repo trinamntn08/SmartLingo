@@ -22,28 +22,28 @@ export function VocabularyCard({ entry, model }: { entry: Vocabulary; model: Lea
     () => setMessage(`Saved ${entry.target} to your notebook.`));
   }
 
-  return <View testID={`vocabulary-${entry.id}`} style={[s.card, { width: '100%', minWidth: 0, flexGrow: 1, padding: 18, gap: 12 }]}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-      <WordIllustration entry={entry} size={compact ? 72 : 100} />
-      <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Text accessibilityRole="header" style={[s.heading, { flexShrink: 1, minWidth: 0 }]}>{entry.target}</Text>
-          {gender && <Text accessibilityLabel={gender.accessible} style={s.muted}>{gender.short}</Text>}
-          <Speak text={entry.target} onError={setVoiceError} />
+  return <View testID={`vocabulary-${entry.id}`} style={[s.card, { width: '100%', minWidth: 0, flexGrow: 1, padding: compact ? 16 : 20, gap: 16 }]}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+      <WordIllustration entry={entry} size={compact ? 64 : 80} />
+      <View style={{ flex: 1, minWidth: 0, gap: 5 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 6 }}>
+          <Text accessibilityRole="header" style={[s.heading, { fontSize: 22, lineHeight: 28, flexShrink: 1, minWidth: 0 }]}>{entry.target}</Text>
+          {gender && <Text accessibilityLabel={gender.accessible} style={[s.muted, { fontSize: 12 }]}>{gender.short}</Text>}
         </View>
-        <Text style={s.body}>{entry.meaning}</Text>
+        <Text style={[s.body, { fontSize: 15, lineHeight: 22 }]}>{entry.meaning}</Text>
       </View>
     </View>
     {!!voiceError && <Text accessibilityRole="alert" style={[s.muted, { color: colors.danger }]}>{voiceError}</Text>}
-    <View style={{ gap: 4 }}>
-      <Text style={s.body}>{entry.example}</Text>
-      <Text style={s.muted}>{entry.exampleMeaning}</Text>
+    <View style={{ gap: 5, padding: 12, borderRadius: 10, backgroundColor: colors.paper }}>
+      <Text style={[s.body, { fontSize: 15, lineHeight: 23 }]}>{entry.example}</Text>
+      <Text style={[s.muted, { fontSize: 13, lineHeight: 20 }]}>{entry.exampleMeaning}</Text>
     </View>
-    {!!presentation.note && <Text style={s.muted}>{presentation.note}</Text>}
-    <View style={[s.row, { marginTop: 'auto', gap: 8 }]}>
-      <Button label={`Save ${entry.target}`} disabled={model.blocked || saved} onPress={saveWord}>
-        {saved ? '✓ In notebook' : '+ Save word'}
+    {!!presentation.note && <Text style={[s.muted, { fontSize: 13, lineHeight: 20 }]}>{presentation.note}</Text>}
+    <View style={[s.row, { marginTop: 'auto', gap: 8, justifyContent: 'space-between', paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.line }]}>
+      <Button label={`Save ${entry.target}`} icon={saved ? 'check' : 'bookmark'} disabled={model.blocked || saved} onPress={saveWord}>
+        {saved ? 'In notebook' : 'Save word'}
       </Button>
+      <Speak text={entry.target} onError={setVoiceError} />
     </View>
     {!!message && <Text accessibilityLiveRegion="polite" style={s.muted}>{message}</Text>}
   </View>;

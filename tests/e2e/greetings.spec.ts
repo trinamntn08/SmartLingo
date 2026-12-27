@@ -41,11 +41,19 @@ test('fresh Today starts greetings with readable arrival and departure support, 
   await expect(page.getByText('That’s it. You matched the meaning.', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: /Build a sentence/ }).click();
   await buildAcceptedSentence(page, opening);
+  // A disabled token can miss the blur event when moved into the answer.
+  const token = page.getByRole('button', { name: 'Au revoir', exact: true });
+  await expect(token).toBeDisabled();
+  await expect(token).not.toBeFocused();
+  await expect(token).not.toHaveCSS('border-color', 'rgb(36, 105, 68)');
   await expect(page.getByText('That works. Your sentence is saved.', { exact: true })).toBeVisible();
   await page.reload();
   await page.getByRole('button', { name: /Continue your lesson/ }).click();
   await page.getByRole('button', { name: 'Finish and save session', exact: true }).click();
   await expect(page.getByText('Session saved', { exact: true })).toBeVisible();
+  const next = lessons.find(lesson => lesson.topic === opening.topic && lesson.id !== opening.id)!;
+  await page.getByRole('button', { name: `Next lesson · ${next.subtitle}`, exact: true }).click();
+  await expect(page.getByRole('heading', { name: next.subtitle, exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Review', exact: true }).click();
   await expect(page.getByText('bonsoir', { exact: true }).first()).toBeVisible();
   await page.reload();

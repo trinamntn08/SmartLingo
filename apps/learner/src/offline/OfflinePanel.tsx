@@ -28,7 +28,7 @@ export function OfflinePanel({ manager = offlineAssets }: { manager?: OfflineAss
 
   return <View style={s.card}>
     <Text accessibilityRole="header" style={s.heading}>Learn offline</Text>
-    <Text style={s.body}>Save the bundled draft lessons and their pictures so you can open SmartLingo and study without a connection. Published lessons are loaded separately with “Load published lessons” in Profile.</Text>
+    <Text style={s.body}>Download the app, draft lessons and pictures for offline study. Use “Load published lessons” separately for local publications.</Text>
     <Text style={s.muted}>Speech is not downloaded. The synthetic device voice may need a connection.</Text>
 
     <View style={[s.notice, ready && { backgroundColor: colors.green }]}>
@@ -51,16 +51,16 @@ export function OfflinePanel({ manager = offlineAssets }: { manager?: OfflineAss
     </View>}
     {!!message && <Text accessibilityLiveRegion="polite" style={s.body}>{message}</Text>}
 
-    <View style={{ gap: 10, width: '100%', maxWidth: 340 }}>
-      <Button primary disabled={!!busy || !info?.canDownload} onPress={() => { setConfirmRemoval(false); void download(); }}>{downloadLabel}</Button>
-      <Button disabled={!!busy} onPress={() => void refresh()}>{failedOperation === 'refresh' ? 'Retry status check' : 'Refresh offline status'}</Button>
+    <View style={s.row}>
+      <Button primary icon="download" disabled={!!busy || !info?.canDownload} onPress={() => { setConfirmRemoval(false); void download(); }}>{downloadLabel}</Button>
+      <Button icon="refresh" disabled={!!busy} onPress={() => void refresh()}>{failedOperation === 'refresh' ? 'Retry status check' : 'Refresh offline status'}</Button>
       {saved && (saved.state !== 'empty' || saved.bytes > 0) && !confirmRemoval && <Button disabled={!!busy} onPress={() => setConfirmRemoval(true)}>Remove downloaded assets</Button>}
     </View>
 
     {confirmRemoval && <View style={s.notice}>
       <Text accessibilityRole="header" style={s.heading}>Remove downloaded assets?</Text>
       <Text style={s.body}>SmartLingo will no longer launch offline after removal. Your saved notes, learning progress, and loaded publications will stay in this browser. You can download the app assets again when connected.</Text>
-      <View style={{ gap: 10, width: '100%', maxWidth: 340 }}>
+      <View style={s.row}>
         <Button disabled={!!busy} onPress={() => void confirmRemove()}>Confirm removal</Button>
         <Button disabled={!!busy} onPress={() => setConfirmRemoval(false)}>Cancel removal</Button>
       </View>

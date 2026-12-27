@@ -45,26 +45,26 @@ export function AudioPreferencesPanel() {
 
   return <View style={s.card}>
     <Text accessibilityRole="header" style={s.heading}>French audio</Text>
-    <Text style={s.body}>Choose a synthetic voice offered by your browser and listen before deciding. Voice quality varies by device.</Text>
+    <Text style={s.body}>Listen to a sample before choosing a voice and speed. Voices vary by device.</Text>
     {!supported ? <Text style={s.body}>Device speech is unavailable here. All lesson text and translations remain available.</Text> : <>
       {discovering && voices.length === 0 && <Text accessibilityLiveRegion="polite" style={s.muted}>Checking for French voices…</Text>}
       {!discovering && voices.length === 0 && <Text style={s.body}>No French voice is available yet. Add a French speech voice in your device settings, then refresh the voice list.</Text>}
       <View style={{ gap: 8 }}>
-        <label htmlFor={selectId} style={{ color: colors.ink, fontSize: 17, fontWeight: 600 }}>French voice</label>
+        <label htmlFor={selectId} style={{ color: colors.ink, fontSize: 16, fontWeight: 600 }}>French voice</label>
         <select id={selectId} value={preferences.voiceId} onChange={event => save({ ...preferences, voiceId: event.target.value })}
-          style={{ width: '100%', minWidth: 0, minHeight: 48, padding: 12, borderRadius: 12, border: '1px solid #8B8D7E', background: colors.card, color: colors.ink, fontSize: 16 }}>
+          style={{ width: '100%', minWidth: 0, minHeight: 48, padding: 12, borderRadius: 12, border: '1px solid #828B85', background: colors.card, color: colors.ink, fontSize: 16 }}>
           <option value="">Automatic — prefer France French on this device</option>
           {missingPreference && <option value={preferences.voiceId}>Saved voice unavailable — automatic fallback</option>}
           {voices.map(voice => <option key={voiceId(voice)} value={voiceId(voice)}>{voice.name} · {voice.lang} · {voice.localService ? 'Device' : 'Network'}</option>)}
         </select>
       </View>
       {!!selectedVoice && <Text accessibilityLiveRegion="polite" style={s.muted}>Current voice: {selectedVoice.name} ({selectedVoice.lang}).{missingPreference ? ' Your saved voice is unavailable; this voice will be used until it returns.' : ''}</Text>}
-      <Text style={s.body}>Speaking speed</Text>
+      <Text style={[s.body, { fontWeight: '600' }]}>Speaking speed</Text>
       <View style={s.row}>{audioRates.map(rate => <Button key={rate} selected={preferences.rate === rate} label={`Speaking speed: ${rate === 0.7 ? 'Slow' : rate === 0.85 ? 'Gentle' : 'Normal'}`} onPress={() => save({ ...preferences, rate })}>{rate === 0.7 ? 'Slow · 0.7×' : rate === 0.85 ? 'Gentle · 0.85×' : 'Normal · 1×'}</Button>)}</View>
-      <View style={s.notice}><Text style={s.body}>{previewText}</Text><Text style={s.muted}>Hello! I would like a coffee, please.</Text></View>
+      <View style={[s.notice, { gap: 5 }]}><Text style={s.eyebrow}>Sample phrase</Text><Text style={[s.body, { fontWeight: '600' }]}>{previewText}</Text><Text style={s.muted}>Hello! I would like a coffee, please.</Text></View>
       <View style={s.row}>
-        <Button primary disabled={!selectedVoice} onPress={() => void preview()}>{playing ? 'Stop voice preview' : 'Preview French voice'}</Button>
-        <Button onPress={() => { setVoices(getFrenchVoices()); setDiscovering(false); }}>Refresh voice list</Button>
+        <Button primary icon={playing ? 'stop' : 'volume'} disabled={!selectedVoice} onPress={() => void preview()}>{playing ? 'Stop voice preview' : 'Preview French voice'}</Button>
+        <Button icon="refresh" onPress={() => { setVoices(getFrenchVoices()); setDiscovering(false); }}>Refresh voice list</Button>
       </View>
     </>}
     {!!error && <Text accessibilityRole="alert" style={[s.muted, { color: colors.danger }]}>{error}</Text>}

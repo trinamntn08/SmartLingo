@@ -7,6 +7,7 @@ import { Badge, Button } from '../ui/controls';
 import { BrandHome } from '../ui/BrandHome';
 import { LessonScreen } from '../ui/LessonScreen';
 import { colors, styles as s } from '../ui/theme';
+import { editorStyles as e, SectionHeading, WorkflowSteps } from './EditorPanels';
 import { DraftFields } from './DraftFields';
 import { usePreviewLearning } from './usePreviewLearning';
 
@@ -33,6 +34,8 @@ export function CurriculumEditor({ onExit, onHome }: { onExit: () => void; onHom
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const inFlight = useRef(false);
   const { width } = useWindowDimensions();
+  const desktop = width >= 1000;
+  const filteredCatalogue = catalogue.filter(lesson => matchesLesson(lesson, search));
   const dirty = !!draft && !!saved && (JSON.stringify(draft) !== JSON.stringify(editableDraft(saved)) || durationText !== String(saved.durationMinutes));
 
   function resetReview() { setPreview(null); setPreviewOpen(false); setReviewed(false); }
@@ -126,11 +129,12 @@ export function CurriculumEditor({ onExit, onHome }: { onExit: () => void; onHom
     }
   }
   return <View style={s.app}>
-    <View style={[s.header, width < 600 && { paddingHorizontal: 16 }]}><View style={s.headerInner}><View style={s.row}><BrandHome onPress={() => { audio.stop(); resetReview(); onHome(); }} /><Badge>LOCAL EDITOR</Badge></View><Button onPress={() => { audio.stop(); resetReview(); onExit(); }}>← Return to learning</Button></View></View>
+    <View style={[s.header, width < 600 && { paddingHorizontal: 16 }]}><View style={s.headerInner}><View style={s.row}><BrandHome onPress={() => { audio.stop(); resetReview(); onHome(); }} /><Badge>LOCAL EDITOR</Badge></View><Button icon="arrowLeft" onPress={() => { audio.stop(); resetReview(); onExit(); }}>Return to learning</Button></View></View>
     <ScrollView ref={scroll} keyboardShouldPersistTaps="handled"><View style={[s.main, width < 600 && { padding: 16, paddingTop: 24 }]}>
-      <Text style={s.eyebrow}>Curriculum workshop</Text><Text accessibilityRole="header" style={s.title}>Draft. Try. Review.</Text>
+      <Text style={s.eyebrow}>Curriculum workshop</Text><Text accessibilityRole="header" style={[s.title, width < 600 && { fontSize: 32, lineHeight: 38 }]}>Draft. Try. Review.</Text>
       <Text style={s.body}>Save an immutable draft revision, try the saved lesson, then publish only after your review. Nothing publishes automatically.</Text>
       <Text style={s.muted}>Unsaved edits stay here when you return to learning. Save before reloading or closing this browser tab.</Text>
+      <WorkflowSteps saved={!!saved && !dirty} previewed={!!preview && !dirty} reviewed={reviewed} />
       {!!navigation && <View style={s.notice}><Text style={s.heading}>Keep your unsaved edits?</Text><Text style={s.body}>Save this draft first, discard the form to continue, or keep editing. Reloading latest will not merge your text.</Text><View style={s.row}>
         {navigation.kind === 'select' && <Button primary disabled={busy || loading} onPress={() => void saveAndNavigate()}>Save draft and switch</Button>}
         <Button disabled={busy || loading} onPress={discardAndNavigate}>Discard edits and continue</Button><Button disabled={busy} onPress={() => setNavigation(null)}>Keep editing</Button>
@@ -140,35 +144,37 @@ export function CurriculumEditor({ onExit, onHome }: { onExit: () => void; onHom
           : validationError ? <Text style={s.body}>Correct the form, then save again. No revision has been sent.</Text>
             : <><Text style={s.body}>For local editing, start the API with npm run dev:api, then retry your action. Learner lessons still work without it.</Text>{!saved && <Button disabled={loading} onPress={() => void loadLatest()}>Retry loading lessons</Button>}</>}
       </View>}
-      {!!message && <View style={[s.notice, { backgroundColor: colors.green }]}><Text accessibilityLiveRegion="polite" style={s.body}>{message}</Text></View>}
+      {!!message && <View style={[s.notice, { backgroundColor: colors.mint, borderLeftWidth: 3, borderLeftColor: colors.forest }]}><Text accessibilityLiveRegion="polite" style={s.body}>{message}</Text></View>}
       {loading ? <View style={s.card}><ActivityIndicator color={colors.ink} /><Text accessibilityLiveRegion="polite" style={s.body}>Loading local curriculum…</Text></View> : <>
         {!catalogue.length && !error && <View style={s.card}><Text style={s.heading}>No local lessons yet.</Text><Text style={s.body}>The first editor updates existing curriculum. Start the local API with its bundled lesson seeds.</Text><Button onPress={() => void loadLatest()}>Reload catalogue</Button></View>}
-        {!!catalogue.length && <View style={{ gap: 12 }}>
+        <View style={[e.workspace, !desktop && { flexDirection: 'column' }]}>{!!catalogue.length && <View style={[s.card, desktop ? e.sidebar : { width: '100%', gap: 14 }, { padding: 18 }]}>
+          <SectionHeading icon="layers" title="Curriculum" /><Text style={s.muted}>{filteredCatalogue.length} of {catalogue.length} lessons</Text>
           <TextInput accessibilityLabel="Search curriculum" placeholder="Find a topic or lesson" value={search} onChangeText={setSearch} style={s.input} />
-          <ScrollView style={{ maxHeight: 240 }} nestedScrollEnabled keyboardShouldPersistTaps="handled">
-            <View style={{ gap: 8 }}>{catalogue.filter(lesson => matchesLesson(lesson, search)).map(lesson =>
+          <ScrollView style={{ maxHeight: desktop ? 520 : 210 }} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+            <View style={{ gap: 8 }}>{filteredCatalogue.map(lesson =>
               <Button key={lesson.id} selected={saved?.id === lesson.id} disabled={busy || saved?.id === lesson.id}
                 onPress={() => requestNavigation({ kind: 'select', lesson })}>{lesson.topic} · {lesson.subtitle}</Button>)}</View>
           </ScrollView>
-          {!catalogue.some(lesson => matchesLesson(lesson, search)) && <Text style={s.muted}>No matching lessons.</Text>}
+          {!filteredCatalogue.length && <Text style={s.muted}>No matching lessons.</Text>}
         </View>}
-        {saved && draft && <>
-          <View style={s.card}><View style={s.row}><Badge>{saved.status} · revision {saved.revision}</Badge><Badge>{dirty ? 'Unsaved changes' : 'Form matches saved revision'}</Badge></View><Text style={s.heading}>{saved.title}</Text>
-            <View style={s.row}><Button primary disabled={busy || conflict || (!dirty && saved.status === 'draft')} onPress={() => void saveDraft()}>{busy ? 'Working…' : saved.status === 'published' ? 'Save new draft revision' : 'Save draft revision'}</Button>
-              <Button disabled={busy || conflict || dirty || saved.status !== 'draft'} onPress={() => void previewDraft()}>Preview saved revision</Button>
-              <Button disabled={busy} onPress={() => requestNavigation({ kind: 'reload' })}>Reload latest revision</Button>
+        {saved && draft && <View style={[e.content, !desktop && { width: '100%', flex: undefined }]}>
+          <View style={s.card}><View style={s.row}><Badge>{saved.status} · revision {saved.revision}</Badge><Badge>{dirty ? 'Unsaved changes' : 'Form matches saved revision'}</Badge></View><Text style={[s.heading, { fontSize: 26, lineHeight: 33 }]}>{saved.title}</Text><Text style={s.muted}>{saved.topic} · {saved.vocabulary.length} words · {saved.durationMinutes} min</Text>
+            <View style={s.row}><Button primary icon="pen" disabled={busy || conflict || (!dirty && saved.status === 'draft')} onPress={() => void saveDraft()}>{busy ? 'Working…' : saved.status === 'published' ? 'Save new draft revision' : 'Save draft revision'}</Button>
+              <Button icon="play" disabled={busy || conflict || dirty || saved.status !== 'draft'} onPress={() => void previewDraft()}>Preview saved revision</Button>
+              <Button icon="refresh" disabled={busy} onPress={() => requestNavigation({ kind: 'reload' })}>Reload latest revision</Button>
               {preview && <Button disabled={busy} onPress={() => { audio.stop(); resetReview(); }}>Back to draft fields</Button>}
             </View>{dirty && <Text style={s.muted}>Save your changes before previewing. Editing clears the previous preview receipt and review approval.</Text>}
           </View>
           {previewOpen && preview ? <SavedPreview key={`${preview.lesson.id}.${preview.lesson.revision}.${preview.previewToken}`} preview={preview} onClose={() => { audio.stop(); resetReview(); }} /> : <DraftFields draft={draft} onChange={change} disabled={busy} durationText={durationText} onDurationChange={changeDuration} />}
-          <View style={s.card}><Text accessibilityRole="header" style={s.heading}>Publication review</Text><Text style={s.body}>Check the French and English for naturalness and accuracy, the accepted exercise answers, picture meaning, level, and media rights. Device speech is synthetic and has not been reviewed.</Text>
+          <View style={s.card}><SectionHeading icon="check" title="Publication review" /><Text style={s.body}>Check the French and English for naturalness and accuracy, the accepted exercise answers, picture meaning, level, and media rights. Device speech is synthetic and has not been reviewed.</Text>
             <Text style={s.muted}>{saved.provenance.rights}</Text><Text style={s.muted}>{preview && !dirty ? `Preview receipt: revision ${preview.lesson.revision}. Valid for up to 15 minutes.` : 'Save and preview the current draft to enable review and publication.'}</Text>
-            <Pressable accessibilityRole="checkbox" aria-checked={reviewed} aria-disabled={busy || !preview || dirty} accessibilityState={{ checked: reviewed, disabled: busy || !preview || dirty }} disabled={busy || !preview || dirty} onFocus={() => setReviewFocused(true)} onBlur={() => setReviewFocused(false)} onPress={() => setReviewed(!reviewed)} style={({ pressed }) => [s.notice, { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: reviewed ? colors.green : colors.sand, borderWidth: 2, borderColor: reviewFocused ? '#246944' : 'transparent', opacity: pressed ? 0.7 : 1 }]}>
+            <Pressable accessibilityRole="checkbox" aria-checked={reviewed} aria-disabled={busy || !preview || dirty} accessibilityState={{ checked: reviewed, disabled: busy || !preview || dirty }} disabled={busy || !preview || dirty} onFocus={() => setReviewFocused(true)} onBlur={() => setReviewFocused(false)} onPress={() => setReviewed(!reviewed)} style={({ pressed }) => [s.notice, { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: reviewed ? colors.mint : colors.paper, borderWidth: 1, borderColor: reviewed ? colors.forest : colors.line, outlineColor: colors.forest, outlineStyle: 'solid', outlineWidth: reviewFocused ? 2 : 0, outlineOffset: 3, opacity: pressed ? 0.7 : 1 }]}>
               <Text style={s.heading}>{reviewed ? '☑' : '☐'}</Text><Text style={[s.body, { flex: 1 }]}>I have reviewed this saved revision for language, answers, suitability, and rights, and approve its local publication.</Text>
             </Pressable>
-            <Button primary disabled={busy || conflict || !preview || !reviewed || dirty} onPress={() => void publishDraft()}>Publish reviewed revision</Button><Text style={s.muted}>Publication creates a new local revision. Earlier content and learner history are retained.</Text>
+            <Button primary icon="check" disabled={busy || conflict || !preview || !reviewed || dirty} onPress={() => void publishDraft()}>Publish reviewed revision</Button><Text style={s.muted}>Publication creates a new local revision. Earlier content and learner history are retained.</Text>
           </View>
-        </>}
+        </View>}
+        </View>
       </>}
     </View></ScrollView>
   </View>;
@@ -178,8 +184,8 @@ function SavedPreview({ preview, onClose }: { preview: LessonPreview; onClose: (
   const model = usePreviewLearning();
   const lesson = preview.lesson;
   const pictureAnswer = lesson.vocabulary.find(entry => entry.id === lesson.pictureActivity.entryId)!;
-  return <View style={{ gap: 20 }}><View style={[s.notice, { backgroundColor: colors.yellow }]}><Text style={s.heading}>Saved revision {lesson.revision} · temporary practice</Text><Text style={s.body}>This is the real lesson interface. Attempts, word saves, and completion here exist only in this preview and do not touch your learner notebook or progress.</Text></View><LessonScreen lesson={lesson} model={model} onExit={onClose} />
-    <View style={s.card}><Text accessibilityRole="header" style={s.heading}>Author review details</Text><Text style={s.muted}>Answer keys are shown here for curriculum review. These details are separate from learner practice.</Text>
+  return <View style={{ gap: 20 }}><View style={[s.notice, { backgroundColor: colors.mint, borderLeftWidth: 3, borderLeftColor: colors.forest }]}><Text style={s.heading}>Saved revision {lesson.revision} · temporary practice</Text><Text style={s.body}>This is the real lesson interface. Attempts, word saves, and completion here exist only in this preview and do not touch your learner notebook or progress.</Text></View><LessonScreen lesson={lesson} model={model} onExit={onClose} />
+    <View style={s.card}><SectionHeading icon="book" title="Author review details" /><Text style={s.muted}>Answer keys are shown here for curriculum review. These details are separate from learner practice.</Text>
       <Text style={s.body}>Level: {lesson.level} · Target language: {lesson.language} · Explanation language: {lesson.explanationLanguage}</Text>
       <Text style={s.body}>Estimated duration: {lesson.durationMinutes} minutes</Text>
       <Text style={s.eyebrow}>{lesson.pictureActivity.mode === 'meaning' ? 'Meaning answer' : 'Picture answer'}</Text><Text style={s.body}>{pictureAnswer.target} ({pictureAnswer.id})</Text><Text style={s.body}>{lesson.pictureActivity.mode === 'meaning' ? `Meaning prompt: ${pictureAnswer.meaning}` : `Picture description: ${pictureAnswer.pictureAlt}`}</Text>

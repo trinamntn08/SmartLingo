@@ -47,3 +47,7 @@ exports/
 .idea/
 .DS_Store
 Thumbs.db
+
+CLAUDE.local.md
+.claude/settings.local.json
+__pycache__/

@@ -13,3 +13,5 @@ description: Implement a complete SmartLingo product slice, including learner UI
 6. Keep API keys server-side and AI calls explicit. Preserve manual/text alternatives.
 7. Run npm run check plus appropriate application checks that actually exist. Verify behaviour rather than duplicating implementation in tests.
 8. Update docs/STATUS.md and material architecture decisions. Report what works, how it was checked, and what remains.
+
+Use sll-tdd for features and fixes. Use sll-orchestrate when work spans dependent assignments.

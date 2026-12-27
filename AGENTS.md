@@ -49,14 +49,16 @@
 - Keep small sequential edits in the primary agent. Use at most three subagents concurrently by default.
 - Give each agent a concrete task, inputs, acceptance criteria, and exclusive file ownership.
 - Agree shared schemas first. One owner controls shared contracts, dependency manifests, and lockfiles.
-- Keep the reviewer independent and instructionally read-only. Role instructions are not a separate permission sandbox.
+- Keep review independent. Use the [restricted roles](docs/CODEX_SETUP.md#agent-roles-and-delegation) for change-reviewer, lesson-tester and workspace-tester. The primary runs trials requiring writes.
 - The primary agent integrates, inspects diffs, resolves conflicts, and runs combined checks.
-- If named roles are unavailable, use a built-in agent with the role instructions supplied explicitly.
+- If named writer roles are unavailable, use a built-in agent with the role instructions supplied explicitly.
 - Apply task-based model routing in `docs/SESSION_WORKFLOW.md`; use only models exposed by the current client and record the actual choice or fallback.
 - Do not claim roles/hooks loaded merely because their files exist.
 
 ## Skills
 Repository skills are in `.agents/skills/`:
+- `sll-orchestrate`: coordinate dependent changes, independent trials and handoffs.
+- `sll-tdd`: demonstrate a failing test before implementing a feature or fix, then rerun it after integration.
 - `sll-deliver-feature`: implement a complete product slice.
 - `sll-author-french`: draft/review original French lessons.
 - `french-curriculum-researcher`: research topic progression, vocabulary coherence and coverage gaps; its seeds and schema are planning resources requiring runtime conversion and owner review.

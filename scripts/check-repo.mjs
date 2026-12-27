@@ -24,14 +24,21 @@ export function checkRepository(root, { staged = false } = {}) {
       if (Object.keys(config).some(k => k !== 'agents') || !config.agents || Object.keys(config.agents).some(k => k !== 'max_concurrent_threads_per_session')) throw new Error('Unexpected project setting; update validator after official-doc review');
       if (config.agents.max_concurrent_threads_per_session !== 3) throw new Error('Expected concurrency cap of three subagents');
       const names = new Set();
-      const agents = fs.readdirSync(path.join(root, codexPath, 'agents')).filter(f => f.endsWith('.toml'));
-      if (agents.length !== 4) throw new Error('Expected four agent roles');
-      for (const file of agents) {
-        const role = parseProjectToml(fs.readFileSync(path.join(root, codexPath, 'agents', file), 'utf8'));
-        if (Object.keys(role).some(k => !['name', 'description', 'developer_instructions'].includes(k))) throw new Error('Unexpected role setting: ' + file);
-        for (const key of ['name', 'description', 'developer_instructions']) if (typeof role[key] !== 'string' || !role[key].trim()) throw new Error('Missing role field: ' + file);
-        if (role.name !== path.basename(file, '.toml') || names.has(role.name)) throw new Error('Duplicate or mismatched role name');
-        names.add(role.name);
+      const roles = {
+        agents: ['api-builder', 'curriculum-author', 'domain-builder', 'tdd-engineer', 'ui-builder'],
+        'read-only': ['change-reviewer', 'lesson-tester', 'workspace-tester'],
+      };
+      for (const [directory, expected] of Object.entries(roles)) {
+        const base = path.join(root, codexPath, directory);
+        const files = fs.readdirSync(base, { recursive: true }).filter(f => f.endsWith('.toml')).sort();
+        if (files.join() !== expected.map(name => name + '.toml').join()) throw new Error('Unexpected roles in ' + directory);
+        for (const file of files) {
+          const role = parseProjectToml(fs.readFileSync(path.join(base, file), 'utf8'));
+          if (Object.keys(role).some(k => !['name', 'description', 'developer_instructions'].includes(k))) throw new Error('Unexpected role setting: ' + file);
+          for (const key of ['name', 'description', 'developer_instructions']) if (typeof role[key] !== 'string' || !role[key].trim()) throw new Error('Missing role field: ' + file);
+          if (role.name !== path.basename(file, '.toml') || names.has(role.name)) throw new Error('Duplicate or mismatched role name');
+          names.add(role.name);
+        }
       }
       const hooks = JSON.parse(fs.readFileSync(path.join(root, codexPath, 'hooks.json'), 'utf8'));
       if (!hooks.hooks || Object.keys(hooks.hooks).sort().join(',') !== 'SessionStart,Stop') throw new Error('Expected start and advisory stop hooks');
@@ -41,7 +48,8 @@ export function checkRepository(root, { staged = false } = {}) {
         }
       }
       const skillNames = fs.readdirSync(path.join(root, skillPath));
-      if (skillNames.length !== 4) throw new Error('Expected four repository skills');
+      const expectedSkills = ['french-curriculum-researcher', 'sll-author-french', 'sll-deliver-feature', 'sll-orchestrate', 'sll-review-change', 'sll-tdd'];
+      if (skillNames.sort().join() !== expectedSkills.join()) throw new Error('Unexpected repository skills');
       for (const folder of skillNames) {
         const skill = parseSkill(fs.readFileSync(path.join(root, skillPath, folder, 'SKILL.md'), 'utf8'));
         if (skill.name !== folder) throw new Error('Skill folder/name mismatch: ' + folder);

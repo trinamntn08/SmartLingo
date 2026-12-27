@@ -4,7 +4,7 @@ For GitHub-backed work that can continue from a phone while the PC is off, follo
 
 Verified against official documentation on 2026-11-14.
 
-**Local installation observation:** root AGENTS.md, Git hook configuration, and all fifteen Codex agent/skill/hook/resource files are installed in the reviewed local checkout, including the supplied curriculum researcher and its planning assets. Matching sources are retained under tooling/codex and tooling/agents. This does not prove a new Cloud task has loaded the roles or trusted hooks. Runtime discovery and hook trust remain client-specific and unverified.
+**Local installation observation:** root AGENTS.md, Git hook configuration, and the Codex agent/skill/hook/resource files are installed in the reviewed local checkout, including the supplied curriculum researcher and its planning assets. Matching sources are retained under tooling/codex and tooling/agents. This does not prove a new Cloud task has loaded the roles or trusted hooks. Runtime discovery and hook trust remain client-specific and unverified.
 
 In that local checkout Git is initialized, the initial setup commit exists, origin is configured for the owner-selected repository, and core.hooksPath is set. Fresh clones still need `npm run setup`; local Git configuration is not transported by a push. The earlier Git metadata permission failures are historical; use the [current checkpoint](SESSION_CHECKPOINT.md) for actual results rather than assuming they still apply.
 
@@ -17,7 +17,8 @@ In that local checkout Git is initialized, the initial setup commit exists, orig
 | AGENTS.md | Durable repository instructions and delegation rules |
 | references/AGENTS.md | Preserve design inputs and their unverified rights |
 | .codex/config.toml | At most three concurrent subagents; inherit other settings |
-| .codex/agents/*.toml | UI, API, curriculum, and independent review roles |
+| .codex/agents/*.toml | UI, API, domain, curriculum and test authors |
+| .codex/read-only/*.toml | Tester and reviewer profiles for the separate launcher |
 | .agents/skills/*/SKILL.md | Reusable project feature/content/review workflows |
 | .codex/hooks.json | Session-start context and advisory stop checks |
 | scripts/codex-hook.cjs | Hook implementation; Node built-ins only |
@@ -54,15 +55,25 @@ Install Git hooks with `npm run setup` in every fresh clone; Git does not copy l
 | Name | Use | Typical ownership |
 | --- | --- | --- |
 | ui-builder | Responsive learner UI and visual/accessibility work | apps/learner, packages/ui |
-| api-builder | API, persistence, provider adapters | apps/api, assigned packages/domain |
-| curriculum-author | Original A1-A2 content and feedback | assigned packages/content files |
-| change-reviewer | Independent evidence-based review | instructionally read-only |
+| api-builder | API, persistence and provider adapters | apps/api |
+| domain-builder | Learning rules, progress and data contracts | packages/domain |
+| curriculum-author | Original A1-A2 content and feedback | assigned content files |
+| tdd-engineer | Cross-module acceptance tests | assigned tests and fixtures |
+| lesson-tester | Scoring, lesson validation and progress | read-only |
+| workspace-tester | Learner and editor journeys, recovery and accessibility | read-only |
+| change-reviewer | Independent evidence-based review | read-only |
 
-Primary agent owns integration, shared contracts, dependency/lockfile coordination, and final checks. Do not run all roles for every small task. Custom agents inherit parent permissions; read-only instructions are not an enforced read-only sandbox.
+SmartLingo adapts [SmartFlow-Sandbox's shared configuration](https://github.com/trinamntn08/SmartFlow-Sandbox/tree/e4e066ddabdeceb84c0317ec061f57875d235452/tools/agent_config). The lesson tester replaces graph testing. The primary owns integration, shared contracts, dependency coordination and final checks. Use `sll-tdd` for features and fixes and `sll-orchestrate` for dependent changes. Keep small sequential work with the primary.
+
+- **Codex** discovers five writers. Run restricted assignments from the root with Python 3.11+ and a signed-in Codex CLI, for example `python -B tools/run_read_only.py change-reviewer "Review the working tree against HEAD"`. The launcher starts a separate read-only session with approvals and integrations disabled. Windows requires MXC. If the CLI lacks these flags, use a supported read-only session or report the gap. Never move these profiles into the writable directory.
+- **Claude Code** reads CLAUDE.md and .claude/agents. Review hook trust first. Restricted roles rely on the Bash guard in tools/review_git.py and require Python on PATH as `python`. Use them only when the guard is active. The guard permits individual Git inspections and assumes trusted local Git configuration.
+- **Antigravity** uses .agents/plugins/smartlingo. Verify plugin discovery and restricted tool lists before delegation. Provide a diff and trial evidence to roles without shell access.
+
+Give each tester a known passing case and one changed condition. The primary runs trials in isolated state and returns results. Testers separate supplied evidence from direct observations and report expected versus actual behaviour, reproduction steps and gaps. Recheck corrections on the same candidate. See [configuration maintenance](../tooling/README.md).
 
 Follow the [session workflow model-routing table](SESSION_WORKFLOW.md#subagent-model-routing) for task-specific model and effort choices. Role TOML files deliberately inherit the parent model; per-task overrides apply only when supported by the active client. Log the model actually used and any fallback in the checkpoint. Prepared files alone do not activate model routing or prove that a role was loaded.
 
-If named roles are unavailable, the primary may spawn a built-in agent and supply the role's developer instructions as task context, without claiming the named configuration was loaded.
+If named writer roles are unavailable, the primary may spawn a built-in agent and supply the role's developer instructions as task context, without claiming the named configuration was loaded.
 
 ## Example requests
 

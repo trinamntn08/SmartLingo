@@ -13,3 +13,5 @@ description: Perform a read-only review of SmartLingo changes for reproducible d
 6. Report confirmed findings first: severity, file/line, trigger, impact, and evidence. Separate uncertain risks.
 7. If no actionable findings exist, say so and list material verification gaps.
 8. Do not edit, commit, or invent a clean test result.
+
+Check the original failure, passing evidence and changed assertions. Ask the primary to run tests requiring writes.

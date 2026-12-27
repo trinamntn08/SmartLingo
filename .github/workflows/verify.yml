@@ -34,6 +34,8 @@ jobs:
       - run: npm ci
       - run: npm run setup
       - run: npm run check
+      - run: python3 -B tools/check_agents.py
+      - run: python3 -B -m unittest discover -s tools
       - run: npm test
 
   browser:

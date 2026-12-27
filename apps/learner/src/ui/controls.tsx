@@ -6,16 +6,17 @@ import { subscribeAudioNotice, subscribeGeneratedPreferences } from '../audio/ge
 import { GeneratedPhraseOptions } from '../audio/generated/GeneratedPhraseOptions';
 import { colors, styles as s } from './theme';
 
-export function Button({ children, onPress, primary, selected, disabled, label }: {
+export function Button({ children, onPress, primary, selected, disabled, label, compact }: {
+  compact?: boolean;
   children: ReactNode; onPress: () => void; primary?: boolean; selected?: boolean; disabled?: boolean; label?: string;
 }) {
   const [focused, setFocused] = useState(false);
   return <Pressable accessibilityRole="button" accessibilityLabel={label} aria-selected={!!selected} aria-disabled={!!disabled} accessibilityState={{ disabled: !!disabled, selected: !!selected }}
     disabled={disabled} onPress={onPress} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-    style={({ pressed }) => [s.button, { maxWidth: '100%', minWidth: 0, flexShrink: 1 }, primary && s.buttonPrimary, selected && s.buttonSelected,
+    style={({ pressed }) => [s.button, compact && { flexGrow: 1, paddingHorizontal: 2, minHeight: 44, paddingVertical: 8 }, { maxWidth: '100%', minWidth: 0, flexShrink: 1 }, primary && s.buttonPrimary, selected && s.buttonSelected,
       // A wider focus border can wrap the button between pointer-down and pointer-up.
       focused && { borderColor: '#246944', outlineColor: '#246944', outlineWidth: 2, outlineOffset: 2, outlineStyle: 'solid' }, { opacity: disabled ? 0.5 : pressed ? 0.75 : 1 }]}>
-    <Text style={[s.buttonText, { maxWidth: '100%', flexShrink: 1 }, selected && { color: colors.card }]}>{children}</Text>
+    <Text style={[s.buttonText, compact && { fontSize: 13 }, { maxWidth: '100%', flexShrink: 1 }, selected && { color: colors.card }]}>{children}</Text>
   </Pressable>;
 }
 
@@ -23,7 +24,7 @@ export function Badge({ children }: { children: ReactNode }) {
   return <View style={s.badge}><Text style={s.badgeText}>{children}</Text></View>;
 }
 
-export function Speak({ text, onError }: { text: string; onError?: (message: string) => void }) {
+export function Speak({ text, onError, japanese = false }: { text: string; japanese?: boolean; onError?: (message: string) => void }) {
   const [state, setState] = useState<'idle' | 'playing'>('idle');
   const [error, setError] = useState('');
   const [focused, setFocused] = useState(false);
@@ -48,8 +49,8 @@ export function Speak({ text, onError }: { text: string; onError?: (message: str
   async function play() {
     if (state === 'playing') { audio.stop(); setState('idle'); return; }
     setError(''); onError?.(''); setState('playing');
-    try { await audio.speak(text); } catch (failure) {
-      const message = failure instanceof Error ? failure.message : 'Voice is unavailable. Read the French text instead.';
+    try { await audio.speak(text, japanese); } catch (failure) {
+      const message = failure instanceof Error ? failure.message : 'Voice is unavailable. Continue with the text.';
       setError(message); onError?.(message);
     }
     finally { setState('idle'); }
@@ -64,10 +65,10 @@ export function Speak({ text, onError }: { text: string; onError?: (message: str
         borderRadius: 22, borderWidth: 2, borderColor: focused ? '#246944' : 'transparent', backgroundColor: pressed ? colors.sand : 'transparent' })}>
       <Image accessible={false} source={{ uri: icon }} style={{ width: 22, height: 22 }} />
     </Pressable>
-    {neuralEnabled && <Pressable accessibilityRole="button" accessibilityLabel={`Audio options for ${text}`} aria-expanded={options} onPress={() => setOptions(value => !value)}
+    {!japanese && neuralEnabled && <Pressable accessibilityRole="button" accessibilityLabel={`Audio options for ${text}`} aria-expanded={options} onPress={() => setOptions(value => !value)}
       onFocus={() => setOptionsFocused(true)} onBlur={() => setOptionsFocused(false)}
       style={({ pressed }) => ({ minWidth: 44, minHeight: 44, justifyContent: 'center', alignItems: 'center', borderRadius: 22, borderWidth: 2, borderColor: optionsFocused ? '#246944' : 'transparent', backgroundColor: pressed ? colors.sand : 'transparent' })}><Text style={{ fontSize: 22, color: colors.ink }}>⋯</Text></Pressable>}</View>
-    {neuralEnabled && options && <Modal transparent visible animationType="none" onRequestClose={() => setOptions(false)}>
+    {!japanese && neuralEnabled && options && <Modal transparent visible animationType="none" onRequestClose={() => setOptions(false)}>
       <View style={{ flex: 1, padding: 16, backgroundColor: 'rgba(25,32,29,0.35)', justifyContent: 'center', alignItems: 'center' }}>
         <ScrollView style={{ width: '100%', maxWidth: 520, maxHeight: '90%', backgroundColor: colors.card, borderRadius: 20 }} contentContainerStyle={{ padding: 18, gap: 14 }}>
           <Text accessibilityRole="header" style={s.heading}>Audio options</Text>

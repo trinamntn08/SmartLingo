@@ -1,9 +1,10 @@
 import { z } from 'zod';
+import { frenchLevels } from './course';
 
 export const practiceContextSchema = z.object({
   topic: z.string().trim().min(1).max(150),
   role: z.string().trim().min(1).max(150),
-  level: z.enum(['foundation', 'A1', 'A2']),
+  level: z.enum(frenchLevels),
 }).strict();
 export const practiceSessionRequestSchema = z.object({ context: practiceContextSchema }).strict();
 export const practiceSessionIdSchema = z.object({ sessionId: z.string().uuid() }).strict();

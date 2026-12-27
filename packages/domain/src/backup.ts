@@ -9,7 +9,7 @@ const commonFields = {
   createdAt: z.string().datetime({ offset: true }),
   events: z.array(learningEventSchema).max(20000),
   notebook: z.array(notebookEntrySchema).max(5000),
-  publishedLessons: z.array(lessonSchema).max(200),
+  publishedLessons: z.array(lessonSchema).max(1000),
 };
 const legacyBackupSchema = z.object({ ...commonFields, version: z.literal(1) });
 export const learningBackupSchema = z.object({

@@ -1,34 +1,19 @@
-﻿# Session checkpoint
+# Session checkpoint
 
-Updated: 2026-11-16, Europe/Paris. Cloud setup documentation review completed against live GitHub and the owner's latest account report. Repository/source verification passes. Owner confirms environment republished and opened on phone; a fresh Cloud task's source/runtime/check transcript remains to record.
+Owner requested a working expansion of at least 50 new topics per language with six stages, discovery and progress. Implemented on `feat/multilingual-topic-library` from clean `2249086`. The commit containing this note is the local checkpoint. The [catalogue](MULTILINGUAL_CATALOGUE.md) and [decision](decisions/0021-multilingual-library.md) describe the material, boundaries and future authoring process.
 
-## Current authorised request and source
+The local preview now contains 223 lessons. Each course adds 50 topics, 50 lessons, 500 vocabulary entries and 400 graded questions including 150 quiz questions. The existing session and notebook review history remain intact. No owner database access, provider calls, learner migration, remote push or curriculum publication.
 
-Owner asked whether everything is up to date, requested setup documentation updates, and asked what remains for Cloud work. Work stays in `D:/dev/projects/SmartLingo-sessions/cloud-workflow` on `chore/cloud-workflow`; started clean at `4d6a4a1`. Other worktrees/branches remain untouched. This task changes setup/testing/handoff documentation only, not product code, dependencies, curriculum or storage.
+## Checks and review
 
-Live fetch plus `git ls-remote --heads origin` comparison verifies 25/25 local branch heads match GitHub at the review base. Prior all-branch upload created 23 missing branches; outgoing scan covered 41 objects with no supported credential/protected-path finding. [PR #1](https://github.com/trinamntn08/SmartLingo/pull/1) remains open, draft and mergeable against `main` at `1c6e943` (old scaffold). Use latest `origin/chore/cloud-workflow` for app work. Uploaded research branch `chore/a1-a2-curriculum-review` at `8ba59ae` and local-session tooling branch `chore/concurrent-sessions` at `8e36885` remain separate/unmerged. Uploading all branches did not integrate their content or commands.
+- `npm run check` passed. `npm test` passed with 18 tooling and 196 application tests. Final Playwright run passed 87 desktop and narrow browser cases with one intentional duplicate publication skip.
 
-## Verification and review
+- Full comparison against the archived starting commit found all 123 original French lessons and their order unchanged. The historical audit command passed with its 120 original lessons and 223 runtime lessons.
+- Initial Chromium results exposed narrow header overflow and a resume regression when the editor published a revised lesson. Both were fixed. Read-only review also identified stale quiz answers after changing study text and Japanese kana spelling variants. Draft saves refresh dependent practice, and kana acceptance preserves written particles.
+- Exported build prefix `3137f35b9f5d`, 126 files and 9,950,710 bytes. All 10 exported offline cases passed. A separate 320px scripted sweep opened all 100 additions and verified ten cards per bank. Another sweep solved every question, finished all 100 sessions and verified the profile count after reload. Test data stayed in isolated browser contexts.
+- Node 24.22.1 and npm 11.9.0. Playwright used system Chromium and temporary configuration under ignored `.tmp` to avoid reserved Cloud ports. Desktop and narrow checks used 8084 and the isolated in-memory API on 3002. Offline fixtures used 3109 with matching test URLs.
+- Session workflow used inherited client model and effort for three bounded content authors (French, introductory Japanese, upper Japanese) and a later independent read-only reviewer. No model override. Account usage tool unavailable. No automatic resume configured.
 
-- Direct GitHub workflow/job/log inspection: [run43951957211](https://github.com/trinamntn08/SmartLingo/actions/runs/43951957211) on `4d6a4a1` SUCCESS. Repository/TypeScript; 18 tooling /190 application tests; 81 desktop/narrow Chromium cases with one intentional skip; 8 exported offline cases.
-- Earlier run43942824849 exposed focus reflow (67 passed/12 failed); fix `5d80acb` preserves Button geometry with a visible outline. Regression failed on old source then passed; 24 affected local cases and full source CI passed. No new application defect is confirmed in this bounded setup review.
-- Owner's explicit latest reply: updated/republished the Cloud environment and opened it on the phone. Recorded as owner confirmation, not an independently observed runtime/check report. Supersedes the earlier old-main screenshot as account status.
-- Corrected stale activation claims and current test counts; added branch map, Edit/Republish route, and a stronger phone acceptance brief requiring the fetched current remote tip plus `5d80acb` ancestry. A greetings-only ancestor could accept a stale setup. Updated README, setup/environment/testing/index docs, STATUS/checkpoint and ADR0020.
-- Independent read-only reviewer reused (`gpt-6.1-sol`, medium) for documentation/operational gaps and final nine-file diff: no unresolved actionable finding. Primary owns all edits; no role/hook loading is implied. `npm.cmd run check` and `git diff --check`: PASS. Final staged checks follow before commit. No paid calls or application/browser reruns are needed for documentation-only changes; previous full Linux evidence remains applicable.
+## Remaining limits
 
-## Remaining setup acceptance
-
-1. In a NEW task under the republished SmartLingo Cloud environment on the phone, run the read-only brief in `docs/CLOUD_WORKFLOW.md#phone-acceptance-task`. Fetch origin; preserve existing work; require HEAD equals current fetched `origin/chore/cloud-workflow` and includes `5d80acb`; report Node/npm, dependency state and actual `npm run check` / `npm test` results. Do not reset a dirty or independently committed task to manufacture acceptance. Start a clean task instead.
-2. After that report passes, ordinary Cloud source work needs no further repository setup. For the first real implementation, explicitly request a separate branch, relevant tests, pushed commit and draft PR against the app branch to exercise Cloud-side write delivery. Keep merges, deployment and curriculum publication separate owner decisions.
-3. Optional later integration: deliberately review/merge PR #1 so default `main` becomes current, then refresh task baselines. Research drafts and local-worktree tooling need separate selection/integration; neither is required just to use Cloud. App preview hosting is a separate request if the owner wants to test the learner app itself in a phone browser.
-4. Finish this documentation step: run `npm.cmd run check`, inspect/stage only task docs, run `npm.cmd run check:staged` and `git diff --cached --check`, commit, push `chore/cloud-workflow` normally, then verify all 25 branch heads again. The commit containing this note is the review checkpoint; report its actual hash after Git confirms it. Automatic CI may rerun for the docs; no source-code verification claim depends on an unfinished run.
-
-No Cloud environment status/management tool is exposed in this local session. Earlier browser input was blocked by concurrent user activity, but no browser action is needed to accept the owner's publication/phone-access report. Do not ask to republish again unless a reusable setup change requires it.
-
-## Preservation and capability limits
-
-Original owner checkout is on the separate curriculum-review branch; preserve it. Preparation `1c5b5d4` was originally committed there after another session switched the shared checkout, then preserved and fast-forwarded into this isolated Cloud branch. Owner preview8082/API3001 were not accessed or restarted. No real `.env` reads, provider calls, owner database reads, learner-data migration, deployment, merge or curriculum publication.
-
-Phone access to Codex is distinct from testing the learner app on a physical phone. Actual audible provider quality, Safari/native and screen-reader checks remain product limitations, not missing Cloud source setup. Browser/local notebook/editor databases do not transfer with GitHub source.
-
-Account allowance remains unavailable (no usage tool exposed,2026-11-16); no automatic resume configured. OpenAI setup guidance reused from the openai-docs workflow and checked against current official Cloud environment documentation. Repository review skill applied read-only by the reviewer; owner's explicit documentation-update request authorises primary edits. Prior checkpoints `5d80acb`, `8e6866f` and `4d6a4a1` preserve the detailed setup/fix/upload history.
+The next editorial step is owner or teacher review of the original draft readings, translation nuance, register, cultural notes, answer variants and level estimates before explicit publication. Physical phones, Safari, native apps, assistive technology and audible voice quality remain unverified. Optional provider features still require separate configuration and remain French-only. No deployment requested.

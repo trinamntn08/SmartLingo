@@ -79,7 +79,7 @@ export function CurriculumEditor({ onExit, onHome }: { onExit: () => void; onHom
       scroll.current?.scrollTo({ y: 0, animated: false }); return false;
     }
     const parsed = lessonSchema.safeParse({ ...draft, durationMinutes });
-    if (!parsed.success) { setValidationError(true); setError('Required fields need text; word notes may be empty. Meanings allow up to 500 characters, French examples up to 1,000, and other editable fields up to 2,000. Check the form before saving.'); scroll.current?.scrollTo({ y: 0, animated: false }); return false; }
+    if (!parsed.success) { setValidationError(true); setError('Required fields need text; word notes may be empty. Meanings allow up to 500 characters, examples up to 1,000, and other editable fields up to 2,000. Check the form before saving.'); scroll.current?.scrollTo({ y: 0, animated: false }); return false; }
     inFlight.current = true; setBusy(true); setError(''); setMessage(''); resetReview();
     try {
       const lesson = await localContentApi.saveDraft(parsed.data, saved.revision);
@@ -148,7 +148,7 @@ export function CurriculumEditor({ onExit, onHome }: { onExit: () => void; onHom
           <ScrollView style={{ maxHeight: 240 }} nestedScrollEnabled keyboardShouldPersistTaps="handled">
             <View style={{ gap: 8 }}>{catalogue.filter(lesson => matchesLesson(lesson, search)).map(lesson =>
               <Button key={lesson.id} selected={saved?.id === lesson.id} disabled={busy || saved?.id === lesson.id}
-                onPress={() => requestNavigation({ kind: 'select', lesson })}>{lesson.topic} · {lesson.subtitle}</Button>)}</View>
+                onPress={() => requestNavigation({ kind: 'select', lesson })}>{lesson.language === 'ja-JP' && 'Japanese · '}{lesson.topic} · {lesson.subtitle}</Button>)}</View>
           </ScrollView>
           {!catalogue.some(lesson => matchesLesson(lesson, search)) && <Text style={s.muted}>No matching lessons.</Text>}
         </View>}
@@ -161,7 +161,7 @@ export function CurriculumEditor({ onExit, onHome }: { onExit: () => void; onHom
             </View>{dirty && <Text style={s.muted}>Save your changes before previewing. Editing clears the previous preview receipt and review approval.</Text>}
           </View>
           {previewOpen && preview ? <SavedPreview key={`${preview.lesson.id}.${preview.lesson.revision}.${preview.previewToken}`} preview={preview} onClose={() => { audio.stop(); resetReview(); }} /> : <DraftFields draft={draft} onChange={change} disabled={busy} durationText={durationText} onDurationChange={changeDuration} />}
-          <View style={s.card}><Text accessibilityRole="header" style={s.heading}>Publication review</Text><Text style={s.body}>Check the French and English for naturalness and accuracy, the accepted exercise answers, picture meaning, level, and media rights. Device speech is synthetic and has not been reviewed.</Text>
+          <View style={s.card}><Text accessibilityRole="header" style={s.heading}>Publication review</Text><Text style={s.body}>Check the {draft.language === 'ja-JP' ? 'Japanese' : 'French'} and English for naturalness and accuracy, the accepted exercise answers, picture meaning, level, and media rights. Device speech is synthetic and has not been reviewed.</Text>
             <Text style={s.muted}>{saved.provenance.rights}</Text><Text style={s.muted}>{preview && !dirty ? `Preview receipt: revision ${preview.lesson.revision}. Valid for up to 15 minutes.` : 'Save and preview the current draft to enable review and publication.'}</Text>
             <Pressable accessibilityRole="checkbox" aria-checked={reviewed} aria-disabled={busy || !preview || dirty} accessibilityState={{ checked: reviewed, disabled: busy || !preview || dirty }} disabled={busy || !preview || dirty} onFocus={() => setReviewFocused(true)} onBlur={() => setReviewFocused(false)} onPress={() => setReviewed(!reviewed)} style={({ pressed }) => [s.notice, { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: reviewed ? colors.green : colors.sand, borderWidth: 2, borderColor: reviewFocused ? '#246944' : 'transparent', opacity: pressed ? 0.7 : 1 }]}>
               <Text style={s.heading}>{reviewed ? '☑' : '☐'}</Text><Text style={[s.body, { flex: 1 }]}>I have reviewed this saved revision for language, answers, suitability, and rights, and approve its local publication.</Text>
@@ -185,6 +185,11 @@ function SavedPreview({ preview, onClose }: { preview: LessonPreview; onClose: (
       <Text style={s.eyebrow}>{lesson.pictureActivity.mode === 'meaning' ? 'Meaning answer' : 'Picture answer'}</Text><Text style={s.body}>{pictureAnswer.target} ({pictureAnswer.id})</Text><Text style={s.body}>{lesson.pictureActivity.mode === 'meaning' ? `Meaning prompt: ${pictureAnswer.meaning}` : `Picture description: ${pictureAnswer.pictureAlt}`}</Text>
       <Text style={s.eyebrow}>Accepted sentence answers</Text>{lesson.sentenceActivity.answers.map((answer, index) => <Text key={index} style={s.body}>{index + 1}. {answer}</Text>)}
       <Text style={s.eyebrow}>Answers marked “almost”</Text>{lesson.sentenceActivity.almostAnswers.length ? lesson.sentenceActivity.almostAnswers.map((answer, index) => <Text key={index} style={s.body}>{index + 1}. {answer}</Text>) : <Text style={s.body}>None defined.</Text>}
+      {lesson.exercises?.map((question, index) => <View key={index} style={{ gap: 6 }}>
+        <Text style={s.eyebrow}>{question.kind} · {index + 1}</Text>
+        <Text style={s.body}>{question.prompt} → {question.answer}</Text>
+        <Text style={s.muted}>{question.context} · {question.explanation}</Text>
+      </View>)}
       <Text style={s.eyebrow}>Source and rights</Text><Text style={s.body}>{lesson.provenance.author}</Text><Text style={s.body}>{lesson.provenance.rights}</Text><Text style={s.body}>{lesson.provenance.review}</Text>
     </View>
   </View>;

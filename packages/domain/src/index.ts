@@ -8,3 +8,6 @@ export * from './review-schema';
 export * from './review';
 export * from './practice';
 export * from './speech';
+export * from './course';
+export * from './romaji';
+export * from './exercises';

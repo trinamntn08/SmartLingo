@@ -201,3 +201,27 @@ test('a stalled connection falls back to the saved document within a few seconds
   await expect(button(stalled, /Start greetings practice/)).toBeVisible();
   expect(Date.now() - start).toBeLessThan(10000);
 });
+
+test('both expanded paths and Japanese reading aids work after a cold offline launch', async ({ page, context }) => {
+  const japanese = lessons.find(item => item.language === 'ja-JP' && item.level === 'N1')!;
+  const french = lessons.find(item => item.language === 'fr-FR' && item.level === 'C1')!;
+  await page.goto('/');
+  await button(page, 'Japanese').click();
+  await button(page, 'Profile').click();
+  await button(page, 'Download for offline use').click();
+  await expect(page.getByText('Ready for offline use', { exact: true })).toBeVisible();
+  const url = page.url();
+  await context.setOffline(true);
+  await page.close();
+  const cold = await context.newPage();
+  await cold.goto(url);
+  await button(cold, `Topic ${japanese.topic}`).click();
+  await button(cold, 'Show romaji').click();
+  await expect(cold.locator('ruby rt').first()).toBeVisible();
+  await button(cold, `Open ${japanese.subtitle}`).click();
+  await button(cold, 'Continue to dialogue →').click();
+  await expect(cold.getByText(japanese.tip!, { exact: true })).toBeVisible();
+  await button(cold, 'French').click();
+  await button(cold, `Topic ${french.topic}`).click();
+  await expect(cold.getByText(french.vocabulary[0].exampleMeaning, { exact: true })).toBeVisible();
+});

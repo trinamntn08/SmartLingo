@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { lessons as runtimeLessons } from '../packages/content/src/index.ts';
+import { lessons as runtimeLessons, pathLessons } from '../packages/content/src/index.ts';
 
 // Research coverage/integrity check, not French linguistic validation.
 // Run from the repository root: node --import tsx scripts/verify-curriculum-topic-audit.mjs
@@ -18,7 +18,7 @@ const lessons = baseline.lessons.map(item => {
 });
 const auditedIds = new Set(lessons.map(lesson => lesson.id));
 assert.deepEqual(runtimeLessons.filter(lesson => !auditedIds.has(lesson.id)).map(lesson => lesson.id),
-  ['fr.greetings.hello-goodbye', 'fr.greetings.politeness', 'fr.greetings.check-in'],
+  ['fr.greetings.hello-goodbye', 'fr.greetings.politeness', 'fr.greetings.check-in', ...pathLessons.map(lesson => lesson.id)],
   'Additional runtime lessons need an explicit audit scope decision');
 const audits = ['topic-words-daily.json', 'topic-words-foundations.json'].map(read);
 const expected = new Map(lessons.flatMap(lesson => lesson.vocabulary.map(word => [`${lesson.id}/${word.id}`, { lesson, word }])));

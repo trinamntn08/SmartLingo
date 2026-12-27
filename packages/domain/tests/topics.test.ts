@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lessons, restaurantLesson, courseSequence, orderCourseLessons, previousSeedFingerprints } from '@smartlingo/content';
+import { originalFrenchLessons, lessons, restaurantLesson, courseSequence, orderCourseLessons, previousSeedFingerprints } from '@smartlingo/content';
 import { checkAnswer, groupLessonTopics, matchesLesson, matchesVocabulary, mergeLessonCatalogue, normalizeAnswer, normalizeSearch, type Lesson, type Vocabulary } from '../src/index';
 
 function canBuildAcceptedSentence(exercise: Lesson['sentenceActivity'], chosen: string[] = [], remaining = exercise.tokens): boolean {
@@ -14,7 +14,7 @@ function canBuildAcceptedSentence(exercise: Lesson['sentenceActivity'], chosen: 
 }
 
 test('beginner banks and the compact greeting opening have distinct targets and solvable short lessons', () => {
-  const topics = groupLessonTopics(lessons);
+  const topics = groupLessonTopics(originalFrenchLessons);
   assert.equal(topics.length, 25);
   assert.equal(new Set(lessons.map(lesson => lesson.id)).size, lessons.length);
   const sharedEntries = new Map<string, Vocabulary>();
@@ -55,6 +55,7 @@ test('catalogue search matches English/French words, accents, levels and lesson 
 });
 
 test('suggested progression covers every bank once with earlier prerequisites and immutable draft revisions', () => {
+  const lessons = originalFrenchLessons;
   const slugs = courseSequence.map(topic => topic.slug);
   assert.equal(new Set(slugs).size, 25);
   assert.deepEqual(new Set(lessons.map(lesson => lesson.id.split('.')[1])), new Set(slugs));

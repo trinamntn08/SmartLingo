@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { lessons } from '@smartlingo/content';
 import { groupLessonTopics, matchesVocabulary, normalizeAnswer } from '@smartlingo/domain';
 
-const topics = groupLessonTopics(lessons);
+const topics = groupLessonTopics(lessons.filter(lesson => lesson.language === 'fr-FR'));
 const groceryCount = topics.find(topic => topic.name === 'Groceries')!.vocabulary.length;
 
 async function expectPicturesLoaded(page: import('@playwright/test').Page) {
@@ -33,7 +33,7 @@ test('topic words are directly readable, searchable and save to the notebook wit
   await page.route('**/127.0.0.1:3001/**', route => route.abort());
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore', exact: true }).click();
-  await expect(page.getByText(`${topics.length} everyday topics · Foundations, A1–A2`, { exact: true })).toBeVisible();
+  await expect(page.getByText(`${topics.length} everyday topics · French · A1–C1`, { exact: true })).toBeVisible();
   const search = page.getByRole('textbox', { name: 'Search lessons', exact: true });
   await search.fill('appointment');
   await page.getByRole('button', { name: 'Explore Health and appointments →', exact: true }).click();

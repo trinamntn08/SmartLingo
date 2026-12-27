@@ -7,7 +7,7 @@ import { reportAudioNotice, savedClipPlayer } from './generated/runtime';
 
 export interface AudioPlayer {
   available(): boolean;
-  speak(text: string): Promise<void>;
+  speak(text: string, japanese?: boolean): Promise<void>;
   stop(): void;
 }
 
@@ -28,7 +28,7 @@ export class DeviceSpeechPlayer implements AudioPlayer {
     try { return !!this.environment.utterance('') && !!selectFrenchVoice(this.environment.synthesis()?.getVoices() ?? [], this.preferences.get().voiceId); }
     catch { return false; }
   }
-  speak(text: string): Promise<void> {
+  speak(text: string, japanese = false): Promise<void> {
     this.stop();
     const synthesis = this.environment.synthesis();
     let utterance: SpeechSynthesisUtterance | undefined;
@@ -36,10 +36,12 @@ export class DeviceSpeechPlayer implements AudioPlayer {
     const preferences = this.preferences.get();
     try {
       utterance = this.environment.utterance(text);
-      voice = selectFrenchVoice(synthesis?.getVoices() ?? [], preferences.voiceId);
+      const voices = synthesis?.getVoices() ?? [];
+      const local = voices.filter(candidate => /^ja(?:[-_]|$)/i.test(candidate.lang));
+      voice = japanese ? local.find(item => item.localService) ?? local[0] : selectFrenchVoice(voices, preferences.voiceId);
     } catch { /* Unsupported speech falls back to visible text. */ }
     if (!voice || !utterance || !synthesis) {
-      return Promise.reject(new Error('No French device voice is available. You can continue using the text.'));
+      return Promise.reject(new Error(`No ${japanese ? 'Japanese' : 'French'} device voice is available. You can continue using the text.`));
     }
     return new Promise((resolve, reject) => {
       utterance.voice = voice;

@@ -5,7 +5,7 @@ import type { ReviewEvent } from './review-schema';
 
 export const learningEventSchema = z.object({
   id: z.string().uuid(), lessonId: z.string().min(1), revision: z.number().int().positive(),
-  itemId: z.string().min(1), activity: z.enum(['vocabulary', 'picture', 'sentence', 'completion']),
+  itemId: z.string().min(1), activity: z.enum(['vocabulary', 'picture', 'sentence', 'exercise', 'completion']),
   result: z.enum(['viewed', 'correct', 'almost', 'incorrect', 'completed']),
   hints: z.number().int().min(0), occurredAt: z.string().datetime({ offset: true }),
 });
@@ -48,8 +48,12 @@ export function lessonProgress(lesson: Lesson, events: LearningEvent[]) {
   const overviewReviewed = relevant.some(event => event.activity === 'vocabulary' && event.result === 'viewed' && event.itemId === lesson.id);
   const viewedIds = new Set(overviewReviewed ? lesson.vocabulary.map(entry => entry.id)
     : relevant.filter(event => event.activity === 'vocabulary' && event.result === 'viewed').map(event => event.itemId));
+  const solved = new Set(relevant.filter(event => event.activity === 'exercise' && event.result === 'correct').map(event => event.itemId));
+  const results = (lesson.exercises ?? []).map((_, index) => solved.has(`${lesson.id}.exercise.${index}`));
   return {
     viewedIds,
+    nextExercise: results.indexOf(false),
+    solvedCount: results.filter(Boolean).length,
     pictureDone: relevant.some(event => event.activity === 'picture' && event.result === 'correct'),
     sentenceDone: relevant.some(event => event.activity === 'sentence' && event.result === 'correct'),
     completed: relevant.some(event => event.activity === 'completion' && event.result === 'completed'),

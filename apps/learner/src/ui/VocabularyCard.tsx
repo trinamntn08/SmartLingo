@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Text, View, useWindowDimensions } from 'react-native';
 import type { Vocabulary } from '@smartlingo/domain';
+import { WordHeading } from './CourseControls';
 import { Button, Speak } from './controls';
 import { colors, styles as s } from './theme';
 import type { LearningModel } from './useLearning';
@@ -27,9 +28,9 @@ export function VocabularyCard({ entry, model }: { entry: Vocabulary; model: Lea
       <WordIllustration entry={entry} size={compact ? 72 : 100} />
       <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Text accessibilityRole="header" style={[s.heading, { flexShrink: 1, minWidth: 0 }]}>{entry.target}</Text>
+          <WordHeading entry={entry} />
           {gender && <Text accessibilityLabel={gender.accessible} style={s.muted}>{gender.short}</Text>}
-          <Speak text={entry.target} onError={setVoiceError} />
+          <Speak japanese={entry.id.startsWith('ja.')} text={entry.target} onError={setVoiceError} />
         </View>
         <Text style={s.body}>{entry.meaning}</Text>
       </View>

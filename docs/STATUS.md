@@ -1,12 +1,16 @@
 # Project status
 
-Updated: 2026-11-16 (Europe/Paris).
+## French and Japanese library
 
-SmartLingo is a runnable local web preview with first editor fields and explicit local draft preview/publication. Physical-phone and voice checks still prevent claiming the full M1 gate complete.
+On `feat/multilingual-topic-library` from `2249086`, the local learner now has 75 French topics across 173 lessons and 50 Japanese topics across 50 lessons. Each course has six difficulty stages and twelve categories. The 100 additions include 1,000 distinct new vocabulary entries, 1,000 translated examples, 100 dialogues, 100 grammar explanations, 100 usage tips and 800 graded questions. The earlier 123 French lesson payloads and order are unchanged.
 
-## Current Git state
+The language switch, search, topic filters, Today recommendations, notebook, scheduled review, completion events, editor and offline package support both courses. French additions have IPA. Japanese study includes kanji readings, optional romaji and matching device speech. AI conversations and saved neural clips remain French features. All new lessons are usable draft previews awaiting owner review and explicit publication. Native packages, physical device and audible voice quality checks remain open.
 
-- Current branch: `chore/cloud-workflow`, based on the completed greetings checkpoint `d5a56ed`. Earlier feature branches/checkpoints remain preserved. Origin remains `https://github.com/trinamntn08/SmartLingo.git`.
+[Catalogue and goals](MULTILINGUAL_CATALOGUE.md) · [Decision](decisions/0021-multilingual-library.md) · [Plan and validation](plans/0025-multilingual-library.md) · [Latest checkpoint](SESSION_CHECKPOINT.md).
+
+## Earlier cloud preparation and Git state (2026-11-16)
+
+- Branch at setup: `chore/cloud-workflow`, based on the completed greetings checkpoint `d5a56ed`. Earlier feature branches/checkpoints remain preserved. Origin remains `https://github.com/trinamntn08/SmartLingo.git`.
 - Owner-requested all-branch upload on 2026-11-16: all 25 local branch heads verified on GitHub after pushing 23 previously missing branches. Separate curriculum-review and concurrent-session branches remain separate; no merge, force push or deployment. See the session checkpoint for bounded outgoing-history checks and verification.
 - Owner authorised the proposed GitHub upload and Codex Cloud setup on 2026-11-16. Live fetch confirms `main` at `1c6e943` is an ancestor of the current source (27 application/tooling commits ahead before cloud preparation). Upload and draft-PR results are tracked in the session checkpoint. No merge, deployment, curriculum publication or history rewrite is authorised by this setup.
 - Setup review verifies all 25 branch heads still match GitHub at review base `4d6a4a1`. [PR #1](https://github.com/trinamntn08/SmartLingo/pull/1) remains open, draft and mergeable. `main` is still the old scaffold; use latest `origin/chore/cloud-workflow` for app work. Research checkpoint `8ba59ae` and local-session tooling checkpoint `8e36885` are uploaded on separate, unmerged branches; their drafts/tools are not part of this app branch. See the [branch map](CLOUD_WORKFLOW.md#source-baseline).

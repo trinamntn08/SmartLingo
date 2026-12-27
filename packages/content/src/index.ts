@@ -1,4 +1,7 @@
 import { lessonSchema, type Lesson } from '@smartlingo/domain';
+import { pathLessons } from './paths';
+export { lessonCategory } from './categories';
+export { pathLessons };
 import { buildTopic } from './build-topic';
 import { foodHomeTopics } from './topics/food-home';
 import { dailyLifeTopics } from './topics/daily-life';
@@ -311,8 +314,9 @@ const existingLessons: Lesson[] = reuseSharedVocabulary([
   ...communicationTopics.flatMap(buildTopic),
   ...experienceTopics.flatMap(buildTopic),
 ]);
-export const lessons: Lesson[] = orderCourseLessons([
+export const originalFrenchLessons: Lesson[] = orderCourseLessons([
   ...buildGreetingsLessons(existingLessons.flatMap(lesson => lesson.vocabulary)),
   ...existingLessons,
 ]);
+export const lessons = [...originalFrenchLessons, ...pathLessons];
 export const restaurantLesson = lessons.find(lesson => lesson.id === 'fr.restaurant.customer')!;

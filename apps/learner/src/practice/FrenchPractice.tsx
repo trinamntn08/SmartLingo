@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, TextInput, View } from 'react-native';
-import type { Lesson, PracticeContext, PracticeReply } from '@smartlingo/domain';
+import { frenchLevels, type Lesson, type PracticeContext, type PracticeReply } from '@smartlingo/domain';
 import { audio } from '../audio';
 import { Badge, Button, Speak } from '../ui/controls';
 import { colors, styles as s } from '../ui/theme';
@@ -23,6 +23,7 @@ export function FrenchPractice({ lessons, model, active = true }: { lessons: Les
   const recordingGuard = useRef(false);
   const recording = useRef<RecordInputHandle | null>(null);
   const selected = lessons.find(lesson => lesson.id === lessonId) ?? lessons[0];
+  const defaultLevel = frenchLevels.find(value => value === selected?.level) ?? 'foundation';
   const filtered = lessons.filter(lesson => `${lesson.title} ${lesson.topic} ${lesson.role} ${lesson.level}`.toLowerCase().includes(query.trim().toLowerCase()));
   const pages = Math.max(1, Math.ceil(filtered.length / 5));
   const visiblePage = Math.min(page, pages - 1);
@@ -62,11 +63,11 @@ export function FrenchPractice({ lessons, model, active = true }: { lessons: Les
       </>}
       {selected && <View style={s.notice}><Text style={s.body}>Topic: {selected.topic}</Text><Text style={s.body}>Your role: {selected.role}</Text><Text style={s.muted}>Selected lesson: {selected.title}</Text></View>}
       <Text style={s.eyebrow}>Conversation level</Text>
-      <View style={s.row}>{(['foundation', 'A1', 'A2'] as const).map(choice => <Button key={choice} selected={(level ?? selected?.level) === choice} disabled={state.busy} onPress={() => setLevel(choice)}>{choice === 'foundation' ? 'Foundations' : choice}</Button>)}</View>
+      <View style={s.row}>{frenchLevels.map(choice => <Button key={choice} selected={(level ?? defaultLevel) === choice} disabled={state.busy} onPress={() => setLevel(choice)}>{choice === 'foundation' ? 'Foundations' : choice}</Button>)}</View>
       {!lessons.length && <Text style={s.body}>Choose a conversation after lessons finish loading. Ordinary downloaded lessons remain available.</Text>}
       {state.status?.available === false && <View style={s.notice}><Text style={s.body}>AI practice is not configured. Configure the OpenAI API key and practice model on the local API server, restart it, then check again. Keep credentials out of the browser.</Text></View>}
       <View style={s.row}><Button primary disabled={!active || state.busy || !selected || state.status?.available !== true || atLimit}
-        onPress={() => { if (selected) void practice.start({ topic: selected.topic, role: selected.role, level: level ?? selected.level }); }}>Start AI conversation</Button>
+        onPress={() => { if (selected) void practice.start({ topic: selected.topic, role: selected.role, level: level ?? defaultLevel }); }}>Start AI conversation</Button>
         <Button disabled={!active || state.busy} onPress={() => void practice.check()}>Check AI availability</Button></View>
     </>}
     {state.session && <>

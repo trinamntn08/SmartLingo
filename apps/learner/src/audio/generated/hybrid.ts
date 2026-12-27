@@ -10,8 +10,9 @@ export class HybridSpeechPlayer implements AudioPlayer {
   constructor(private readonly device: AudioPlayer, private readonly saved: LocalSpeechLookup, private readonly clips: ClipPlayer,
     private readonly preferences: { get(): GeneratedPreferences }, private readonly notice: (message: string) => void = () => {}) {}
   available() { return this.device.available() || this.preferences.get().enabled; }
-  speak(text: string): Promise<void> {
+  speak(text: string, japanese = false): Promise<void> {
     this.stop();
+    if (japanese) return this.device.speak(text, true);
     // Preserve synchronous device playback startup for the existing controls.
     const settings = this.preferences.get();
     if (!settings.enabled) return this.device.speak(text);

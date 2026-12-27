@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
-import { notebookEntrySchema } from '@smartlingo/domain';
+import { courseNames, type Course, notebookEntrySchema } from '@smartlingo/domain';
 import { Button } from './controls';
 import { colors, styles as s } from './theme';
 import type { LearningModel } from './useLearning';
 
-export function PersonalWordForm({ model }: { model: LearningModel }) {
+export function PersonalWordForm({ model, course }: { model: LearningModel; course: Course }) {
+  const language = courseNames[course];
   const [open, setOpen] = useState(false);
   const [target, setTarget] = useState('');
   const [meaning, setMeaning] = useState('');
@@ -19,9 +20,9 @@ export function PersonalWordForm({ model }: { model: LearningModel }) {
   function clear() { setTarget(''); setMeaning(''); setExample(''); setError(''); setOpen(false); }
   function save() {
     if (writing.current || model.blocked) return;
-    const id = `personal.${globalThis.crypto.randomUUID()}`;
+    const id = `${course === 'ja-JP' ? 'ja.' : ''}personal.${globalThis.crypto.randomUUID()}`;
     const parsed = notebookEntrySchema.safeParse({ id, sourceEntryId: id, target, meaning, example, updatedAt: new Date().toISOString() });
-    if (!parsed.success) { setError('Add a French word or phrase and an English meaning. The example is optional.'); return; }
+    if (!parsed.success) { setError(`Add a ${language} word or phrase and an English meaning. The example is optional.`); return; }
     writing.current = true; setError('');
     model.saveEntry(parsed.data, () => { writing.current = false; setSaved(parsed.data.target); clear(); });
   }
@@ -30,8 +31,8 @@ export function PersonalWordForm({ model }: { model: LearningModel }) {
     <Text accessibilityRole="header" style={s.heading}>Your own vocabulary</Text>
     <Text style={s.body}>Keep a word or phrase from everyday life, with your own meaning and example.</Text>
     {!open ? <Button disabled={model.blocked} onPress={() => { setSaved(''); setOpen(true); }}>Add personal word</Button> : <>
-      <Text style={s.body}>French word or phrase</Text>
-      <TextInput accessibilityLabel="New French word or phrase" value={target} onChangeText={setTarget} maxLength={300} editable={!locked} style={s.input} />
+      <Text style={s.body}>{language} word or phrase</Text>
+      <TextInput accessibilityLabel={`New ${language} word or phrase`} value={target} onChangeText={setTarget} maxLength={300} editable={!locked} style={s.input} />
       <Text style={s.body}>English meaning</Text>
       <TextInput accessibilityLabel="New English meaning" value={meaning} onChangeText={setMeaning} maxLength={500} editable={!locked} style={s.input} />
       <Text style={s.body}>Example or personal note (optional)</Text>

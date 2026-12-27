@@ -1,5 +1,7 @@
 # French course catalogue — review draft
 
+For the 100 additional lessons, see the [French and Japanese catalogue](MULTILINGUAL_CATALOGUE.md).
+
 Snapshot: 2026-11-16. Original editorial material requiring owner review. The app now uses this explicit topic order for fresh starts, Explore and the topic sidebar. Returning learners resume their previously studied lesson; free exploration and owner publication overrides remain available. Complete bilingual examples, dialogues and grammar are in the app and linked source modules.
 
 The [word-by-word topic audit](CURRICULUM_TOPIC_AUDIT.md) describes the historical 120-lesson inventory. Its greeting-first opening has now been converted into three runtime drafts. Broader gap lists and the 30-area teaching map remain proposals. [Implementation decision](decisions/0019-greetings-first-drafts.md).

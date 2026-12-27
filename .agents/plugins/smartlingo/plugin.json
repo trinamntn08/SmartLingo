@@ -1,0 +1,7 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "smartlingo",
+  "displayName": "SmartLingo",
+  "version": "1.0.0",
+  "description": "SmartLingo builders, curriculum and test authors, lesson and workspace testers, and independent reviewer."
+}

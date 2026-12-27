@@ -8,4 +8,5 @@ Build complete loading, empty, error, keyboard, and small-screen states.
 Show study meanings/translations/explanations directly, keep recall reveals within practice, and ordinary lessons independent of API availability.
 Coordinate shared contracts before edits. Do not modify lockfiles or backend contracts unless assigned.
 Report changed files, behaviour, checks actually run, and remaining risks.
+Follow .agents/skills/sll-tdd/SKILL.md for code changes. Leave delegation and Git writes to the primary agent.
 """

@@ -12,4 +12,6 @@ description: Implement a complete SmartLingo product slice, including learner UI
 5. Implement the actual journey, including persisted state, useful feedback, and relevant empty/error/offline states.
 6. Keep API keys server-side and AI calls explicit. Preserve manual/text alternatives.
 7. Run npm run check and appropriate application checks. Verify the learner journey and record actual results.
-8. Update docs/STATUS.md and material architecture decisions. Commit the reviewed step and verify its task-branch push using docs/SESSION_WORKFLOW.md. Main delivery requires explicit owner authorization.
+8. Update docs/STATUS.md and material architecture decisions. Commit the reviewed step and verify its task-branch push using docs/SESSION_WORKFLOW.md. Follow the current main delivery policy in AGENTS.md.
+
+Use sll-tdd for features and fixes. Use sll-orchestrate when work spans dependent assignments.

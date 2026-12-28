@@ -19,9 +19,11 @@ export function buildFrenchCourses(opening: OpenCourse, drafts: Record<DraftLeve
       if (!task || !lesson.grammar || match.mode !== 'meaning') {
         throw new Error(`Incomplete French course draft: ${lesson.id}`);
       }
+      const level = lesson.level;
+      if (level !== 'A1' && level !== 'A2' && level !== 'B1') throw new Error(`Invalid French guided level for ${id}`);
       lessonsByDay.set(id, lesson);
       return {
-        id, dayNumber, progressRevision: lesson.revision, title: lesson.title, level: lesson.level,
+        id, dayNumber, progressRevision: lesson.revision, title: lesson.title, level,
         outcome: lesson.outcome, vocabulary: lesson.vocabulary,
         blocks: [
           { id: `${id}.study`, kind: 'study', ...lesson.grammar, examples: lesson.dialogue.slice(0, 2) },

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { frenchCourses, japaneseCourse, japaneseLessons, lessons } from '@smartlingo/content';
+import { languageCurricula, frenchCourses, japaneseCourse, japaneseLessons, lessons } from '@smartlingo/content';
 import { openKeyPhrases, openLessonFromTopics, openProfileSection, openTopic, studyKeyPhrasesAndOpenMatch } from '../e2e/learner-journeys';
 
 test.use({ storageState: { cookies: [], origins: [] }, timezoneId: 'Europe/Paris' });
@@ -13,7 +13,7 @@ async function choose(page: Page, language: string) {
 }
 
 async function report(page: Page, language: 'French' | 'Japanese') {
-  const catalogue = language === 'French' ? lessons : japaneseLessons;
+  const catalogue = languageCurricula[language === 'French' ? 'fr-FR' : 'ja-JP'].topicLessons;
   const days = language === 'French' ? frenchCourses.flatMap(course => course.days) : japaneseCourse.days;
   const words = new Set([...catalogue.flatMap(lesson => lesson.vocabulary), ...days.flatMap(day => day.vocabulary)].map(word => word.id)).size;
   await button(page, 'Report').click();

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { languageNames, normalizeSearch, practiceLevels, type Lesson, type PracticeContext, type TargetLanguage, type TargetPracticeReply } from '@smartlingo/domain';
+import { languageNames, normalizeSearch, languageLevels, type Lesson, type PracticeContext, type TargetLanguage, type TargetPracticeReply } from '@smartlingo/domain';
 import { audio } from '../audio';
 import { Badge, Button } from '../ui/controls';
 import { Speak } from '../audio/Speak';
@@ -71,7 +71,7 @@ export function ConversationPractice({ language, lessons, model, active = true }
       <Text style={t.sectionTitle}>Your situation</Text>
       {selected && <View style={t.stack}><Text style={s.body}>Topic: {selected.topic}</Text><Text style={s.body}>Your role: {selected.role}</Text><Text style={s.muted}>Selected lesson: {selected.title}</Text></View>}
       <Text style={s.eyebrow}>Conversation level</Text>
-      <View style={s.row}>{practiceLevels.map(choice => <Button key={choice} selected={(level ?? selected?.level) === choice} disabled={state.busy} onPress={() => setLevel(choice)}>{choice === 'foundation' ? 'Foundations' : choice}</Button>)}</View>
+      <View style={s.row}>{languageLevels(language).map(choice => <Button key={choice} selected={(level ?? selected?.level) === choice} disabled={state.busy} onPress={() => setLevel(choice)}>{choice === 'foundation' ? 'Foundations' : choice}</Button>)}</View>
       {!lessons.length && <Text style={s.body}>Choose a conversation after lessons finish loading. Ordinary downloaded lessons remain available.</Text>}
       {state.status?.available === false && <View style={s.notice}><Text style={s.body}>AI practice is not configured. You can keep using scripted speaking and ordinary lessons. Check availability again when your local AI service is ready.</Text></View>}
       <View style={s.row}><Button primary icon="mic" disabled={!active || state.busy || !selected || state.status?.available !== true || atLimit}

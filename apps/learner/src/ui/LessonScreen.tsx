@@ -72,7 +72,17 @@ export function LessonScreen({ lesson, model, onExit, studyDayHref, sequence, ro
   const studiedWords = courseSession ? (courseSession.progress.wordsStudied ? lesson.vocabulary.length : 0)
     : lesson.vocabulary.filter(entry => topicProgress.viewedIds.has(entry.id)).length;
   const wordsStudied = studiedWords === lesson.vocabulary.length;
-  const recordedItems = studiedWords + Number(progress.pictureDone) + Number(progress.sentenceDone);
+  const topicPractice = useMemo(() => getLessonPractice(lesson), [lesson]);
+  const practical = courseSession?.practice ?? topicPractice;
+  const topicPracticeIds = useMemo(() => completedLessonPracticeIds(lesson, model.events, topicPractice),
+    [lesson, model.events, topicPractice]);
+  const completedPracticeIds = courseSession?.practiceCompletedIds ?? topicPracticeIds;
+  // The six scene questions are part of the topic itself. Guided and legacy
+  // supplementary tasks continue to have independent progress.
+  const quizTasks = !courseSession && lesson.exercises && practical ? practical.tasks : [];
+  const quizDone = quizTasks.every(task => completedPracticeIds.includes(task.id));
+  const recordedItems = studiedWords + Number(progress.pictureDone) + Number(progress.sentenceDone)
+    + (quizTasks.length ? completedPracticeIds.length : 0);
   const resume = resumeStage(wordsStudied, topicProgress);
   const [localStage, setLocalStage] = useState(resume);
   const [returnAfterCompletion, setReturnAfterCompletion] = useState(false);
@@ -174,7 +184,10 @@ export function LessonScreen({ lesson, model, onExit, studyDayHref, sequence, ro
       return;
     }
     const attempt = entry(activity, itemId, result, hints);
-    if (activity === 'sentence' && result === 'correct' && canComplete) {
+    const finishesSentence = activity === 'sentence' && quizDone;
+    const finishesQuiz = activity === 'practice' && progress.sentenceDone && quizTasks.length > 0
+      && quizTasks.every(task => task.id === itemId || completedPracticeIds.includes(task.id));
+    if (canComplete && result === 'correct' && (finishesSentence || finishesQuiz)) {
       model.recordMany([attempt, entry('completion', lesson.id, 'completed', 0)], after);
     } else {
       model.record(attempt, after);
@@ -195,11 +208,6 @@ export function LessonScreen({ lesson, model, onExit, studyDayHref, sequence, ro
     }
   }
 
-  const topicPractice = useMemo(() => getLessonPractice(lesson), [lesson]);
-  const practical = courseSession?.practice ?? topicPractice;
-  const topicPracticeIds = useMemo(() => completedLessonPracticeIds(lesson, model.events, topicPractice),
-    [lesson, model.events, topicPractice]);
-  const completedPracticeIds = courseSession?.practiceCompletedIds ?? topicPracticeIds;
   const language = asTargetLanguage(lesson.language);
 
   return <View style={[layout.page, compact && layout.compactPage]}>
@@ -226,7 +234,7 @@ export function LessonScreen({ lesson, model, onExit, studyDayHref, sequence, ro
       </View>}
       </View>
       <LessonProgress stage={stage} compact={compact} meaningMatch={meaningMatch}
-        recorded={browseOnly ? undefined : recordedItems} total={lesson.vocabulary.length + 2}
+        recorded={browseOnly ? undefined : recordedItems} total={lesson.vocabulary.length + 2 + quizTasks.length}
         disabled={exitBlocked} hrefForStep={stageHref} onStep={setStage} />
     </View>
     <View testID="lesson-stage" style={layout.stage}>
@@ -254,6 +262,10 @@ export function LessonScreen({ lesson, model, onExit, studyDayHref, sequence, ro
       {stage === 'grammar' && <>
         <GrammarNote note={grammarNote ?? (routed ? getLearnerGrammar(lesson) : lesson.grammar)} compact={compact}
           language={language} />
+        {lesson.tip && <View style={s.card}>
+          <Text style={s.eyebrow}>Usage tip</Text>
+          <Text style={s.body}>{lesson.tip}</Text>
+        </View>}
         <StudyActions sticky={!compactCourse}>
           <Button primary trailingIcon="arrow-right" href={stageHref(afterGrammar)} disabled={exitBlocked}
             onPress={() => setStage(afterGrammar)}>Next</Button>
@@ -270,13 +282,13 @@ export function LessonScreen({ lesson, model, onExit, studyDayHref, sequence, ro
       {stage === 'picture' && <PictureActivity lesson={lesson} routed={usesVisitState} disabled={exerciseBlocked} browseOnly={browseOnly}
         done={progress.pictureDone} record={record} nextHref={stageHref('sentence')} onNext={() => setStage('sentence')} />}
       {stage === 'sentence' && <SentenceActivity lesson={lesson} routed={usesVisitState} disabled={exerciseBlocked} browseOnly={browseOnly}
-        done={progress.sentenceDone || (!courseSession && progress.completed)} completed={progress.completed} canComplete={canComplete && progress.sentenceDone}
+        done={progress.sentenceDone || (!courseSession && progress.completed)} completed={progress.completed} canComplete={canComplete && progress.sentenceDone && quizDone}
         record={record} nextHref={exitHref} onNext={onExit} returnLabel={returnLabel} nextLesson={nextLesson} skipAhead={skipAhead}
         revisit={sequence && progress.completed && <Button compact quiet icon="book" href={stageHref('vocabulary')}
           disabled={exitBlocked} onPress={() => setStage('vocabulary')}>Revisit key phrases</Button>}
         extraPractice={practical
           ? <SupplementaryPractice language={language} practice={practical} completedIds={completedPracticeIds}
-            disabled={exerciseBlocked} browseOnly={browseOnly} guided={!!courseSession} onResult={recordPractice} />
+            disabled={exerciseBlocked} browseOnly={browseOnly} guided={!!courseSession} quiz={!!quizTasks.length} onResult={recordPractice} />
           : undefined}
         onComplete={() => record('completion', lesson.id, 'completed', 0, () => setReturnAfterCompletion(true))} />}
     </View>

@@ -27,12 +27,14 @@ export function VocabularyCard({ entry, model, language = 'fr-FR', showIllustrat
     <Text style={study ? s.muted : s.body}>{entry.exampleMeaning}</Text>
   </View>;
 
+  const ruby = Platform.OS === 'web' && entry.id.startsWith('ja.path.') && entry.target.length <= (compact ? 5 : 7) && /\p{Script=Han}/u.test(entry.target)
+    ? entry.reading : undefined;
   const definition = <View style={layout.definition}>
     <View style={layout.definitionHeader}>
       <View style={[s.row, layout.phrase]}>
-        <Speak language={language} text={entry.target} onError={setVoiceError} headingLevel={3} courseClip={courseClip}
+        <Speak language={language} text={entry.target} ruby={ruby} onError={setVoiceError} headingLevel={3} courseClip={courseClip}
           wordStyle={[s.target, layout.target, compact && layout.compactTarget, study && layout.studyTarget]} />
-        {language === 'ja-JP' && <JapaneseWordReading target={entry.target} reading={entry.reading} />}
+        {language === 'ja-JP' && <JapaneseWordReading ruby={!!ruby} target={entry.target} reading={entry.reading} />}
         {gender && <Text accessibilityLabel={gender.accessible} style={s.muted}>{gender.short}</Text>}
       </View>
       <NotebookStar model={model} entry={{ id: `notebook.${entry.id}`, sourceEntryId: entry.id, language, reading: entry.reading,

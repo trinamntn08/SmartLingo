@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { getLessonTimeEstimate } from '@smartlingo/content';
-import { lessonProgress, type LearningEvent, type Lesson, type TargetLanguage } from '@smartlingo/domain';
+import { lessonProgress, stageLabel, type LearningEvent, type Lesson, type TargetLanguage } from '@smartlingo/domain';
 import { routeHref } from '../app/routes';
 import { Button } from './controls';
 import { Icon } from './Icon';
@@ -14,9 +14,11 @@ export function TopicLessonCards({ language, lessons, visibleLessons, headingId,
   const cards = lessons.map(lesson => {
     const { completed, viewedIds, pictureDone, sentenceDone } = lessonProgress(lesson, events);
     const duration = getLessonTimeEstimate(lesson) ?? `${lesson.durationMinutes} min`;
+    const level = lesson.exercises ? stageLabel(lesson.level, language)
+      : lesson.level === 'foundation' ? 'Foundations' : lesson.level;
     return {
       id: lesson.id, title: lesson.subtitle, outcome: lesson.outcome,
-      metadata: `${duration} · ${lesson.level === 'foundation' ? 'Foundations' : lesson.level} · ${lesson.status === 'published' ? 'Published' : 'Draft'}`,
+      metadata: `${duration} · ${level} · ${lesson.status === 'published' ? 'Published' : 'Draft'}`,
       completed, started: viewedIds.size > 0 || pictureDone || sentenceDone,
       href: routeHref({ kind: 'lesson', language, lessonId: lesson.id }), onOpen: () => onOpen(lesson),
     };

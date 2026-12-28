@@ -1,6 +1,6 @@
 import { guidedLessonButton, buildAcceptedSentence, expectGrammarNote, openGrammar, openRestaurant, openTopic, openTopicVocabulary, openProfileSection, studyKeyPhrasesAndOpenMatch } from './learner-journeys';
 import { test, expect, type Page } from '@playwright/test';
-import { japaneseLessons, lessons, restaurantLesson } from '@smartlingo/content';
+import { bundledTopicLessons, japaneseLessons, lessons, restaurantLesson } from '@smartlingo/content';
 import { draftSaveSchema } from '@smartlingo/domain';
 
 async function proxyTestContent(page: Page) {
@@ -368,4 +368,17 @@ test('a draft revision conflict keeps the form until an explicit reload', async 
   await save.click();
   await expect(page.getByText(`Draft revision ${newer.revision + 1} saved locally.`, { exact: false })).toBeVisible();
   expect(attemptedRevisions).toEqual([restaurantLesson.revision, newer.revision]);
+});
+
+test('a topic usage tip remains editable when cleared and replaced', async ({ page }) => {
+  const path = bundledTopicLessons.find(item => item.id === 'fr.path.album')!;
+  await page.route('**/127.0.0.1:3001/lessons', route => route.fulfill({ json: { lessons: [path] } }));
+  await page.goto('/editor');
+  const tip = page.getByRole('textbox', { name: 'Usage tip' });
+  await expect(tip).toHaveValue(/fils/);
+  await tip.clear();
+  await expect(tip).toBeEditable();
+  await tip.fill('In fils, pronounce the final s.');
+  await expect(tip).toHaveValue('In fils, pronounce the final s.');
+  await expect(page.getByRole('textbox', { name: 'Dialogue line 2 — French text' })).not.toBeEditable();
 });

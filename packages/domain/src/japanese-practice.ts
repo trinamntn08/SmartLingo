@@ -39,7 +39,8 @@ function usesRequestedScript(answer: string, focus: JapaneseAnswerFocus): boolea
 
 export const japanesePracticeTaskSchema = z.discriminatedUnion('mode', [
   z.object({ ...taskFields, mode: z.literal('choice'), choices: z.array(text).min(2).max(5), answer: text }),
-  z.object({ ...taskFields, mode: z.literal('text'), answers: z.array(text).min(1).max(24), focus: japaneseAnswerFocusSchema }),
+  z.object({ ...taskFields, mode: z.literal('text'), answers: z.array(text).min(1).max(24), focus: japaneseAnswerFocusSchema,
+    wordBank: z.array(text).min(2).max(5).optional() }),
   z.object({ ...taskFields, mode: z.literal('self'), model: text, modelMeaning: text.optional(), criteria: z.array(text).min(1).max(5), response: z.enum(['speak', 'write']).optional() }),
 ]).superRefine((task, context) => {
   const issue = (message: string) => context.addIssue({ code: 'custom', message });
@@ -49,6 +50,10 @@ export const japanesePracticeTaskSchema = z.discriminatedUnion('mode', [
   }
   if (task.mode === 'text' && task.answers.some(answer => !usesRequestedScript(normalizeJapaneseAnswer(answer, task.focus), task.focus))) {
     issue('An accepted answer does not use the requested script.');
+  }
+  if (task.mode === 'text' && task.wordBank && (new Set(task.wordBank).size !== task.wordBank.length
+    || task.wordBank.filter(word => task.answers.includes(word)).length !== 1)) {
+    issue('The word bank needs distinct choices and one correct answer.');
   }
   let cursor = 0;
   for (const annotation of task.source?.ruby ?? []) {

@@ -4,8 +4,8 @@ import type { TargetLanguage } from '@smartlingo/domain';
 import { Icon } from '../ui/Icon';
 import { colors, designTokens, styles as s } from '../ui/theme';
 
-export function WordPlaybackButton({ text, language, playing, onPress, textStyle, label, testID, heading = false, headingLevel }: {
-  text: string; language: TargetLanguage; playing: boolean; onPress: () => void;
+export function WordPlaybackButton({ text, ruby, language, playing, onPress, textStyle, label, testID, heading = false, headingLevel }: {
+  text: string; ruby?: string; language: TargetLanguage; playing: boolean; onPress: () => void;
   textStyle?: StyleProp<TextStyle>; label?: string; testID?: string; heading?: boolean; headingLevel?: 2 | 3;
 }) {
   const [focused, setFocused] = useState(false);
@@ -18,7 +18,9 @@ export function WordPlaybackButton({ text, language, playing, onPress, textStyle
       onPress={onPress} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
       onHoverIn={() => setHovered(true)} onHoverOut={() => setHovered(false)}
       style={layout.button}>
-      <Text testID={testID} style={[s.body, textStyle, layout.word, (hovered || focused) && layout.underline]}>{text}</Text>
+      <Text testID={testID} style={[s.body, textStyle, layout.word, (hovered || focused) && layout.underline]}>
+        {ruby && Platform.OS === 'web' ? <ruby>{text}<rt>{ruby}</rt></ruby> : text}
+      </Text>
       <View style={[layout.icon, focused && layout.focus, playing && layout.playing]}>
         <Icon name={playing ? 'stop' : 'speaker'} color={colors.audioIcon} size={designTokens.control.audioIconSize} />
       </View>

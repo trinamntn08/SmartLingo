@@ -6,13 +6,23 @@ import type { CourseEvent } from './course';
 import { targetLanguages, type TargetLanguage } from './languages';
 import { checkJapaneseAnswer, normalizeJapaneseAnswer, type LessonPracticeSet, type LessonPracticeTask } from './japanese-practice';
 
-export const learningEventSchema = z.object({
+// The first topic-library build saved quiz attempts under a different activity name.
+// Normalize only its known item keys, for both IndexedDB reads and imported backups.
+export const learningEventSchema = z.preprocess(value => {
+  if (value && typeof value === 'object' && 'activity' in value && value.activity === 'exercise'
+    && 'lessonId' in value && typeof value.lessonId === 'string' && /^(fr|ja)\.path\.[a-z0-9-]+$/.test(value.lessonId)
+    && 'itemId' in value && typeof value.itemId === 'string' && value.itemId.startsWith(value.lessonId + '.exercise.')
+    && /^[0-5]$/.test(value.itemId.slice(value.lessonId.length + '.exercise.'.length))) {
+    return { ...value, activity: 'practice' };
+  }
+  return value;
+}, z.object({
   id: z.string().uuid(), lessonId: z.string().min(1), revision: z.number().int().positive(),
   itemId: z.string().min(1), activity: z.enum(['vocabulary', 'picture', 'sentence', 'completion', 'practice']),
   result: z.enum(['viewed', 'correct', 'almost', 'incorrect', 'completed']),
   hints: z.number().int().min(0), occurredAt: z.string().datetime({ offset: true }),
   automaticCompletion: z.literal(true).optional(),
-});
+}));
 export type LearningEvent = z.infer<typeof learningEventSchema>;
 export const notebookEntrySchema = z.object({
   id: z.string().min(1).max(160), sourceEntryId: z.string().min(1),

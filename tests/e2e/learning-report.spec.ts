@@ -1,7 +1,7 @@
 import { openKeyPhrases, openLessonFromTopics, openTopic } from './learner-journeys';
 import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import { frenchCourses, japaneseCourse, japaneseLessons, lessons, openCoursePilot } from '@smartlingo/content';
+import { languageCurricula, frenchCourses, japaneseCourse, japaneseLessons, lessons, openCoursePilot } from '@smartlingo/content';
 import {
   courseDayProgressRevision, courseEventSchema, learningEventSchema, notebookEntrySchema, reviewEventSchema,
   type CourseEvent, type LearningEvent, type Lesson, type NotebookEntry, type ReviewEvent,
@@ -94,7 +94,7 @@ function fixture(): { rows: Rows; frenchActions: number; frenchExplored: number 
 }
 
 function totals(language: 'French' | 'Japanese') {
-  const catalogue = language === 'French' ? lessons : japaneseLessons;
+  const catalogue = languageCurricula[language === 'French' ? 'fr-FR' : 'ja-JP'].topicLessons;
   const days = language === 'French' ? frenchCourses.flatMap(course => course.days) : japaneseCourse.days;
   return { lessons: catalogue.length, words: new Set([...catalogue.flatMap(lesson => lesson.vocabulary), ...days.flatMap(day => day.vocabulary)].map(word => word.id)).size, days: days.length };
 }

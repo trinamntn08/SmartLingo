@@ -73,7 +73,7 @@ function NotebookCard({ entry, model, visible }: { entry: NotebookEntry; model: 
   const [target, setTarget] = useState(entry.target);
   const [meaning, setMeaning] = useState(entry.meaning);
   const [example, setExample] = useState(entry.example);
-  const japanese = entry.language === 'ja-JP';
+  const japanese = notebookLanguage(entry) === 'ja-JP';
   const [reading, setReading] = useState(entry.reading ?? '');
   const [exampleReading, setExampleReading] = useState(entry.exampleReading ?? '');
   const [error, setError] = useState('');

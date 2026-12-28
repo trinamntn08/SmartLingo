@@ -168,3 +168,28 @@ test('v2 cached publications survive v4 migration; manual rating retries stay id
   assert.deepEqual(await reopened.listEvents(), [attempt]);
   reopened.close();
 });
+
+test('v3 path attempts remain readable, exportable and idempotent on a bilingual upgrade', async () => {
+  const factory = new IDBFactory();
+  const prior = { ...attempt, lessonId: 'ja.path.trains', activity: 'exercise',
+    itemId: 'ja.path.trains.exercise.0', result: 'correct' as const };
+  await new Promise<void>((resolve, reject) => {
+    const request = factory.open('smartlingo-learning', 3);
+    request.onupgradeneeded = () => {
+      request.result.createObjectStore('events', { keyPath: 'id' }).put(prior);
+      for (const name of ['notebook', 'publishedLessons', 'reviewEvents']) {
+        request.result.createObjectStore(name, { keyPath: 'id' });
+      }
+    };
+    request.onsuccess = () => { request.result.close(); resolve(); };
+    request.onerror = () => reject(request.error);
+  });
+  const repository = await openLearningRepository({ factory });
+  const migrated = { ...prior, activity: 'practice' as const };
+  assert.deepEqual(await repository.listEvents(), [migrated]);
+  await repository.recordEvent(migrated);
+  const backup = await repository.exportBackup();
+  assert.deepEqual(backup.events, [migrated]);
+  assert.equal((await repository.restoreBackup(backup)).eventsKept, 1);
+  repository.close();
+});

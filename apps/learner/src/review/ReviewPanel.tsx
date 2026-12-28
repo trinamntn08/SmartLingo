@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { reviewStates, reviewIntervals, currentReviewEvents, type NotebookEntry, type ReviewEvent } from '@smartlingo/domain';
+import { notebookLanguage, reviewStates, reviewIntervals, currentReviewEvents, type NotebookEntry, type ReviewEvent } from '@smartlingo/domain';
 import { Button } from '../ui/controls';
 import { Icon } from '../ui/Icon';
 import { Disclosure } from '../ui/Disclosure';
@@ -47,13 +47,14 @@ export function ReviewPanel({ notebook, onWriteBlocked }: { notebook: NotebookEn
 function RecognitionCard({ entry, disabled, onRate }: {
   entry: NotebookEntry; disabled: boolean; onRate: (rating: ReviewEvent['rating']) => void;
 }) {
+  const japanese = notebookLanguage(entry) === 'ja-JP';
   const [revealed, setRevealed] = useState(false);
   return <View style={review.card}>
     <View style={review.prompt}>
-      <Text style={t.detail}>{entry.language === 'ja-JP' ? 'Japanese' : 'French'} → meaning</Text>
+      <Text style={t.detail}>{japanese ? 'Japanese' : 'French'} → meaning</Text>
       <View style={t.stack}>
         <Text accessibilityRole="header" style={[s.target, review.target]}>{entry.target}</Text>
-        {revealed && entry.language === 'ja-JP' && <JapaneseWordReading target={entry.target} reading={entry.reading} />}
+        {revealed && japanese && <JapaneseWordReading target={entry.target} reading={entry.reading} />}
       </View>
       <View style={s.row}>
         <Button compact primary={!revealed} quiet={revealed} expanded={revealed} disabled={disabled} onPress={() => setRevealed(!revealed)}>{revealed ? 'Hide meaning' : 'Reveal meaning'}</Button>
@@ -63,7 +64,7 @@ function RecognitionCard({ entry, disabled, onRate }: {
       <View style={review.meaning}>
         <Text style={t.label}>Your saved meaning</Text>
         <Text style={s.heading}>{entry.meaning}</Text>
-        {entry.language !== 'ja-JP' && !!entry.reading && <Text style={s.body}>{entry.reading}</Text>}
+        {!japanese && !!entry.reading && <Text style={s.body}>{entry.reading}</Text>}
         {!!entry.example && <Text style={s.body}>{entry.example}</Text>}
         {!!entry.exampleReading && <Text style={s.muted}>{entry.exampleReading}</Text>}
       </View>

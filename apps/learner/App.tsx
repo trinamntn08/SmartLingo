@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
+import { RomajiPreference } from './src/ui/RomajiPreference';
 import { CurriculumEditor } from './src/editor/CurriculumEditor';
 import { LearnerApp } from './src/app/LearnerApp';
 import { WebNavigation, useNavigation } from './src/app/WebNavigation';
 import { colors, styles as s } from './src/ui/theme';
 
 export default function App() {
-  return <WebNavigation><Workspaces /></WebNavigation>;
+  return <WebNavigation><RomajiPreference><Workspaces /></RomajiPreference></WebNavigation>;
 }
 
 function Workspaces() {

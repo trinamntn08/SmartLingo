@@ -26,6 +26,7 @@ interface PracticeAttempt {
   answer: string;
   writing: string;
   result?: LessonPracticeResult;
+  showBank?: boolean;
   showSupport: boolean;
   usedSupport: boolean;
   showModel: boolean;
@@ -52,9 +53,9 @@ function PracticeTask({ language, task, disabled, saved, onResult }: Omit<Props,
   }
   const answerBlocked = disabled || (listening && !played && !usedSupport);
 
-  function submit(next: LessonPracticeResult) {
+  function submit(next: LessonPracticeResult, selected = answer) {
     if (answerBlocked) return;
-    setAttempt(previous => ({ ...previous, result: next, usedSupport: previous.usedSupport || next === 'incorrect' }));
+    setAttempt(previous => ({ ...previous, answer: selected, result: next, usedSupport: previous.usedSupport || next === 'incorrect' }));
     onResult?.(task, next, usedSupport);
   }
 
@@ -92,7 +93,18 @@ function PracticeTask({ language, task, disabled, saved, onResult }: Omit<Props,
     </View>}
     {task.mode === 'text' && <>
       <PracticeInput language={language} value={answer} onChange={answer => setAttempt(previous => ({ ...previous, answer, result: undefined }))} onSubmit={submitText} label="Type your answer" disabled={disabled} />
-      <View style={s.row}><Button primary disabled={answerBlocked || !answer.trim()} onPress={submitText}>Check answer</Button></View>
+      <View style={s.row}><Button primary disabled={answerBlocked || !answer.trim()} onPress={submitText}>Check answer</Button>
+        {task.wordBank && <Button quiet compact expanded={!!attempt.showBank} disabled={answerBlocked}
+          onPress={() => setAttempt(previous => ({ ...previous, showBank: !previous.showBank, usedSupport: true }))}>
+          {attempt.showBank ? 'Hide word bank' : 'Show word bank'}
+        </Button>}
+      </View>
+      {attempt.showBank && <View style={s.row}>
+        {task.wordBank?.map(word => <Button key={word} disabled={answerBlocked}
+          onPress={() => submit(checkLessonPracticeAnswer(word, task, language) ? 'correct' : 'incorrect', word)}>
+          {word}
+        </Button>)}
+      </View>}
     </>}
     {task.mode === 'self' && <>
       {task.response === 'write' && <PracticeInput language={language} value={writing} onChange={writing => setAttempt(previous => ({ ...previous, writing, result: undefined }))} label={`Draft your ${languageName} reply`} multiline disabled={disabled} />}

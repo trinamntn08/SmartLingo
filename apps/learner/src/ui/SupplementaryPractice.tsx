@@ -6,7 +6,7 @@ import { Disclosure } from './Disclosure';
 import { styles as s } from './theme';
 import { PracticeTasks } from './PracticeTasks';
 
-export function SupplementaryPractice({ language, practice, completedIds, onResult, disabled, browseOnly, guided }: {
+export function SupplementaryPractice({ language, practice, completedIds, onResult, disabled, browseOnly, guided, quiz }: {
   language: TargetLanguage;
   practice: LessonPracticeSet;
   completedIds: readonly string[];
@@ -14,6 +14,7 @@ export function SupplementaryPractice({ language, practice, completedIds, onResu
   disabled: boolean;
   browseOnly: boolean;
   guided: boolean;
+  quiz?: boolean;
 }) {
   const [open, setOpen] = useVisitState(`lesson-practice-open:${practice.tasks[0].id}`, false);
   const tasks = <PracticeTasks language={language} tasks={practice.tasks} completedIds={completedIds}
@@ -22,7 +23,7 @@ export function SupplementaryPractice({ language, practice, completedIds, onResu
   const finished = practice.tasks.every(task => completedIds.includes(task.id));
   const count = practice.tasks.filter(task => completedIds.includes(task.id)).length;
   return <Disclosure open={open} onOpenChange={expanded => { if (!expanded) audio.stop(); setOpen(expanded); }}
-    title={guided ? (practice.checkpoint ? 'Can-do practice and checkpoint' : 'Can-do practice') : practice.checkpoint ? 'Unit check' : 'Real-life practice'}
+    title={quiz ? 'Practice and review quiz' : guided ? (practice.checkpoint ? 'Can-do practice and checkpoint' : 'Can-do practice') : practice.checkpoint ? 'Unit check' : 'Real-life practice'}
     description={finished ? 'Practice complete. Revisit any task.' : `${count} of ${practice.tasks.length} tasks recorded`}>
     <View style={{ gap: 12 }} accessibilityLiveRegion="polite">
       {browseOnly && <Text style={s.muted}>You can practise here while saving is unavailable.</Text>}

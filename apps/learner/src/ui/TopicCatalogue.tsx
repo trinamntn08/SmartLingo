@@ -1,11 +1,14 @@
-import { useId, useRef, useState, type ComponentRef } from 'react';
+import { useId, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { lessonCategory } from '@smartlingo/content';
 import { groupLessonTopics, languageNames, lessonProgress, matchesLesson, matchesVocabulary, normalizeSearch,
+  languageLevels, pathProgress, stageLabel,
   type CatalogueLevel, type Lesson, type LessonTopic, type TargetLanguage } from '@smartlingo/domain';
 import { Button } from './controls';
 import { Icon } from './Icon';
 import { colors, designTokens as tokens, styles as s } from './theme';
 import type { LearningModel } from './useLearning';
+import { RomajiToggle } from './RomajiPreference';
 import { VocabularyCard } from './VocabularyCard';
 import { TopicCover } from './TopicCover';
 import { TopicLessonCards } from './TopicLessonCards';
@@ -21,15 +24,10 @@ export type CatalogueSearch = {
   onQueryChange: (value: string) => void; onLevelChange: (value: CatalogueLevel) => void;
 };
 
-const levels = [
-  { value: 'All', name: 'All levels', label: 'All levels' },
-  { value: 'foundation', name: 'Foundations', label: 'Foundations level' },
-  { value: 'A1', name: 'A1', label: 'A1 level' },
-  { value: 'A2', name: 'A2', label: 'A2 level' },
-  { value: 'B1', name: 'B1', label: 'B1 level' },
-] as const;
 const tileGap = tokens.space.lg;
 type BrowseTopic = LessonTopic | KanaTopic;
+const isPathLesson = (lesson: Lesson) => !!lesson.exercises;
+const writingCategory = 'Writing';
 
 export function TopicCatalogue({ language, lessons, topics, model, onOpen, selectedTopic, onSelectTopic, search, disabled }: {
   language: TargetLanguage; lessons: Lesson[]; topics: LessonTopic[]; model: LearningModel; onOpen: (lesson: Lesson) => void;
@@ -37,6 +35,8 @@ export function TopicCatalogue({ language, lessons, topics, model, onOpen, selec
   search: CatalogueSearch; disabled: boolean;
 }) {
   const { query, level, onQueryChange: setQuery, onLevelChange: setLevel } = search;
+  const [category, setCategory] = useVisitState('topic-category', '');
+  const [newOnly, setNewOnly] = useVisitState('new-topics', false);
   const { width } = useWindowDimensions();
   const phone = width < tokens.layout.compactBreakpoint;
   const compactLibrary = width < tokens.layout.desktopNavBreakpoint;
@@ -47,18 +47,30 @@ export function TopicCatalogue({ language, lessons, topics, model, onOpen, selec
   const selected = selectedKana ?? selectedWords;
   const count = selected?.lessons.length ?? 0;
   const lessonCount = `${count} short ${count === 1 ? 'lesson' : 'lessons'}`;
-  const visibleTopics = [
-    ...scripts.filter(topic => topic.lessons.some(lesson => matchesKanaLesson(lesson, query, level))),
-    ...topics.filter(topic => topic.lessons.some(lesson => matchesLesson(lesson, query, level))),
+  const filtered = !!(query.trim() || level !== 'All' || category || newOnly);
+  const visibleTopics = selected ? [] : [
+    ...scripts.filter(topic => !newOnly && (!category || category === writingCategory)
+      && topic.lessons.some(lesson => matchesKanaLesson(lesson, query, level))),
+    ...topics.filter(topic => topic.lessons.some(lesson => (!newOnly || isPathLesson(lesson))
+      && (!category || category === lessonCategory(lesson)) && matchesLesson(lesson, query, level))),
   ];
   const topicLessons = selectedWords?.lessons.filter(lesson => matchesLesson(lesson, query, level)) ?? [];
   const kanaLessonIds = new Set(selectedKana?.lessons.filter(lesson => matchesKanaLesson(lesson, query, level)).map(lesson => lesson.id));
   const topicCount = topics.length + scripts.length;
-  const filters = <CatalogueFilters search={search} lessons={lessons} compact={phone} hasKana={scripts.length > 0} kanaTopic={!!selectedKana} />;
+  const path = lessons.filter(isPathLesson);
+  const filters = <CatalogueFilters search={search} lessons={lessons} compact={phone} language={language}
+    selected={selected}>
+    {!selected && <View style={[s.row, layout.filterRow]}>
+      <CategoryFilter lessons={lessons} hasKana={!!scripts.length} category={category} onChange={setCategory} />
+      {!!path.length && <Button compact toggle selected={newOnly} onPress={() => setNewOnly(!newOnly)}>New topics</Button>}
+    </View>}
+  </CatalogueFilters>;
 
   function clearFilters() {
     setQuery('');
     setLevel('All');
+    setCategory('');
+    setNewOnly(false);
   }
 
   return <View style={[layout.catalogue, selected && phone && layout.mobileTopic]}>
@@ -86,7 +98,11 @@ export function TopicCatalogue({ language, lessons, topics, model, onOpen, selec
       {!topicCount ? <View style={s.card}><Text style={s.heading}>No topics available.</Text>
         <Text style={s.body}>Your lesson catalogue is empty. Try loading the published catalogue from Profile.</Text></View>
         : !visibleTopics.length && <EmptyResults onClear={clearFilters} />}
-      {!!visibleTopics.length && (query.trim() || level !== 'All') && <Text accessibilityLiveRegion="polite" style={layout.topicDetail}>{visibleTopics.length} {visibleTopics.length === 1 ? 'topic' : 'topics'}</Text>}
+      {!!visibleTopics.length && filtered && <Text accessibilityLiveRegion="polite" style={layout.topicDetail}>
+        {visibleTopics.length} {visibleTopics.length === 1 ? 'topic' : 'topics'}
+      </Text>}
+      {!!path.length && !model.loadError && !query.trim() && level === 'All' && !category &&
+        <NextTopicLesson lessons={path} language={language} events={model.events} disabled={disabled} onOpen={onOpen} />}
       {!!visibleTopics.length && <TopicGrid topics={visibleTopics} model={model} language={language} onSelect={onSelectTopic} disabled={disabled} />}
     </> : selectedKana ? <>
       <KanaTopicLessonCards topic={selectedKana} visibleIds={kanaLessonIds} model={model} headingId={lessonHeadingId}
@@ -100,6 +116,19 @@ export function TopicCatalogue({ language, lessons, topics, model, onOpen, selec
       {!topicLessons.length && <EmptyResults onClear={clearFilters} />}
       <TopicVocabulary topic={selectedWords} filteredLessons={topicLessons} query={query} model={model} language={language} />
     </>}
+  </View>;
+}
+
+function NextTopicLesson({ lessons, language, events, disabled, onOpen }: {
+  lessons: Lesson[]; language: TargetLanguage; events: LearningModel['events']; disabled: boolean; onOpen: (lesson: Lesson) => void;
+}) {
+  const { completed, next } = pathProgress(lessons, events);
+  return <View style={[s.row, layout.nextLesson]}>
+    <Text style={layout.topicDetail}>{completed.size} of {lessons.length} new lessons complete</Text>
+    {next && <Button compact quiet trailingIcon="arrow-right" label={`Next topic lesson · ${next.subtitle}`}
+      href={routeHref({ kind: 'lesson', language, lessonId: next.id })} disabled={disabled} onPress={() => onOpen(next)}>
+      Next topic lesson · {next.subtitle}
+    </Button>}
   </View>;
 }
 
@@ -121,6 +150,7 @@ function TopicVocabulary({ topic, filteredLessons, query, model, language }: {
     <View nativeID={contentId} style={expanded ? layout.wordBank : { display: 'none' }}>
       {expanded && <>
         <Text accessibilityRole="header" aria-level={2} style={s.heading}>Vocabulary · {words.length}</Text>
+        {language === 'ja-JP' && !!words.length && <View style={s.row}><RomajiToggle /></View>}
         {!words.length && <Text style={s.muted}>No vocabulary matches these filters.</Text>}
         {!!words.length && <View style={layout.wordList}>
           {words.map((entry, index) => <View key={`${topic.name}:${entry.id}`} style={index > 0 && layout.wordRule}>
@@ -132,11 +162,36 @@ function TopicVocabulary({ topic, filteredLessons, query, model, language }: {
   </View>;
 }
 
-function CatalogueFilters({ search, lessons, compact, hasKana, kanaTopic }: {
-  search: CatalogueSearch; lessons: readonly Lesson[]; compact: boolean; hasKana: boolean; kanaTopic: boolean;
+function CategoryFilter({ lessons, hasKana, category, onChange }: {
+  lessons: readonly Lesson[]; hasKana: boolean; category: string; onChange: (value: string) => void;
+}) {
+  const categories = new Set(lessons.map(lessonCategory));
+  if (hasKana) categories.add(writingCategory);
+  const choices = ['', ...Array.from(categories).sort()];
+  if (Platform.OS === 'web') {
+    return <select aria-label="Topic category" value={category} onChange={event => onChange(event.target.value)}
+      style={{ minWidth: 0, maxWidth: '100%', minHeight: tokens.control.minimumTarget, padding: 8,
+        border: `1px solid ${colors.inputBorder}`, borderRadius: tokens.radius.input, color: colors.ink,
+        background: colors.card, fontFamily: tokens.typography.body.fontFamily, fontSize: tokens.typography.muted.fontSize }}>
+      {choices.map(name => <option key={name} value={name}>{name || 'All categories'}</option>)}
+    </select>;
+  }
+  return <View accessibilityLabel="Topic category" style={[s.row, layout.levels]}>
+    {choices.map(name => <Button key={name} compact selected={category === name} onPress={() => onChange(name)}>
+      {name || 'All categories'}
+    </Button>)}
+  </View>;
+}
+
+function CatalogueFilters({ search, lessons, compact, language, selected, children }: {
+  search: CatalogueSearch; lessons: readonly Lesson[]; compact: boolean; language: TargetLanguage; selected?: BrowseTopic; children: ReactNode;
 }) {
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const [focused, setFocused] = useState(false);
+  const hasKana = language === 'ja-JP';
+  const kanaTopic = selected && 'script' in selected;
+  const hideLevels = kanaTopic || (selected?.lessons.length === 1 && isPathLesson(selected.lessons[0]));
+  const levels: CatalogueLevel[] = ['All', ...languageLevels(language)];
 
   function clearSearch() {
     search.onQueryChange('');
@@ -144,20 +199,26 @@ function CatalogueFilters({ search, lessons, compact, hasKana, kanaTopic }: {
   }
 
   return <View style={layout.filters}>
-    <View style={[layout.search, focused && layout.focus]}>
-      <Icon name="search" color={colors.muted} />
-      <TextInput ref={input} accessibilityLabel="Search lessons" placeholder={kanaTopic ? 'Search kana lessons'
-        : compact ? 'Search topics and words' : 'Search topics, words, readings or meanings'}
-        placeholderTextColor={colors.muted} autoCapitalize="none" autoCorrect={false}
-        value={search.query} onChangeText={search.onQueryChange} style={layout.searchInput}
-        onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} />
-      {!!search.query && <Button compact quiet label="Clear search" onPress={clearSearch}>{compact ? '×' : 'Clear'}</Button>}
+    <View style={[s.row, layout.filterRow]}>
+      <View style={[layout.search, focused && layout.focus]}>
+        <Icon name="search" color={colors.muted} />
+        <TextInput ref={input} accessibilityLabel="Search lessons" placeholder={kanaTopic ? 'Search kana lessons'
+          : hasKana ? 'Search words, kana or romaji'
+          : compact ? 'Search topics and words' : 'Search topics, words, readings or meanings'}
+          placeholderTextColor={colors.muted} autoCapitalize="none" autoCorrect={false}
+          value={search.query} onChangeText={search.onQueryChange} style={layout.searchInput}
+          onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} />
+        {!!search.query && <Button compact quiet label="Clear search" onPress={clearSearch}>{compact ? '×' : 'Clear'}</Button>}
+      </View>
+      {children}
     </View>
-    {!kanaTopic && <View role="group" accessibilityLabel="Lesson levels" style={[s.row, layout.levels]}>
-      {levels.filter(item => item.value === 'All' || (item.value === 'foundation' && hasKana)
-        || lessons.some(lesson => lesson.level === item.value)).map(item =>
-        <Button key={item.value} compact selected={search.level === item.value} label={item.label}
-          onPress={() => search.onLevelChange(item.value)}>{item.name}</Button>)}
+    {!hideLevels && <View role="group" accessibilityLabel="Lesson levels" style={[s.row, layout.levels]}>
+      {levels.filter(value => value === 'All' || (value === 'foundation' && hasKana)
+        || lessons.some(lesson => lesson.level === value)).map(value => {
+        const name = value === 'All' ? 'All levels' : value === 'foundation' ? 'Foundations' : value;
+        return <Button key={value} compact selected={search.level === value} label={value === 'All' ? name : `${name} level`}
+          onPress={() => search.onLevelChange(value)}>{name}</Button>;
+      })}
     </View>}
   </View>;
 }
@@ -190,6 +251,7 @@ function TopicTile({ topic, width, events, kanaCompletions, language, disabled, 
   const completed = 'script' in topic ? topic.lessons.filter(lesson => kanaCompletions?.has(lesson.id)).length
     : topic.lessons.filter(lesson => lessonProgress(lesson, events).completed).length;
   const levelNames = 'script' in topic ? 'Foundations'
+    : topic.lessons.length === 1 && isPathLesson(topic.lessons[0]) ? stageLabel(topic.lessons[0].level, language)
     : [...new Set(topic.lessons.map(lesson => lesson.level === 'foundation' ? 'Foundations' : lesson.level))].join(' · ');
   const sample = 'script' in topic ? '' : topic.vocabulary.slice(0, 2).map(entry => entry.target).join(' · ');
   const lessonCount = `${topic.lessons.length} ${topic.lessons.length === 1 ? 'lesson' : 'lessons'}`;
@@ -220,7 +282,7 @@ function TopicTile({ topic, width, events, kanaCompletions, language, disabled, 
 }
 
 function EmptyResults({ onClear }: { onClear: () => void }) {
-  return <View style={s.card}><Text style={s.heading}>No matches.</Text><Text style={s.muted}>Try another search or level.</Text><View style={s.row}><Button compact onPress={onClear}>Clear search and filters</Button></View></View>;
+  return <View style={s.card}><Text style={s.heading}>No matches.</Text><Text style={s.muted}>Try another search or clear the filters.</Text><View style={s.row}><Button compact onPress={onClear}>Clear search and filters</Button></View></View>;
 }
 
 const layout = StyleSheet.create({
@@ -239,7 +301,10 @@ const layout = StyleSheet.create({
   wordList: { backgroundColor: colors.card, borderColor: colors.line, borderRadius: tokens.radius.card, borderWidth: 1, paddingHorizontal: 12 },
   wordRule: { borderTopColor: colors.line, borderTopWidth: 1 },
   filters: { gap: tokens.space.sm },
-  search: { minHeight: tokens.control.inputHeight, minWidth: 0, flexDirection: 'row', alignItems: 'center',
+  filterRow: { gap: tokens.space.sm, minWidth: 0, maxWidth: '100%' },
+  nextLesson: { gap: tokens.space.xs, paddingHorizontal: tokens.space.md, paddingVertical: tokens.space.xs,
+    backgroundColor: colors.brandTint, borderRadius: tokens.radius.sm, justifyContent: 'space-between' },
+  search: { flexBasis: 320, flexGrow: 1, flexShrink: 1, minHeight: tokens.control.inputHeight, minWidth: 0, flexDirection: 'row', alignItems: 'center',
     gap: tokens.space.sm, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.inputBorder,
     borderRadius: tokens.radius.input, paddingLeft: 12, paddingRight: 4 },
   searchInput: { ...tokens.typography.muted, color: colors.ink, minWidth: 0, minHeight: tokens.control.inputHeight,

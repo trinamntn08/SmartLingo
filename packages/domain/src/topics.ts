@@ -1,4 +1,5 @@
 import type { Lesson, Vocabulary } from './content';
+import { romaji } from './romaji';
 
 export type LessonTopic = { name: string; lessons: Lesson[]; vocabulary: Vocabulary[] };
 export type CatalogueLevel = 'All' | Lesson['level'];
@@ -10,12 +11,18 @@ export function normalizeSearch(value: string): string {
 }
 
 export function matchesVocabulary(entry: Vocabulary, query: string): boolean {
-  return normalizeSearch(`${entry.target} ${entry.reading ?? ''} ${entry.meaning}`).includes(normalizeSearch(query));
+  const needle = normalizeSearch(query);
+  if (normalizeSearch(`${entry.target} ${entry.reading ?? ''} ${entry.meaning}`).includes(needle)) return true;
+  if (!entry.reading || !entry.id.startsWith('ja.')) return false;
+  const compact = needle.replace(/\s/g, '');
+  return normalizeSearch(entry.reading).replace(/\s/g, '').includes(compact)
+    || normalizeSearch(romaji(entry.reading)).replace(/\s/g, '').includes(compact);
 }
 
 export function matchesLesson(lesson: Lesson, query: string, level: CatalogueLevel = 'All'): boolean {
   if (level !== 'All' && lesson.level !== level) return false;
-  return normalizeSearch(`${lesson.title} ${lesson.subtitle} ${lesson.topic} ${lesson.role} ${lesson.outcome}`).includes(normalizeSearch(query))
+  if (!query.trim()) return true;
+  return normalizeSearch(`${lesson.title} ${lesson.subtitle} ${lesson.topic} ${lesson.role} ${lesson.outcome} ${lesson.category ?? ''}`).includes(normalizeSearch(query))
     || lesson.vocabulary.some(entry => matchesVocabulary(entry, query));
 }
 

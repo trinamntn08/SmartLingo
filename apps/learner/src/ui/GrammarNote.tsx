@@ -22,7 +22,7 @@ export function GrammarNote({ note, language, compact }: {
     {example
       ? <ExampleLines example={example} language={language} />
       : <Text testID="grammar-explanation" style={s.body}>{note.explanation}</Text>}
-    {example && detail && <View testID="grammar-detail" style={layout.detail}>
+    {detail && <View testID="grammar-detail" style={layout.detail}>
       {typeof detail === 'string'
         ? <Text style={s.muted}>{detail}</Text>
         : <>

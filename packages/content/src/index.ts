@@ -1,3 +1,6 @@
+import { pathLessons } from './paths';
+import { scenePractice } from '@smartlingo/domain';
+export { lessonCategory } from './categories';
 import { getPreferredListeningTurn } from './listening-turns';
 import { courseDayProgressRevision, isTargetLanguage, type CourseDay, type Lesson, type LessonPracticeSet, type OpenCourse, type TargetLanguage } from '@smartlingo/domain';
 import { buildTopic } from './build-topic';
@@ -80,7 +83,7 @@ const expansion = {
 };
 const addedUnits = Object.values(expansion).flatMap(batch => batch.units);
 export const lessons: Lesson[] = orderCourseLessons([...coreFrenchLessons, ...addedUnits.flatMap(unit => unit.lessons)]);
-const bundledLessonsById = new Map([...lessons, ...japaneseLessons].map(lesson => [lesson.id, lesson]));
+const bundledLessonsById = new Map([...lessons, ...japaneseLessons, ...pathLessons].map(lesson => [lesson.id, lesson]));
 const expansionListening = { ...expansion.A1.questions, ...expansion.A2.questions, ...expansion.B1.questions };
 
 export function getExpansionListening(lesson: Lesson) {
@@ -104,6 +107,11 @@ export function getLearnerGrammar(lesson: Lesson): LearnerGrammarNote {
     || bundled.grammar.title !== lesson.grammar.title
     || bundled.grammar.explanation !== lesson.grammar.explanation) return lesson.grammar;
 
+  if (lesson.exercises) {
+    // Each scene opens with one rule. Keep the remaining examples directly below it.
+    const [rule, ...details] = lesson.grammar.explanation.split('. ');
+    if (details.length) return { title: lesson.grammar.title, explanation: rule + '.', detail: details.join('. ') };
+  }
   return briefGrammar[`${lesson.id}@${lesson.revision}`] ?? lesson.grammar;
 }
 
@@ -151,8 +159,9 @@ const japanesePracticeByDay = new Map(japaneseDailyGuides.map(guide => [guide.da
 
 export const languageCurricula: Readonly<Record<TargetLanguage, LanguageCurriculum>> = {
   'fr-FR': {
-    courses: frenchCourses, topicLessons: lessons,
+    courses: frenchCourses, topicLessons: [...lessons, ...pathLessons.filter(lesson => lesson.language === 'fr-FR')],
     topicPractice(lesson) {
+      if (lesson.exercises) return scenePractice(lesson);
       const transfer = getFrenchTopicPractice(lesson);
       return transfer && { tasks: [selfReviewTask(`${lesson.id}.transfer`, transfer.prompt, transfer.modelTarget,
         transfer.modelMeaning, [transfer.check])] };
@@ -172,8 +181,8 @@ export const languageCurricula: Readonly<Record<TargetLanguage, LanguageCurricul
     },
   },
   'ja-JP': {
-    courses: [japaneseCourse], topicLessons: japaneseLessons,
-    topicPractice: lesson => lesson.japanesePractice,
+    courses: [japaneseCourse], topicLessons: [...japaneseLessons, ...pathLessons.filter(lesson => lesson.language === 'ja-JP')],
+    topicPractice: lesson => scenePractice(lesson) ?? lesson.japanesePractice,
     outlineUnits: new Map([[japaneseCourse.id, japaneseDailyUnits]]),
     studyMaterial(_course, day) {
       const authored = japaneseLessonsByDay.get(day.id);

@@ -15,6 +15,7 @@ type SpeakProps = {
   text: string;
   language?: TargetLanguage;
   label?: string;
+  ruby?: string;
   wordStyle?: StyleProp<TextStyle>;
   heading?: boolean;
   headingLevel?: 2 | 3;
@@ -24,7 +25,7 @@ type SpeakProps = {
   onError?: (message: string) => void;
 };
 
-export function Speak({ text, label, onError, onPlayed, courseClip, deviceOnly = false, wordStyle, heading, headingLevel, language = 'fr-FR' }: SpeakProps) {
+export function Speak({ text, ruby, label, onError, onPlayed, courseClip, deviceOnly = false, wordStyle, heading, headingLevel, language = 'fr-FR' }: SpeakProps) {
   const [state, setState] = useState<'idle' | 'playing'>('idle');
   const [error, setError] = useState('');
   const request = useRef(0);
@@ -68,7 +69,7 @@ export function Speak({ text, label, onError, onPlayed, courseClip, deviceOnly =
   }
   return <View style={{ gap: 6, minWidth: 0, maxWidth: '100%', flexShrink: 1 }}>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 }}>
-    {wordStyle ? <WordPlaybackButton text={text} language={language} playing={state === 'playing'} onPress={() => void play()}
+    {wordStyle ? <WordPlaybackButton text={text} ruby={ruby} language={language} playing={state === 'playing'} onPress={() => void play()}
       label={label} textStyle={wordStyle} heading={heading} headingLevel={headingLevel} />
       : <AudioIconButton playing={state === 'playing'} label={label ?? `Listen to ${text}`} stopLabel={`Stop audio for ${text}`} onPress={() => void play()} />}
     {canGenerate && <Pressable accessibilityRole="button" accessibilityLabel={`Audio options for ${text}`} aria-expanded={options} onPress={() => setOptions(value => !value)}

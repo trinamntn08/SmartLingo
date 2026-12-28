@@ -14,5 +14,8 @@ export function asTargetLanguage(language: string): TargetLanguage {
   return isTargetLanguage(language) ? language : defaultTargetLanguage;
 }
 
-/** Missing metadata belongs to the original French notebook; never rewrite old notes. */
-export function notebookLanguage(entry: NotebookEntry): TargetLanguage { return entry.language ?? defaultTargetLanguage; }
+// The early library preview used Japanese source IDs before notes had a language field.
+export function notebookLanguage(entry: NotebookEntry): TargetLanguage {
+  if (entry.language) return entry.language;
+  return /^ja\.(path|personal)\./.test(entry.sourceEntryId) ? 'ja-JP' : defaultTargetLanguage;
+}

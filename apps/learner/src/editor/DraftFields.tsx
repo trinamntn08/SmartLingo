@@ -1,5 +1,5 @@
 import { StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
-import type { Lesson, Vocabulary } from '@smartlingo/domain';
+import { pathLevels, type Lesson, type Vocabulary } from '@smartlingo/domain';
 import { colors, designTokens, styles as s } from '../ui/theme';
 import { EditorHeading, FieldRow } from './EditorPanels';
 import { Button } from '../ui/controls';
@@ -44,7 +44,7 @@ export function DraftFields({ draft, onChange, disabled, durationText, onDuratio
       <View style={[s.column, { flexBasis: 220 }]}><Field label="Learner role" value={draft.role} disabled={disabled} multiline={false} onChange={role => onChange({ ...draft, role })} /></View></View>
       <Text style={s.muted}>Use the same role name in the dialogue for the learner’s lines. Dialogue speaker labels can be edited below.</Text>
       <Text style={s.body}>Estimated lesson level</Text>
-      <View style={s.row}>{(['foundation', 'A1', 'A2', 'B1'] as const).map(level => <Button key={level} selected={draft.level === level} disabled={disabled}
+      <View style={s.row}>{(draft.exercises ? pathLevels(draft.language) : ['foundation', 'A1', 'A2', 'B1'] as const).map(level => <Button key={level} selected={draft.level === level} disabled={disabled}
         label={`Lesson level ${level === 'foundation' ? 'Foundations' : level}`} onPress={() => onChange({ ...draft, level })}>{level === 'foundation' ? 'Foundations' : level}</Button>)}</View>
       <Text style={s.muted}>Level labels describe lesson content. They do not measure a learner’s proficiency.</Text>
     </View>
@@ -70,7 +70,7 @@ export function DraftFields({ draft, onChange, disabled, durationText, onDuratio
       {draft.dialogue.map((line, index) => <View key={index} style={fields.entry}>
         <Text style={s.eyebrow}>Dialogue line {index + 1}</Text>
         <Field label={`Dialogue line ${index + 1} — Speaker role`} value={line.role} disabled={disabled} multiline={false} onChange={role => changeDialogue(index, { role })} />
-        <View style={[s.split, { gap: 16 }]}><View style={[s.column, { flexBasis: 220 }]}><Field label={`Dialogue line ${index + 1} — ${targetLanguage} text`} value={line.target} disabled={disabled} onChange={target => changeDialogue(index, { target })} /></View>
+        <View style={[s.split, { gap: 16 }]}><View style={[s.column, { flexBasis: 220 }]}><Field label={`Dialogue line ${index + 1} — ${targetLanguage} text`} value={line.target} disabled={disabled || (!!draft.exercises && index === 1)} onChange={target => changeDialogue(index, { target })} /></View>
         <View style={[s.column, { flexBasis: 220 }]}><Field label={`Dialogue line ${index + 1} — ${explanationLanguage} translation`} value={line.meaning} disabled={disabled} onChange={meaning => changeDialogue(index, { meaning })} /></View></View>
         {languageFields.readings && <Field label={`Dialogue line ${index + 1} — ${languageFields.readings}`} value={line.reading ?? ''} disabled={disabled}
           onChange={reading => changeDialogue(index, { reading: reading.trim() ? reading : undefined })} />}
@@ -78,6 +78,7 @@ export function DraftFields({ draft, onChange, disabled, durationText, onDuratio
     </View>
     <View style={fields.entry}><Text style={s.eyebrow}>Language notes</Text><EditorHeading icon="book" title="Optional grammar help" />
       <Field label="Grammar title" value={draft.grammar.title} disabled={disabled} multiline={false} onChange={title => onChange({ ...draft, grammar: { ...draft.grammar, title } })} />
+      {draft.tip !== undefined && <Field label="Usage tip" value={draft.tip} disabled={disabled} onChange={tip => onChange({ ...draft, tip })} />}
       <Field label="Grammar explanation" value={draft.grammar.explanation} disabled={disabled} onChange={explanation => onChange({ ...draft, grammar: { ...draft.grammar, explanation } })} />
     </View>
   </View>;

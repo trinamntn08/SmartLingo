@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { japaneseLessons, lessons } from '@smartlingo/content';
+import { bundledTopicLessons, japaneseLessons, lessons } from '@smartlingo/content';
 import { buildAcceptedSentence, openKeyPhrases, openLessonFromTopics, openProfileSection, openTodayStudyOptions, openTopic, studyKeyPhrasesAndOpenMatch } from '../e2e/learner-journeys';
 
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -21,8 +21,8 @@ test('Today study links and the Cloud French and Japanese drafts load from a col
   const studyOptions = await openTodayStudyOptions(cold);
   await studyOptions.getByRole('link', { name: 'Browse lessons by topic', exact: true }).click();
   await expect(cold.getByRole('textbox', { name: 'Search lessons', exact: true })).toBeVisible();
-  for (const id of ['fr.cycling.rent', 'fr.household-waste.sorting', 'ja.cafe.drinks']) {
-    const lesson = [...lessons, ...japaneseLessons].find(item => item.id === id)!;
+  for (const id of ['fr.cycling.rent', 'fr.household-waste.sorting', 'ja.cafe.drinks', 'fr.path.debate', 'ja.path.town-square']) {
+    const lesson = bundledTopicLessons.find(item => item.id === id)!;
     await cold.goto(`/lesson/${lesson.language === 'ja-JP' ? 'ja' : 'fr'}/${id}/dialogue`);
     await expect(cold.getByRole('heading', { name: lesson.title, exact: true })).toBeVisible();
     await expect(cold.getByText(lesson.dialogue[0].meaning, { exact: true })).toBeVisible();

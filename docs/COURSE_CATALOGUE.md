@@ -1,19 +1,19 @@
 # Course catalogue - review drafts
 
-Source inventory checked 2026-12-03 against the exported content modules. French and Japanese share Today, Learn, Review, Report and Profile after homepage language selection. In Learn, Lessons opens topic study. Listening & videos and Speaking provide sentence comprehension, external resources and guided dialogue. English meanings, examples and explanations remain visible.
+Source inventory checked 2026-12-28 against the exported content modules. French and Japanese share Today, Learn, Review, Report and Profile after homepage language selection. In Learn, Lessons opens topic study. Listening & videos and Speaking provide sentence comprehension, external resources and guided dialogue. English meanings, examples and explanations remain visible.
 
 | Language | Topic banks | Short lessons | Vocabulary appearances | Canonical IDs | Exact written forms |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| French | 36 | 185 | 1,195 | 921 | 912 |
-| Japanese | 16 | 69 | 414 | 385 | 385 |
+| French | 86 | 235 | 1,695 | 1,421 | 1,401 |
+| Japanese | 66 | 119 | 914 | 885 | 775 |
 
-These counts come from `lessons` and `japaneseLessons` in [the content entry point](../packages/content/src/index.ts). They describe bundled drafts, not published curriculum, acquired words or proficiency. The French and Japanese daily-course views reuse selected vocabulary and are counted separately from these short lessons; Japanese letters are a separate activity.
+These counts come from `bundledTopicLessons` in [the content entry point](../packages/content/src/index.ts). They include the [100 new topics](MULTILINGUAL_CATALOGUE.md). Each new topic has ten vocabulary entries, a four-turn dialogue, grammar and usage notes, two core activities and six more graded questions. The counts cover bundled drafts. Guided lessons and Japanese letters are counted separately.
 
 ## Japanese catalogue and letters
 
-[Japanese short lessons](../packages/content/src/japanese-lessons.ts) include 13 banks of 30 distinct entries across five six-entry lessons each. Four [starter lessons](../packages/content/src/topics/japanese.ts) cover everyday greetings and courtesy, first introductions, and ordering a drink at a café. They add five new senses and reuse 19 canonical vocabulary entries with their existing IDs. The combined inventory contains 8 foundation, 21 A1, 20 A2 and 20 B1-labelled task drafts. The [topic vocabulary record](curriculum/japanese-topic-vocabulary.md) lists the original 13 banks. Entries provide kana readings, English meanings, examples with readings and translations, and usage notes. Practice combines meaning matching and sentence building with a typed reading check and a practical reply. Each bank has a fresh unit check.
+The original [Japanese short lessons](../packages/content/src/japanese-lessons.ts) include 13 banks of 30 distinct entries across five six-entry lessons each. Four [starter lessons](../packages/content/src/topics/japanese.ts) cover everyday greetings and courtesy, first introductions, and ordering a drink at a café. They add five new senses and reuse 19 canonical vocabulary entries with their existing IDs. Those 69 lessons contain 8 foundation, 21 A1, 20 A2 and 20 B1-labelled task drafts. The [topic vocabulary record](curriculum/japanese-topic-vocabulary.md) lists the original 13 banks. Entries provide kana readings, English meanings, examples with readings and translations, and usage notes. Practice combines meaning matching and sentence building with a typed reading check and a practical reply. Each bank has a fresh unit check.
 
-The [Japanese daily course](../packages/content/src/japanese-course.ts) has 13 draft lessons with 78 vocabulary appearances, bilingual study and dialogue, and 91 new practical skill and checkpoint tasks across three units. Guided-course progress is independent from the 69 library lessons. [Course sources](curriculum/japanese-course-sources.md) records provenance.
+The [Japanese daily course](../packages/content/src/japanese-course.ts) has 13 draft lessons with 78 vocabulary appearances, bilingual study and dialogue, and 91 new practical skill and checkpoint tasks across three units. Guided-course progress is independent from the 119 library lessons. [Course sources](curriculum/japanese-course-sources.md) records provenance.
 
 Today recommends Hiragana before Katakana. Choose **Japanese letters** from Learn to study kana, or choose **Courses** to open the guided course. [The alphabet module](../packages/content/src/japanese-alphabet.ts) contains 53 draft lessons. The original 20 rows cover 46 basic forms per script. New sound-pattern lessons and six checkpoints add voiced/contracted sounds, small っ and ッ, long vowels, loanword patterns, word reading, typing and timing. Recognition and saved kana progress resume separately. [Curriculum map](curriculum/japanese-curriculum-redesign.md) covers all Japanese entry points.
 
@@ -29,9 +29,9 @@ The [latest curriculum review pack](curriculum/README.md) owns the full-payload 
 
 The [word-by-word topic audit](CURRICULUM_TOPIC_AUDIT.md) describes the historical 120-lesson inventory. Its greeting-first opening has now been converted into three runtime drafts. Broader gap lists and the 30-area teaching map remain proposals. [Implementation decision](decisions/0019-greetings-first-drafts.md).
 
-36 banks · 185 lessons · 1,195 vocabulary appearances · 921 canonical senses · 912 distinct written forms. Recycled senses contribute to bank counts. The curriculum remains draft material for owner review.
+Original French catalogue before the [new topics](MULTILINGUAL_CATALOGUE.md) — 36 banks · 185 lessons · 1,195 vocabulary appearances · 921 canonical senses · 912 distinct written forms. Recycled senses contribute to bank counts. The curriculum remains draft material for owner review.
 
-Each French topic draft includes an optional real-life response with a bilingual model and self-check after sentence building. The 40 December additions offer the same optional response after the sentence exercise. Allow about 10–12 minutes with practice. [French pacing and practice review](curriculum/french-lesson-pacing.md)
+Each of those 185 French topic drafts includes an optional real-life response with a bilingual model and self-check after sentence building. The 40 December additions offer the same optional response after the sentence exercise. Allow about 10–12 minutes with practice. [French pacing and practice review](curriculum/french-lesson-pacing.md)
 
 ### Guided courses and new topics
 

@@ -1,8 +1,9 @@
 import { z } from 'zod';
+import { refreshScenePractice } from './exercises';
 import { lessonSchema } from './content';
 
 export const revisionRequestSchema = z.object({ expectedRevision: z.number().int().positive() });
-export const draftSaveSchema = revisionRequestSchema.extend({ lesson: lessonSchema }).refine(
+export const draftSaveSchema = revisionRequestSchema.extend({ lesson: lessonSchema.transform(refreshScenePractice).pipe(lessonSchema) }).refine(
   command => command.lesson.status === 'draft' && command.lesson.revision === command.expectedRevision,
   { message: 'Save a draft based on the expected revision.' },
 );

@@ -1,8 +1,9 @@
 import { expectGrammarNote, guidedLessonButton, openGrammar, openKeyPhrases, openLessonFromTopics, openTopic, openTopicVocabulary, studyKeyPhrasesAndOpenMatch } from './learner-journeys';
 import { test, expect } from '@playwright/test';
-import { getLearnerGrammar, lessons } from '@smartlingo/content';
+import { getLearnerGrammar, bundledTopicLessons } from '@smartlingo/content';
 import { groupLessonTopics, matchesVocabulary, normalizeAnswer } from '@smartlingo/domain';
 
+const lessons = bundledTopicLessons.filter(lesson => lesson.language === 'fr-FR');
 const topics = groupLessonTopics(lessons);
 const groceryCount = topics.find(topic => topic.name === 'Groceries')!.vocabulary.length;
 

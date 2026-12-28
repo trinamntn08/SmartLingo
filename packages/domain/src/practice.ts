@@ -1,15 +1,15 @@
 import { z } from 'zod';
 import { targetLanguages } from './languages';
-
-export const practiceLevels = ['foundation', 'A1', 'A2', 'B1'] as const;
+import { languageLevels, lessonLevels } from './path-levels';
 // Older clients omit the language and expect a French reply on these same routes.
 export const legacyPracticeLanguage = 'fr-FR';
 export const practiceContextSchema = z.object({
   topic: z.string().trim().min(1).max(150),
   role: z.string().trim().min(1).max(150),
-  level: z.enum(practiceLevels),
+  level: z.enum(lessonLevels),
   language: z.enum(targetLanguages).optional(),
-}).strict();
+}).strict().refine(context => languageLevels(context.language ?? legacyPracticeLanguage).some(level => level === context.level),
+  { message: 'Invalid practice level for this language' });
 export const practiceSessionRequestSchema = z.object({ context: practiceContextSchema }).strict();
 export const practiceSessionIdSchema = z.object({ sessionId: z.string().uuid() }).strict();
 export const practiceTurnRequestSchema = z.object({

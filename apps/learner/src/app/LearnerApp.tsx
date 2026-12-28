@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, ScrollView, Text, useWindowDimensions, View } from 'react-native';
-import { defaultTargetLanguage, courseLessonStageForBlock, courseLessonStageId, groupLessonTopics, languageNames, notebookLanguage,
+import { defaultTargetLanguage, lessonProgress, courseLessonStageForBlock, courseLessonStageId, groupLessonTopics, languageNames, notebookLanguage,
   type CourseDay, type OpenCourse, type TargetLanguage } from '@smartlingo/domain';
 import { getLessonTimeEstimate, languageCurricula } from '@smartlingo/content';
 import { isAlphabetLessonId } from '../alphabet/progress';
@@ -24,6 +24,7 @@ import { isAndroidApp } from '../platform/runtime';
 import { ProfileScreen } from '../profile/ProfileScreen';
 import { Button } from '../ui/controls';
 import { LessonScreen } from '../ui/LessonScreen';
+import { nextInTopic } from '../ui/lessonNavigation';
 import { Notebook } from '../ui/Notebook';
 import { SlangCatalogue } from '../ui/SlangCatalogue';
 import { BrandHome } from '../ui/BrandHome';
@@ -163,6 +164,7 @@ export function LearnerApp({ active, onOpenEditor }: LearnerAppProps) {
       const index = topicLessons?.findIndex(item => item.id === lesson.id) ?? -1;
       const sequence = topicLessons && index >= 0 ? {
         position: index + 1, total: topicLessons.length, previous: topicLessons[index - 1], next: topicLessons[index + 1], open: openLesson,
+        unfinished: nextInTopic(lesson, topicLessons, model.events),
       } : undefined;
       return <LessonScreen key={`${lesson.id}.${lesson.revision}`} lesson={lesson} model={model}
         timeEstimate={getLessonTimeEstimate(lesson)}
@@ -177,11 +179,18 @@ export function LearnerApp({ active, onOpenEditor }: LearnerAppProps) {
       progressIndex={courseLearning.progressIndex} loading={courseLearning.loading} progressAvailable={!courseUnavailable}
       disabled={switchingBlocked} onOpenDay={openGuidedLesson} onClose={() => closeCourseCatalogue(targetLanguage)} />;
     if (route.kind === 'slang') return <SlangCatalogue model={model} />;
-    if (tab === 'Today') return <TodayDashboard language={targetLanguage} courseLaunch={courseLaunch} otherCourses={otherCourses}
-      courseStudiedAt={latestStudy?.occurredAt} alphabetEvents={model.events}
-      showCourses={route.kind === 'today' && route.section === 'courses'} onExplore={() => openLearnMode('Lessons')}
-      onListen={() => openLearnMode('Listening & videos')} onSpeak={() => openLearnMode('Speaking')}
-    />;
+    if (tab === 'Today') {
+      const completed = courseUnavailable || courseLearning.loading || model.loadError ? null
+        : lessons.filter(item => lessonProgress(item, model.events).completed).length
+          + courses.reduce((sum, course) => sum + course.days.filter(day => courseLearning.progressIndex.progress(course, day).completed).length, 0);
+      return <TodayDashboard language={targetLanguage} courseLaunch={courseLaunch} otherCourses={otherCourses}
+        topics={topics}
+        notebook={model.loadError ? undefined : notebook} completed={completed}
+        courseStudiedAt={latestStudy?.occurredAt} alphabetEvents={model.events}
+        showCourses={route.kind === 'today' && route.section === 'courses'} onExplore={() => openLearnMode('Lessons')}
+        onListen={() => openLearnMode('Listening & videos')} onSpeak={() => openLearnMode('Speaking')}
+      />;
+    }
     if (tab === 'Report') return <LearningReportScreen
       language={targetLanguage} state={reportState} onTopic={selectTopic}
       onExplore={() => openLearnMode('Lessons')} onReview={() => navigate('Review')}

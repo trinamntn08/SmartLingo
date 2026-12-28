@@ -4,6 +4,7 @@ import { slangExpressions } from '@smartlingo/content';
 import { normalizeSearch, notebookEntrySchema, languageNames, notebookLanguage, type TargetLanguage, type NotebookEntry } from '@smartlingo/domain';
 import { useNavigation, useVisitState } from '../app/WebNavigation';
 import { Button } from './controls';
+import { Icon } from './Icon';
 import { Speak } from '../audio/Speak';
 import { JapaneseWordReading } from './JapaneseWordReading';
 import { colors, designTokens, styles as s } from './theme';
@@ -39,8 +40,8 @@ export function Notebook({ model, onExplore, language = 'fr-FR', onWriteBlocked 
     <View style={t.board}>
       <View style={[t.main, focusRecall && { display: 'none' }]}>
         <View style={notebookStyles.index}>
-          <View style={t.panelHeader}>
-            <Text accessibilityRole="header" style={t.sectionTitle}>{model.notebook.length ? 'Saved words' : 'No saved words yet'}</Text>
+          <View style={[t.panelHeader, notebookStyles.notebookHeader]}>
+            <View style={s.row}><Icon name="bookmark" color={colors.primary} size={21} /><Text accessibilityRole="header" style={t.sectionTitle}>{model.notebook.length ? 'Saved words' : 'No saved words yet'}</Text></View>
             <PersonalWordForm embedded model={model} language={language} />
           </View>
           {model.notebook.length ? <>
@@ -53,7 +54,7 @@ export function Notebook({ model, onExplore, language = 'fr-FR', onWriteBlocked 
               </View>
               {!matches.size && <Text style={s.body}>No saved words match. Try a different word or clear the search.</Text>}
             </View>
-            <View testID="notebook-entries">{model.notebook.map(entry => <NotebookCard key={entry.id} entry={entry} model={model} visible={matches.has(entry.id)} />)}</View>
+            <View testID="notebook-entries" style={notebookStyles.entries}>{model.notebook.map(entry => <NotebookCard key={entry.id} entry={entry} model={model} visible={matches.has(entry.id)} />)}</View>
           </> : <View style={notebookStyles.prompt}>
             <Text style={s.body}>Save a word from a lesson or add your own.</Text>
             <Button compact primary trailingIcon="arrow-right" onPress={onExplore}>Find a lesson</Button>
@@ -87,13 +88,13 @@ function NotebookCard({ entry, model, visible }: { entry: NotebookEntry; model: 
     setError(''); model.saveEntry(result.data, () => { setEditing(false); setSaved(true); });
   }
   // Keep filtered cards mounted so a search never discards an unsaved edit.
-  return <View style={[t.listRow, !visible && { display: 'none' }]}>{editing ? <>
-    <Text style={s.heading}>Edit your note</Text><Text style={s.body}>{japanese ? 'Japanese word or phrase' : 'French word or phrase'}</Text><TextInput accessibilityLabel={japanese ? 'Japanese word or phrase' : 'French word or phrase'} value={target} onChangeText={setTarget} maxLength={300} editable={!model.busy && !model.saveError} style={s.input} />
+  return <View style={[notebookStyles.entry, !visible && { display: 'none' }]}>{editing ? <>
+    <View style={s.row}><Icon name="edit" size={20} color={colors.primary} /><Text accessibilityRole="header" style={s.heading}>Edit your note</Text></View><Text style={s.body}>{japanese ? 'Japanese word or phrase' : 'French word or phrase'}</Text><TextInput accessibilityLabel={japanese ? 'Japanese word or phrase' : 'French word or phrase'} value={target} onChangeText={setTarget} maxLength={300} editable={!model.busy && !model.saveError} style={s.input} />
     {japanese && <><Text style={s.body}>Kana reading (optional)</Text><TextInput accessibilityLabel="Kana reading" value={reading} onChangeText={setReading} maxLength={300} editable={!model.busy && !model.saveError} style={s.input} /></>}
     <Text style={s.body}>English meaning</Text><TextInput accessibilityLabel="English meaning" value={meaning} onChangeText={setMeaning} maxLength={500} editable={!model.busy && !model.saveError} style={s.input} />
     <Text style={s.body}>Example or personal note</Text><TextInput accessibilityLabel="Example or personal note" value={example} onChangeText={setExample} maxLength={1000} editable={!model.busy && !model.saveError} multiline style={[s.input, { minHeight: 90 }]} />
     {japanese && <><Text style={s.body}>Example kana reading (optional)</Text><TextInput accessibilityLabel="Example kana reading" value={exampleReading} onChangeText={setExampleReading} maxLength={1000} editable={!model.busy && !model.saveError} multiline style={s.input} /></>}
-    {!!error && <Text accessibilityRole="alert" style={[s.body, { color: colors.danger }]}>{error}</Text>}<View style={s.row}><Button primary disabled={model.blocked} onPress={save}>Save changes</Button><Button disabled={model.busy || !!model.saveError} onPress={() => setEditing(false)}>Cancel</Button></View>
+    {!!error && <Text accessibilityRole="alert" style={[s.body, { color: colors.danger }]}>{error}</Text>}<View style={s.row}><Button primary icon="check" disabled={model.blocked} onPress={save}>Save changes</Button><Button disabled={model.busy || !!model.saveError} onPress={() => setEditing(false)}>Cancel</Button></View>
   </> : <>
     <View style={t.stack}>
         <View style={s.row}>
@@ -119,10 +120,13 @@ function NotebookCard({ entry, model, visible }: { entry: NotebookEntry; model: 
 
 const notebookStyles = StyleSheet.create({
   headingRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  index: { backgroundColor: colors.card, borderTopWidth: 3, borderColor: colors.primary, padding: 16, gap: 16 },
-  search: { gap: 6 },
-  prompt: { alignItems: 'flex-start', gap: 16, paddingVertical: 12 },
-  example: { borderLeftWidth: 2, borderColor: colors.brandBorder, paddingLeft: 12, gap: 4 },
+  index: { gap: 18, minWidth: 0 },
+  notebookHeader: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: designTokens.radius.lg, padding: 18 },
+  entries: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 16, minWidth: 0 },
+  entry: { flexBasis: 290, flexGrow: 1, flexShrink: 1, minWidth: 0, maxWidth: '100%', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: designTokens.radius.lg, padding: 20, gap: 16, boxShadow: designTokens.shadow.card },
+  search: { gap: 8 },
+  prompt: { alignItems: 'flex-start', gap: 16, padding: 24, borderWidth: 1, borderColor: colors.line, borderRadius: designTokens.radius.lg, backgroundColor: colors.card },
+  example: { backgroundColor: colors.soft, borderRadius: designTokens.radius.md, padding: 14, gap: 6 },
   actions: { alignSelf: 'flex-start' },
   review: { flexBasis: 340 },
   focusedReview: { flexBasis: '100%', maxWidth: 700 },

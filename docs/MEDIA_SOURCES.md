@@ -2,6 +2,10 @@
 
 Created 2026-11-14 for the visual topic browser. Current binding counts checked against [visuals.ts](../packages/content/src/visuals.ts) and the bundled catalogue on 2026-11-22: 125 French bindings, 122 used by current French lessons. The render/contact-sheet review described below remains historical evidence from the original batch. See [generated vocabulary photographs](#generated-vocabulary-photographs), [current coverage](PHOTO_COVERAGE.md) and [historical stock photo rights](PHOTO_SOURCES.md).
 
+## French Today illustration
+
+The decorative [Paris café illustration](../apps/learner/public/paris-cafe.webp) shows a Paris street with a café and Eiffel Tower in warm daylight. It was generated on 28 December 2026 with OpenAI image generation for the SmartLingo interface, without external images or reference pixels, then encoded as WebP. The exact model identifier and verbatim prompt were not retained in the source checkpoint. SHA-256 `52223d2d8cfe13af7a305cd94a995297dde1efb28aa8188e2234d306ba84fe5f`. Decorative only, with empty alternative text. The primary agent inspected the desktop and phone crops. Owner review and confirmation of usage terms remain pending before wider release. The existing book logo, local typography and functional icon family continue to serve both languages.
+
 ## Generated image workflow
 
 Generate all new SmartLingo website pictures, photos and illustrations using approved models. Use original prompts or documented SmartLingo-generated images as references. Exclude images sourced from the internet or any other outside source, even if they are licensed for reuse. Existing generated assets can be reused with a verified provenance record and a suitable crop. Existing code-drawn functional icons use the shared icon family. [Owner decision](decisions/0037-model-generated-imagery.md)

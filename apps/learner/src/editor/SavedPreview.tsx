@@ -1,7 +1,8 @@
 import { Text, View, useWindowDimensions } from 'react-native';
 import type { Lesson } from '@smartlingo/domain';
 import { LessonScreen } from '../ui/LessonScreen';
-import { colors, styles as s } from '../ui/theme';
+import { colors, designTokens, styles as s } from '../ui/theme';
+import { EditorHeading } from './EditorPanels';
 import { usePreviewLearning } from './usePreviewLearning';
 import { curriculumLanguageName } from './languageFields';
 
@@ -17,8 +18,8 @@ export function SavedPreview({ lesson, onClose }: { lesson: Lesson; onClose: () 
       <Text style={s.body}>This is the real lesson interface. Attempts, word saves, and completion here exist only in this preview and do not touch your learner notebook or progress.</Text>
     </View>
     <LessonScreen lesson={lesson} model={model} onExit={onClose} />
-    <View style={{ gap: 16, padding: compact ? 16 : 24, backgroundColor: colors.card, borderTopWidth: 1, borderColor: colors.line, minWidth: 0 }}>
-      <Text accessibilityRole="header" style={s.heading}>Author review details</Text>
+    <View style={{ gap: 16, padding: compact ? 16 : 24, backgroundColor: colors.card, borderWidth: 1, borderRadius: designTokens.radius.lg, borderColor: colors.line, minWidth: 0 }}>
+      <EditorHeading icon="book" title="Author review details" />
       <Text style={s.muted}>Answer keys are shown here for curriculum review. These details are separate from learner practice.</Text>
       <Text style={s.body}>Level: {lesson.level === 'foundation' ? 'Foundations' : lesson.level} · Target language: {curriculumLanguageName(lesson.language)} · Explanation language: {curriculumLanguageName(lesson.explanationLanguage)}</Text>
       <Text style={s.body}>Estimated duration: {lesson.durationMinutes} minutes</Text>

@@ -4,6 +4,7 @@ import { matchesLesson, type Lesson } from '@smartlingo/domain';
 import { Badge, Button } from '../ui/controls';
 import { BrandHome } from '../ui/BrandHome';
 import { colors, designTokens, styles as s } from '../ui/theme';
+import { EditorHeading, EditorWorkflow } from './EditorPanels';
 import { DraftFields } from './DraftFields';
 import { curriculumLanguageName } from './languageFields';
 import { SavedPreview } from './SavedPreview';
@@ -35,6 +36,7 @@ export function CurriculumEditor({ onExit, onHome }: { onExit: () => void; onHom
       <View style={{ gap: 10 }}><Text style={s.eyebrow}>Local curriculum</Text><Text accessibilityRole="header" aria-level={1} style={[s.title, width < 600 && s.compactTitle]}>Curriculum workshop</Text>
         <Text style={[s.body, { maxWidth: 760 }]}>Choose a lesson, edit its draft and try the saved revision before approving publication.</Text>
       </View>
+      {!loading && knownLesson && saved && <EditorWorkflow saved={!dirty} previewed={!!receipt && !dirty} reviewed={reviewed} />}
       {!!navigation && <View style={s.notice}><Text style={s.heading}>Keep your unsaved edits?</Text><Text style={s.body}>Save this draft first, discard the form to continue, or keep editing. Reloading latest will not merge your text.</Text><View style={s.row}>
         {navigation.kind === 'select' && <Button primary disabled={busy || loading || conflict} onPress={() => void saveAndNavigate()}>Save draft and switch</Button>}
         <Button disabled={busy || loading} onPress={discardAndNavigate}>Discard edits and continue</Button><Button disabled={busy} onPress={keepEditing}>Keep editing</Button>
@@ -50,7 +52,7 @@ export function CurriculumEditor({ onExit, onHome }: { onExit: () => void; onHom
         {!catalogue.length && !problem && <View style={s.card}><Text style={s.heading}>No local lessons yet.</Text><Text style={s.body}>The first editor updates existing curriculum. Start the local API with its bundled lesson seeds.</Text><Button onPress={() => void loadLatest()}>Reload catalogue</Button></View>}
         <View style={{ flexDirection: wide ? 'row' : 'column', gap: 28, alignItems: 'flex-start', minWidth: 0 }}>
         {!!catalogue.length && <View style={[workshop.catalogue, { width: wide ? 292 : '100%' }]}>
-          <View style={[s.row, { justifyContent: 'space-between' }]}><Text style={s.heading}>Lesson catalogue</Text><Badge>{catalogue.length}</Badge></View>
+          <View style={[s.row, { justifyContent: 'space-between' }]}><Text style={[s.heading, designTokens.typography.sectionHeading]}>Lesson catalogue</Text><Badge>{catalogue.length}</Badge></View>
           <TextInput accessibilityLabel="Search curriculum" placeholder="Find a topic or lesson" value={search} onChangeText={setSearch} style={s.input} />
           {catalogueLanguages.length > 1 && <View style={s.row}>
             <Button compact selected={!languageFilter} onPress={() => setLanguageFilter(undefined)}>All languages</Button>
@@ -69,18 +71,18 @@ export function CurriculumEditor({ onExit, onHome }: { onExit: () => void; onHom
           <View style={workshop.selection}><Text style={s.eyebrow}>{curriculumLanguageName(saved.language)} · {previewOpen ? 'Saved lesson preview' : 'Draft fields'}</Text>
             <Text accessibilityRole="header" aria-level={2} style={s.heading}>{saved.title}</Text>
             <View style={s.row}><Badge>{saved.status} · revision {saved.revision}</Badge><Text accessibilityLiveRegion="polite" style={[s.muted, { flexShrink: 1 }]}>{dirty ? 'Unsaved changes' : 'Form matches saved revision'}</Text></View>
-            <View style={s.row}><Button primary disabled={busy || conflict || (!dirty && saved.status === 'draft')} onPress={() => void saveDraft()}>{busy ? 'Working…' : saved.status === 'published' ? 'Save new draft revision' : 'Save draft revision'}</Button>
-              <Button disabled={busy || conflict || dirty || saved.status !== 'draft'} onPress={() => void previewDraft()}>Preview saved revision</Button>
-              <Button disabled={busy} onPress={reloadSelected}>Reload latest revision</Button>
+            <View style={s.row}><Button primary icon="edit" disabled={busy || conflict || (!dirty && saved.status === 'draft')} onPress={() => void saveDraft()}>{busy ? 'Working…' : saved.status === 'published' ? 'Save new draft revision' : 'Save draft revision'}</Button>
+              <Button icon="play" disabled={busy || conflict || dirty || saved.status !== 'draft'} onPress={() => void previewDraft()}>Preview saved revision</Button>
+              <Button icon="review" disabled={busy} onPress={reloadSelected}>Reload latest revision</Button>
               {previewRevision && <Button disabled={busy} onPress={closePreview}>Back to draft fields</Button>}
             </View><Text style={s.muted}>{dirty ? 'Save your changes before previewing. Editing clears the previous preview receipt and review approval.' : saved.status === 'published' ? 'Save a new draft revision to edit and preview this published lesson.' : previewOpen ? `You are trying saved revision ${saved.revision}. Publication review is below the preview.` : `Preview saved revision ${saved.revision} before reviewing it for publication.`}</Text>
           </View>
           {!!previewRevision && !previewOpen && <View style={s.notice}><Text accessibilityLiveRegion="polite" style={s.body}>That saved draft revision is unavailable. The current draft is shown below.</Text></View>}
           {previewOpen ? <SavedPreview key={`${saved.id}.${saved.revision}.${visit}`} lesson={receipt?.lesson ?? saved} onClose={closePreview} /> : <DraftFields draft={draft} onChange={change} disabled={busy} durationText={durationText} onDurationChange={changeDuration} />}
-          <View style={workshop.publication}><Text style={s.eyebrow}>Publish to the local catalogue</Text><Text accessibilityRole="header" style={s.heading}>Publication review</Text><Text style={s.body}>Review {curriculumLanguageName(saved.language)} revision {saved.revision}: check the language and {curriculumLanguageName(saved.explanationLanguage)} explanations, accepted answers, picture meaning, level and media rights.</Text>
+          <View style={workshop.publication}><Text style={s.eyebrow}>Publish to the local catalogue</Text><EditorHeading icon="check" title="Publication review" /><Text style={s.body}>Review {curriculumLanguageName(saved.language)} revision {saved.revision}: check the language and {curriculumLanguageName(saved.explanationLanguage)} explanations, accepted answers, picture meaning, level and media rights.</Text>
             <Text style={s.muted}>{saved.provenance.rights}</Text><Text style={s.muted}>{receipt ? `Preview receipt: revision ${receipt.lesson.revision}. Valid for up to 15 minutes.` : 'Save and preview the current draft to enable review and publication.'}</Text>
             <label style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: 16, minHeight: 44, boxSizing: 'border-box',
-              background: reviewed ? colors.green : colors.sand, borderRadius: designTokens.radius.md, color: colors.ink,
+              background: reviewed ? colors.green : colors.soft, borderRadius: designTokens.radius.md, color: colors.ink,
               fontFamily: designTokens.typography.body.fontFamily, fontSize: designTokens.typography.body.fontSize,
               lineHeight: `${designTokens.typography.body.lineHeight}px`,
               outline: reviewFocused ? `${designTokens.focus.outlineWidth}px solid ${colors.focusRing}` : undefined, outlineOffset: designTokens.focus.outlineOffset }}>
@@ -89,7 +91,7 @@ export function CurriculumEditor({ onExit, onHome }: { onExit: () => void; onHom
                 style={{ width: 22, height: 22, minWidth: 22, margin: '3px 0 0', accentColor: colors.primary }} />
               <span>I have reviewed this saved revision for language, answers, suitability, and rights, and approve its local publication.</span>
             </label>
-            <Button primary disabled={busy || conflict || !receipt || !reviewed || dirty} onPress={() => void publishDraft()}>Publish reviewed revision</Button><Text style={s.muted}>Publication creates a new local revision. Earlier content and learner history are retained.</Text>
+            <Button primary icon="check" disabled={busy || conflict || !receipt || !reviewed || dirty} onPress={() => void publishDraft()}>Publish reviewed revision</Button><Text style={s.muted}>Publication creates a new local revision. Earlier content and learner history are retained.</Text>
           </View>
           <Text style={s.muted}>Unsaved edits stay here when you return to learning. Save before reloading or closing this browser tab.</Text>
         </View>}
@@ -112,7 +114,7 @@ function CatalogueLesson({ lesson, selected, disabled, onPress }: { lesson: Less
 }
 
 const workshop = StyleSheet.create({
-  catalogue: { flexShrink: 0, gap: 14, backgroundColor: colors.card, padding: 16, minWidth: 0, borderTopWidth: 3, borderColor: colors.primary },
-  selection: { gap: 16, paddingBottom: 22, borderBottomWidth: 1, borderColor: colors.line, minWidth: 0 },
-  publication: { backgroundColor: colors.card, padding: 18, gap: 16, borderTopWidth: 3, borderTopColor: colors.yellow, minWidth: 0 },
+  catalogue: { flexShrink: 0, gap: 14, backgroundColor: colors.card, padding: 16, minWidth: 0, borderWidth: 1, borderColor: colors.line, borderRadius: designTokens.radius.lg },
+  selection: { gap: 16, padding: 20, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: designTokens.radius.lg, minWidth: 0 },
+  publication: { backgroundColor: colors.card, padding: 18, gap: 16, borderWidth: 1, borderColor: colors.line, borderRadius: designTokens.radius.lg, minWidth: 0 },
 });

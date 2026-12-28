@@ -81,11 +81,13 @@ interface SentenceProps extends ActivityProps {
   completed: boolean; canComplete: boolean; onComplete: () => void;
   returnLabel?: string;
   nextLesson?: { title: string; href: string; onOpen: () => void };
+  skipAhead?: { title: string; href: string; onOpen: () => void };
+  revisit?: ReactNode;
   extraPractice?: ReactNode;
 }
 
 export function SentenceActivity({ lesson, routed, browseOnly, disabled, done, record, nextHref, onNext,
-  completed, canComplete, onComplete, returnLabel = 'Back to lessons', nextLesson, extraPractice }: SentenceProps) {
+  completed, canComplete, onComplete, returnLabel = 'Back to lessons', nextLesson, skipAhead, revisit, extraPractice }: SentenceProps) {
   const key = `lesson:${lesson.id}:${lesson.revision}:sentence`;
   const [selected, setSelected] = useActivityState<number[]>(routed, `${key}:selected`, []);
   const [hint, setHint] = useActivityState(routed, `${key}:hint`, false);
@@ -96,8 +98,12 @@ export function SentenceActivity({ lesson, routed, browseOnly, disabled, done, r
   const answer = selected.map(index => exercise.tokens[index]).join(' ');
   const accepted = done ? exercise.answers.find(value => normalizeAnswer(value) === normalizeAnswer(answer)) ?? exercise.answers[0] : '';
   const language = lesson.language === 'ja-JP' ? 'ja-JP' : 'fr-FR';
-  const nextLessonButton = nextLesson && <Button primary trailingIcon="arrow-right" label={`Next lesson: ${nextLesson.title}`}
-    href={nextLesson.href} disabled={disabled && !browseOnly} onPress={nextLesson.onOpen}>Next lesson · {nextLesson.title}</Button>;
+  const nextLessonButton = nextLesson && <>
+    <Button primary={!skipAhead} trailingIcon="arrow-right" label={`Next lesson: ${nextLesson.title}`}
+      href={nextLesson.href} disabled={disabled && !browseOnly} onPress={nextLesson.onOpen}>Next lesson · {nextLesson.title}</Button>
+    {skipAhead && <Button primary trailingIcon="arrow-right" href={skipAhead.href}
+      disabled={disabled && !browseOnly} onPress={skipAhead.onOpen}>Next unfinished lesson · {skipAhead.title}</Button>}
+  </>;
   const showExit = completed || canComplete || browseOnly;
 
   function check() {
@@ -121,7 +127,13 @@ export function SentenceActivity({ lesson, routed, browseOnly, disabled, done, r
     </View>
     {done
       ? (showExit || extraPractice) && <View style={layout.body}>
-        {completed && <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={s.muted}>Lesson complete</Text>}
+        {completed && <View style={[layout.actions, layout.completion]}>
+          <View style={layout.result}>
+            <Icon name="check" size={20} color={colors.success} />
+            <Text accessibilityRole="header" aria-level={3} accessibilityLiveRegion="polite" style={layout.completeTitle}>Lesson complete</Text>
+          </View>
+          {revisit}
+        </View>}
         {extraPractice}
         {showExit && <View style={layout.actions}>
           <Button primary={!nextLesson} quiet={!!nextLesson}
@@ -173,7 +185,10 @@ const layout = StyleSheet.create({
   indicatorCorrect: { backgroundColor: colors.green, borderColor: colors.success },
   focus: { outlineColor: colors.focusRing, outlineWidth: tokens.focus.outlineWidth, outlineStyle: 'solid', outlineOffset: 2 },
   pressed: { backgroundColor: colors.paper },
-  hint: { padding: 12, backgroundColor: colors.sand, borderRadius: 8 },
+  hint: { padding: tokens.space.md, backgroundColor: colors.soft, borderRadius: tokens.radius.sm, borderLeftWidth: 3, borderLeftColor: colors.primary },
+  completion: { paddingVertical: tokens.space.sm, paddingHorizontal: tokens.space.md, backgroundColor: colors.brandTint, borderRadius: tokens.radius.md },
+  result: { flexDirection: 'row', alignItems: 'center', gap: tokens.space.sm, maxWidth: '100%' },
+  completeTitle: { ...tokens.typography.label, color: colors.primary, flexShrink: 1 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   tray: { minHeight: 60, justifyContent: 'center', padding: 8, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.inputBorder, borderRadius: 8, backgroundColor: colors.card },
   trayPlaceholder: { paddingHorizontal: 4 },

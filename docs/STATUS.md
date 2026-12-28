@@ -12,6 +12,10 @@ This learner builds on the Japanese curriculum at `afe9d7e`, including the Andro
 
 The main integration brings together the latest verified bilingual browser preview, shared course workflows, and Android 0.2.10 build lineage. The browser export matches the existing preview on port 8082. APK delivery uses the dedicated SmartLingo folder. [Integration plan](plans/0065-main-integration.md) · [APK runbook](CLOUD_WORKFLOW.md#build-and-upload-the-smartlingo-apk-on-request)
 
+## Learner interface integration
+
+The [learner redesign](decisions/0062-learner-interface.md) extends the bilingual study interface. Today keeps guided lessons and Japanese writing available, with local progress and a direct route to due vocabulary. Topic lessons offer a shortcut to the next unfinished lesson after completion. The workshop, notebook and speaking panels keep the current bilingual controls. See [integration checks](WORK_LOG.md#2026-12-28-integrate-the-learner-redesign-with-the-bilingual-app).
+
 ## Shared course system
 
 The whole-app redesign is implemented and locally verified as of 4 December 2026. Language choice, Today, discovery, the bilingual reader, kana, practice, notebooks, reporting, settings and the workshop share the green identity and grouped phrase/reading/meaning hierarchy. The shared preview on port 8082 serves build `19f752f6c2a3`, with all 823 file hashes verified. Across the final runs, 234 active browser cases, 36 offline cases and ten Android contracts passed; two duplicate publication writers are intentionally skipped. Actual browser zoom, screen readers and physical-device acceptance remain unverified. [Implementation and checks](plans/0071-whole-app-study-redesign.md#resumed-implementation-on-4-december)

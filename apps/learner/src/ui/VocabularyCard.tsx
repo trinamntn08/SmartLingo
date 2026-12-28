@@ -64,7 +64,8 @@ const layout = StyleSheet.create({
   meaning: { color: colors.primary },
   voiceError: { color: colors.danger },
   studyContent: { minWidth: 0, alignItems: 'flex-start' },
-  studyExample: { flexGrow: 1, flexShrink: 1, flexBasis: 144, minWidth: 0, borderLeftWidth: 3, borderColor: colors.brandBorder, paddingLeft: 12, gap: 4 },
+  studyExample: { flexGrow: 1, flexShrink: 1, flexBasis: 144, minWidth: 0, borderLeftWidth: 3, borderColor: colors.brandBorder,
+    backgroundColor: colors.paper, padding: tokens.space.md, borderRadius: tokens.radius.sm, gap: tokens.space.xs },
   studySentence: { fontWeight: '500' },
-  example: { gap: 4, paddingTop: 12, borderTopWidth: 1, borderColor: colors.line },
+  example: { gap: tokens.space.xs, padding: tokens.space.md, borderRadius: tokens.radius.sm, backgroundColor: colors.paper },
 });

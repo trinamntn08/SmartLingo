@@ -30,6 +30,7 @@ interface LessonSequence {
   total: number;
   previous?: Lesson;
   next?: Lesson;
+  unfinished?: Lesson;
   open: (lesson: Lesson, stage?: LessonStage) => void;
 }
 
@@ -159,6 +160,8 @@ export function LessonScreen({ lesson, model, onExit, studyDayHref, sequence, ro
 
   const previousLesson = lessonLink(sequence?.previous);
   const nextLesson = progress.completed ? courseSession?.nextLesson ?? lessonLink(sequence?.next, 'dialogue') : undefined;
+  const skipAhead = progress.completed && sequence?.unfinished && sequence.unfinished.id !== sequence.next?.id
+    ? lessonLink(sequence.unfinished) : undefined;
 
   function entry(activity: LearningEvent['activity'], itemId: string, result: LearningEvent['result'], hints: number): LearningEvent {
     return { id: crypto.randomUUID(), lessonId: lesson.id, revision: lesson.revision, itemId, activity, result, hints,
@@ -268,7 +271,10 @@ export function LessonScreen({ lesson, model, onExit, studyDayHref, sequence, ro
         done={progress.pictureDone} record={record} nextHref={stageHref('sentence')} onNext={() => setStage('sentence')} />}
       {stage === 'sentence' && <SentenceActivity lesson={lesson} routed={usesVisitState} disabled={exerciseBlocked} browseOnly={browseOnly}
         done={progress.sentenceDone || (!courseSession && progress.completed)} completed={progress.completed} canComplete={canComplete && progress.sentenceDone}
-        record={record} nextHref={exitHref} onNext={onExit} returnLabel={returnLabel} nextLesson={nextLesson} extraPractice={practical
+        record={record} nextHref={exitHref} onNext={onExit} returnLabel={returnLabel} nextLesson={nextLesson} skipAhead={skipAhead}
+        revisit={sequence && progress.completed && <Button compact quiet icon="book" href={stageHref('vocabulary')}
+          disabled={exitBlocked} onPress={() => setStage('vocabulary')}>Revisit key phrases</Button>}
+        extraPractice={practical
           ? <SupplementaryPractice language={language} practice={practical} completedIds={completedPracticeIds}
             disabled={exerciseBlocked} browseOnly={browseOnly} guided={!!courseSession} onResult={recordPractice} />
           : undefined}

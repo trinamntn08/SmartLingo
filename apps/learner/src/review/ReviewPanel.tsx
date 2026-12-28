@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { reviewStates, reviewIntervals, currentReviewEvents, type NotebookEntry, type ReviewEvent } from '@smartlingo/domain';
 import { Button } from '../ui/controls';
+import { Icon } from '../ui/Icon';
 import { Disclosure } from '../ui/Disclosure';
 import { colors, designTokens, styles as s } from '../ui/theme';
 import { useRecognitionReview } from './useRecognitionReview';
@@ -22,18 +23,18 @@ export function ReviewPanel({ notebook, onWriteBlocked }: { notebook: NotebookEn
     ? states.map(state => state.dueDate).sort()[0] : null;
   return <View style={[review.panel, compact && review.compactPanel]}>
     <View style={t.panelHeader}>
-      <Text accessibilityRole="header" style={t.sectionTitle}>Recall practice</Text>
+      <View style={[s.row, { flexShrink: 1, minWidth: 0, flexWrap: 'nowrap' }]}><View style={review.icon}><Icon name="layers" color={colors.primary} size={22} /></View><Text accessibilityRole="header" style={[t.sectionTitle, { flexShrink: 1 }]}>Recall practice</Text></View>
       {!!current && <Text style={review.due}>{dueIds.length} {dueIds.length === 1 ? 'card' : 'cards'} due</Text>}
     </View>
     {!notebook.length ? <Text style={s.body}>Save a word in a lesson or add one to your notebook to start practising.</Text>
       : model.loading ? <View style={s.row}><ActivityIndicator color={colors.ink} /><Text accessibilityLiveRegion="polite" style={s.body}>Loading review cards…</Text></View>
         : model.loadError ? <View style={s.error}><Text accessibilityRole="alert" style={s.body}>{model.loadError}</Text><Button onPress={() => void model.load()}>Retry loading review</Button></View>
           : <>
-            {model.lastSaved && <View style={s.notice}><Text accessibilityLiveRegion="polite" style={s.muted}>Saved “{model.lastSaved.target}” as {ratingLabels[model.lastSaved.rating]}. Next review: {model.lastSaved.dueDate}.</Text></View>}
+            {model.lastSaved && <View style={[s.notice, { backgroundColor: colors.green }]}><Text accessibilityLiveRegion="polite" style={s.muted}>Saved “{model.lastSaved.target}” as {ratingLabels[model.lastSaved.rating]}. Next review: {model.lastSaved.dueDate}.</Text></View>}
             {!!model.saveError && <View style={s.error}><Text accessibilityRole="alert" style={s.body}>{model.saveError}</Text><Text style={s.muted}>Retry to save this rating, or dismiss to reopen your saved review history.</Text><View style={s.row}><Button primary compact disabled={model.busy} onPress={model.retry}>Retry rating save</Button><Button compact disabled={model.busy} onPress={model.dismissSave}>Dismiss rating save</Button></View></View>}
             {model.busy && <Text accessibilityLiveRegion="polite" style={s.muted}>Saving your rating…</Text>}
             {current ? <RecognitionCard key={`${current.id}.${current.updatedAt}`} entry={current} disabled={model.busy || !!model.saveError} onRate={rating => model.rate(current, rating)} />
-              : <View style={t.stack}><Text accessibilityRole="header" style={s.heading}>You’re up to date for today.</Text>{nextDue && <Text style={s.muted}>Next scheduled review: {nextDue}.</Text>}</View>}
+              : <View style={review.complete}><Icon name="check" size={26} color={colors.success} /><Text accessibilityRole="header" style={s.heading}>You’re up to date for today.</Text>{nextDue && <Text style={s.muted}>Next scheduled review: {nextDue}.</Text>}</View>}
           </>}
     <Disclosure title="How review works">
       <Text style={s.muted}>Think of the meaning before revealing it. Then choose Remembered, Needed help or Again.</Text>
@@ -59,7 +60,7 @@ function RecognitionCard({ entry, disabled, onRate }: {
       </View>
     </View>
     {revealed && <>
-      <View style={t.listRow}>
+      <View style={review.meaning}>
         <Text style={t.label}>Your saved meaning</Text>
         <Text style={s.heading}>{entry.meaning}</Text>
         {entry.language !== 'ja-JP' && !!entry.reading && <Text style={s.body}>{entry.reading}</Text>}
@@ -68,19 +69,22 @@ function RecognitionCard({ entry, disabled, onRate }: {
       </View>
       <Text style={t.label}>Did you recall the meaning before revealing it?</Text>
       <View style={s.row}>
-        <Button compact disabled={disabled} onPress={() => onRate('again')}>Again</Button>
+        <Button compact icon="review" disabled={disabled} onPress={() => onRate('again')}>Again</Button>
         <Button compact disabled={disabled} onPress={() => onRate('helped')}>Needed help</Button>
-        <Button compact disabled={disabled} onPress={() => onRate('remembered')}>Remembered</Button>
+        <Button compact primary icon="check" disabled={disabled} onPress={() => onRate('remembered')}>Remembered</Button>
       </View>
     </>}
   </View>;
 }
 
 const review = StyleSheet.create({
-  panel: { padding: 20, backgroundColor: colors.brandTint, borderRadius: designTokens.radius.lg, gap: 16, minWidth: 0 },
+  panel: { padding: 20, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: designTokens.radius.lg, boxShadow: designTokens.shadow.card, gap: 20, minWidth: 0 },
+  icon: { width: 40, height: 40, borderRadius: designTokens.radius.md, backgroundColor: colors.brandTint, alignItems: 'center', justifyContent: 'center' },
+  complete: { padding: 20, borderRadius: designTokens.radius.md, backgroundColor: colors.green, gap: 12 },
+  meaning: { padding: 16, borderRadius: designTokens.radius.md, backgroundColor: colors.soft, gap: 10, minWidth: 0 },
   compactPanel: { padding: 16 },
   card: { gap: 12 },
   due: { ...designTokens.typography.smallLabel, color: colors.primary },
-  prompt: { backgroundColor: colors.card, borderRadius: designTokens.radius.md, padding: 18, gap: 12 },
+  prompt: { backgroundColor: colors.brandTint, borderRadius: designTokens.radius.lg, padding: 20, paddingVertical: 28, gap: 20 },
   target: { flexShrink: 1, maxWidth: '100%' },
 });

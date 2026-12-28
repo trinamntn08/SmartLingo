@@ -2,6 +2,16 @@
 
 Track every work request here, including status checks, reviews and documentation tasks. Follow [the session workflow](SESSION_WORKFLOW.md#repository-check-and-synchronization-first) before reporting status or editing. Keep one dated entry per task, update it as work progresses, and preserve previous entries. Full implementation evidence belongs in linked plans, decisions and Git history; [the checkpoint](SESSION_CHECKPOINT.md) owns the latest recovery action.
 
+## 2026-12-28 Verify the merged UI on GitHub Actions
+
+At 01:20 CET all 125 GitHub branch names and hashes matched the fetched inventory. The single Cloud checkout at `/workspace/SmartLingo` was clean on `main`, equal to `origin/main` at `57d36ebbc0046f93232e3c73dabef30d6ff7209f` (0 ahead, 0 behind). The reviewed redesign is included via [PR #32](https://github.com/trinamntn08/SmartLingo/pull/32). The separate topic library branch is outside this verification. Started `chore/verify-ui-actions` from that exact main revision.
+
+The owner asked why Actions was idle after merging. Both workflows were active. The [manual dispatch decision](decisions/0056-on-demand-github-actions.md) explains the absence of push runs on `eea29dd` and `57d36eb`. The owner reconfirmed manual runs only. Dispatched [Verify SmartLingo run 52194172098](https://github.com/trinamntn08/SmartLingo/actions/runs/52194172098) once on main. The separate Android delivery was outside this task.
+
+GitHub reported success for the requested run on `57d36eb`. The [repository and application job](https://github.com/trinamntn08/SmartLingo/actions/runs/52194172098/job/161400655019) passed the repository and TypeScript checks, 19 Python tests, 51 tooling tests and 332 application tests. The [browser job](https://github.com/trinamntn08/SmartLingo/actions/runs/52194172098/job/161400654796) passed 238 browser and 36 offline cases, with two intentional duplicate publication skips. Local repository and TypeScript checks passed. All 125 fetched heads still matched the live inventory at 01:32 CET. Only the work log and session checkpoint changed. No changes to the workflows or app were needed.
+
+The later topic library merge `b83696b46361eb574497ebf91b61d628b18e2c74` arrived during delivery. It is outside this run. All 126 fetched heads matched the refreshed inventory. Reconciled the two tracking files in [PR #34](https://github.com/trinamntn08/SmartLingo/pull/34), preserving both histories and all application files.
+
 ## 2026-12-28 Merge the multilingual topic library
 
 The owner asked to resolve conflicts and merge directly to main after validation. The single Cloud checkout started clean at feat/multilingual-topic-library 1a16786acd64319a77a442d8fee7bb1150fe7d09. All 125 fetched heads matched GitHub. Main advanced through the learner UI merge to 57d36ebbc0046f93232e3c73dabef30d6ff7209f, 166 commits ahead and one behind the feature. Resolve the 29 conflicting paths on the new bilingual learner, keeping its editor, guided courses, backup versions, Japanese study and design. Integrate both sets of 50 topics, verify search and practice on both screen sizes, check legacy content, saved progress, incorrect answers and export, then verify both branch heads. No separate deployment or publication.
